@@ -37,6 +37,16 @@ class Kernel extends ConsoleKernel
         // مراقبة صحة النسخ الاحتياطية يومياً الساعة 6:00 صباحاً
         $schedule->command('backup:monitor')
             ->dailyAt('06:00');
+
+        // ===== Feature 11 — المهام المجدولة المركزية =====
+        // تشغيل يومي (رسوم شهرية + غياب متكرر) الساعة 8:00 + 9:00
+        $schedule->command('app:run-scheduled --task=fees.daily')->dailyAt('08:00')->withoutOverlapping();
+        $schedule->command('app:run-scheduled --task=absence.daily')->dailyAt('09:00')->withoutOverlapping();
+        // تقرير أسبوعي للمدير يوم السبت 10:00
+        $schedule->command('app:run-scheduled --task=report.weekly')->weeklyOn(6, '10:00');
+        // نسخ احتياطي شهري + تنبيه جاهزية الترقية
+        $schedule->command('app:run-scheduled --task=backup.monthly')->monthlyOn(1, '02:00');
+        $schedule->command('app:run-scheduled --task=promotion.readiness')->cron('0 9 1 5 *');
     }
 
     /**

@@ -87,5 +87,12 @@ Route::group(
             Route::post('/execute', 'PromotionWizardController@execute')->name('promotion.execute');
         });
 
+        // ============================== Feature 11 — الأتمتة (Scheduler) ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'scheduler'], function () {
+            Route::get('/', 'ScheduledTaskController@index')->name('scheduler.index');
+            Route::post('/{id}/toggle', 'ScheduledTaskController@toggle')->name('scheduler.toggle');
+            Route::post('/run/{name}', 'ScheduledTaskController@runNow')->where('name', '[a-z.]+')->name('scheduler.run');
+        });
+
     }
 );
