@@ -43,5 +43,8 @@ Route::group(
             Route::get('/parent/student/{student}', 'PortalController@studentDetail')->name('parent.student.detail');
         });
 
+        // ============================== Feature 5 — الحقول المخصصة ==============================
+        Route::get('/custom-fields', fn() => view('pages.custom-fields.manage'))->name('custom-fields.index');
+
     }
 );
