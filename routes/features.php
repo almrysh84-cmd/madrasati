@@ -69,5 +69,16 @@ Route::group(
             Route::post('/notifications/preferences', 'NotificationCenterController@savePreferences')->name('notifications.preferences.save');
         });
 
+        // ============================== Feature 9 — استيراد/تصدير معزز ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'data'], function () {
+            Route::get('/import', 'ImportExportController@importForm')->name('import.form');
+            Route::get('/import/template/{entity}', 'ImportExportController@template')->name('import.template');
+            Route::post('/import/upload', 'ImportExportController@upload')->name('import.upload');
+            Route::post('/import/{logId}/rollback', 'ImportExportController@rollback')->name('import.rollback');
+            Route::get('/export', 'ImportExportController@exportForm')->name('export.form');
+            Route::post('/export', 'ImportExportController@export')->name('export.run');
+            Route::get('/export/download/{id}', 'ImportExportController@downloadExport')->name('export.download');
+        });
+
     }
 );
