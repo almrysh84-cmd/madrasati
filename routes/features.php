@@ -60,5 +60,14 @@ Route::group(
             Route::get('/download/{filename}', 'BulkReportController@download')->where('filename', '.+')->name('reports.download');
         });
 
+        // ============================== Feature 8 — الإشعارات الداخلية ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Notification', 'middleware' => ['auth.any']], function () {
+            Route::get('/notifications/all', 'NotificationCenterController@index')->name('notifications.all');
+            Route::post('/notifications/{id}/read', 'NotificationCenterController@markRead')->name('notifications.markRead');
+            Route::post('/notifications/mark-all-read', 'NotificationCenterController@markAllRead')->name('notifications.markAllRead');
+            Route::get('/notifications/preferences', 'NotificationCenterController@preferences')->name('notifications.preferences');
+            Route::post('/notifications/preferences', 'NotificationCenterController@savePreferences')->name('notifications.preferences.save');
+        });
+
     }
 );
