@@ -46,5 +46,12 @@ Route::group(
         // ============================== Feature 5 — الحقول المخصصة ==============================
         Route::get('/custom-fields', fn() => view('pages.custom-fields.manage'))->name('custom-fields.index');
 
+        // ============================== Feature 6 — سجل الدرجات التراكمي ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'transcript'], function () {
+            Route::get('/{student}', 'TranscriptController@show')->name('transcript.show');
+            Route::get('/{student}/pdf', 'TranscriptController@pdf')->name('transcript.pdf');
+            Route::post('/bulk', 'TranscriptController@bulk')->name('transcript.bulk');
+        });
+
     }
 );
