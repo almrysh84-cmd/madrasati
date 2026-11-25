@@ -230,7 +230,29 @@
             <a href="{{route('settings.index')}}"><i class="fas fa-cogs"></i><span class="right-nav-text">{{trans('main_trans.Settings')}} </span></a>
         </li>
 
-
+        <!-- الميزات المتقدمة (Feature 1-12) -->
+        <li>
+            <a href="javascript:void(0);" data-toggle="collapse" data-target="#adv-features-icon">
+                <div class="pull-left"><i class="fas fa-star"></i><span class="right-nav-text">الميزات المتقدمة</span></div>
+                <div class="pull-right"><i class="ti-plus"></i></div>
+                <div class="clearfix"></div>
+            </a>
+            <ul class="collapse" id="adv-features-icon">
+                <li> <a href="{{route('fees-advanced.index')}}"><i class="fas fa-money-bill-wave"></i> الرسوم المتقدمة</a> </li>
+                <li> <a href="{{route('violations.record')}}"><i class="fas fa-exclamation-triangle"></i> الانضباط والسلوك</a> </li>
+                <li> <a href="{{route('violations.report')}}"><i class="fas fa-chart-bar"></i> تقرير المخالفات</a> </li>
+                <li> <a href="{{route('timetable.index')}}"><i class="fas fa-table"></i> جدول الحصص</a> </li>
+                <li> <a href="{{route('custom-fields.index')}}"><i class="fas fa-sliders-h"></i> الحقول المخصصة</a> </li>
+                <li> <a href="{{route('reports.bulk.form')}}"><i class="fas fa-file-export"></i> تقارير PDF جماعية</a> </li>
+                <li> <a href="{{route('notifications.all')}}"><i class="fas fa-bell"></i> مركز الإشعارات</a> </li>
+                <li> <a href="{{route('notifications.preferences')}}"><i class="fas fa-cog"></i> تفضيلات الإشعارات</a> </li>
+                <li> <a href="{{route('import.form')}}"><i class="fas fa-file-import"></i> استيراد معزّز</a> </li>
+                <li> <a href="{{route('export.form')}}"><i class="fas fa-file-export"></i> تصدير معزّز</a> </li>
+                <li> <a href="{{route('promotion.wizard')}}"><i class="fas fa-graduation-cap"></i> ترقية الفصول</a> </li>
+                <li> <a href="{{route('scheduler.index')}}"><i class="fas fa-clock"></i> المهام المجدولة</a> </li>
+                <li> <a href="{{route('system.index')}}"><i class="fas fa-server"></i> النظام والصيانة</a> </li>
+            </ul>
+        </li>
 
         <!-- Users-->
         <li>

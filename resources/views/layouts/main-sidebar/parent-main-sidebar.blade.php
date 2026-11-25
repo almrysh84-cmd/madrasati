@@ -52,5 +52,13 @@
             <a href="{{route('parent.notifications.index')}}"><i class="fas fa-bell"></i><span class="right-nav-text">الإشعارات</span></a>
         </li>
 
+        <!-- Feature 4 — بوابة موحدة + مخالفات الأبناء -->
+        <li>
+            <a href="{{route('parent.portal')}}"><i class="fas fa-th-large"></i><span class="right-nav-text">لوحة موحدة</span></a>
+        </li>
+        <li>
+            <a href="{{route('parent.violations')}}"><i class="fas fa-exclamation-triangle"></i><span class="right-nav-text">مخالفات الأبناء</span></a>
+        </li>
+
     </ul>
 </div>
