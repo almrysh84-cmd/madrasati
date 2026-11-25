@@ -53,6 +53,11 @@ class RouteServiceProvider extends ServiceProvider
                 ->namespace($this->namespace)
                 ->group(base_path('routes/ajax.php'));
 
+            // routes/features.php — مسارات الميزات الجديدة (Feature 1..12)
+            Route::middleware('web')
+                ->namespace($this->namespace)
+                ->group(base_path('routes/features.php'));
+
             Route::middleware('web')
                 ->namespace($this->namespace)
                 ->group(base_path('routes/parent.php'));

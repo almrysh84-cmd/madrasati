@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * |--------------------------------------------------------------------------
+ * | routes/features.php — مسارات الميزات الجديدة (13 ميزة)
+ * |--------------------------------------------------------------------------
+ * | مسارات مُجمَّعة لكل ميزات المرحلة الثانية. كلها داخل مجموعة مُعرَّبة محلية
+ * | (LaravelLocalization) مع middleware مصادقة، وعزل tenant تلقائي عبر النماذج.
+ * | يُسجَّل هذا الملف في RouteServiceProvider::boot().
+ */
+
+use Illuminate\Support\Facades\Route;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
+
+Route::group(
+    [
+        'prefix' => LaravelLocalization::setLocale(),
+        'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath', 'auth'],
+    ],
+    function () {
+
+        // ============================== Feature 1 — الرسوم المتقدمة ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'fees-advanced'], function () {
+            Route::get('/', 'AdvancedFeeController@index')->name('fees-advanced.index');
+            Route::get('/statement/{student}', 'AdvancedFeeController@statement')->name('fees-advanced.statement');
+            Route::get('/assignments/{student}', 'AdvancedFeeController@assignments')->name('fees-advanced.assignments');
+        });
+
+    }
+);
