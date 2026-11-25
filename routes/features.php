@@ -80,5 +80,12 @@ Route::group(
             Route::get('/export/download/{id}', 'ImportExportController@downloadExport')->name('export.download');
         });
 
+        // ============================== Feature 10 — الترقية التلقائية ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'promotion'], function () {
+            Route::get('/wizard', 'PromotionWizardController@step1')->name('promotion.wizard');
+            Route::post('/preview', 'PromotionWizardController@preview')->name('promotion.preview');
+            Route::post('/execute', 'PromotionWizardController@execute')->name('promotion.execute');
+        });
+
     }
 );
