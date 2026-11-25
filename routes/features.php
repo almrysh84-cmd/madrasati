@@ -26,5 +26,10 @@ Route::group(
             Route::get('/assignments/{student}', 'AdvancedFeeController@assignments')->name('fees-advanced.assignments');
         });
 
+        // ============================== Feature 2 — الانضباط والسلوك ==============================
+        Route::get('/violations/record', fn() => view('pages.violations.record'))->name('violations.record');
+        Route::get('/violations/report', [\App\Http\Controllers\Admin\ViolationReportController::class, 'report'])
+            ->name('violations.report');
+
     }
 );
