@@ -53,5 +53,12 @@ Route::group(
             Route::post('/bulk', 'TranscriptController@bulk')->name('transcript.bulk');
         });
 
+        // ============================== Feature 7 — تقارير PDF جماعية ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'reports'], function () {
+            Route::get('/bulk', 'BulkReportController@form')->name('reports.bulk.form');
+            Route::post('/bulk', 'BulkReportController@generate')->name('reports.bulk.generate');
+            Route::get('/download/{filename}', 'BulkReportController@download')->where('filename', '.+')->name('reports.download');
+        });
+
     }
 );
