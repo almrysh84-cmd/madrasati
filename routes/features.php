@@ -31,5 +31,9 @@ Route::group(
         Route::get('/violations/report', [\App\Http\Controllers\Admin\ViolationReportController::class, 'report'])
             ->name('violations.report');
 
+        // ============================== Feature 3 — جدول الحصص ==============================
+        Route::get('/timetable', fn() => view('pages.timetable.grid'))->name('timetable.index');
+        Route::get('/timetable/pdf', [\App\Http\Controllers\Admin\TimetableController::class, 'pdf'])->name('timetable.pdf');
+
     }
 );

@@ -29,6 +29,7 @@ class AuthServiceProvider extends ServiceProvider
         'App\Models\Student'       => 'App\Policies\StudentPolicy',
         'App\Models\FeeType'       => 'App\Policies\FeeTypePolicy',
         'App\Models\ViolationType' => 'App\Policies\ViolationPolicy',
+        'App\Models\Timetable'     => 'App\Policies\TimetablePolicy',
     ];
 
     /**
