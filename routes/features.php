@@ -94,5 +94,13 @@ Route::group(
             Route::post('/run/{name}', 'ScheduledTaskController@runNow')->where('name', '[a-z.]+')->name('scheduler.run');
         });
 
+        // ============================== Feature 12 — النظام والصيانة ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Admin', 'prefix' => 'system'], function () {
+            Route::get('/', 'SystemController@index')->name('system.index');
+            Route::get('/health', 'SystemController@healthCheck')->name('system.health');
+            Route::post('/maintenance', 'SystemController@toggleMaintenance')->name('system.maintenance');
+            Route::post('/backup', 'SystemController@backupNow')->name('system.backup');
+        });
+
     }
 );
