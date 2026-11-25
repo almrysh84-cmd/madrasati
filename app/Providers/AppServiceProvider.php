@@ -58,6 +58,14 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Feature 13 — الأداء: كشف استعلامات N+1 في بيئة التطوير/الاختبار فقط.
+        // يُسجّل تحذيراً عند الوصول البطيء لعلاقة غير محمَّلة، ليُصلَّح باستخدام with().
+        if (!$this->app->isProduction()) {
+            \Illuminate\Database\Eloquent\Model::preventLazyLoading(
+                !config('app.allow_lazy_loading', false)
+            );
+        }
+
         // Register legacy toastr Blade directives for backward compatibility.
         // yoeunes/toastr v2 uses php-flasher which renders notifications
         // automatically via middleware. These directives were used in v1
