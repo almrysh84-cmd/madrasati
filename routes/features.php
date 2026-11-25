@@ -35,5 +35,13 @@ Route::group(
         Route::get('/timetable', fn() => view('pages.timetable.grid'))->name('timetable.index');
         Route::get('/timetable/pdf', [\App\Http\Controllers\Admin\TimetableController::class, 'pdf'])->name('timetable.pdf');
 
+        // ============================== Feature 4 — بوابة ولي الأمر ==============================
+        Route::group(['namespace' => 'App\Http\Controllers\Parents', 'middleware' => ['auth:parent']], function () {
+            Route::get('/parent/portal', 'PortalController@dashboard')->name('parent.portal');
+            Route::get('/parent/fees', 'PortalController@dashboard')->name('parent.fees');
+            Route::get('/parent/violations', 'PortalController@violations')->name('parent.violations');
+            Route::get('/parent/student/{student}', 'PortalController@studentDetail')->name('parent.student.detail');
+        });
+
     }
 );
