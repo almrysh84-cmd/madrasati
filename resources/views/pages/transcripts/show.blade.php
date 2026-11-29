@@ -14,7 +14,7 @@
                 <thead class="table-light"><tr><th>المادة</th><th>الدرجة</th><th>التقدير</th></tr></thead>
                 <tbody>
                 @foreach($grades as $g)
-                <tr><td>{{ $g->subject?->Name }}</td><td>{{ $g->score }}</td>
+                <tr><td>{{ $g->subject?->name }}</td><td>{{ $g->score }}</td>
                     <td><span class="badge bg-primary">{{ \App\Services\TranscriptService::gradeText((float)$g->score) }}</span></td></tr>
                 @endforeach
                 </tbody>

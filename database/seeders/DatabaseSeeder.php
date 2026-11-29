@@ -79,6 +79,11 @@ class DatabaseSeeder extends Seeder
         // ===== New Features seeders (Question Bank + Announcements) =====
         $this->call(NewFeaturesSeeder::class);
 
+        // ===== Demo data for testing all 12 features (Feature 1-12) =====
+        // بيانات تجريبية شاملة: طلاب + أولياء + درجات + حضور + رسوم + مخالفات + جدول حصص + واجبات + اختبارات
+        // يمكن تشغيله منفرداً: php artisan db:seed --class=DemoDataSeeder
+        $this->call(DemoDataSeeder::class);
+
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
     }
 }

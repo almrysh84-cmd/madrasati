@@ -61,8 +61,8 @@ class TranscriptService
     /** بيانات Transcript كاملة */
     public function build(int $studentId): array
     {
-        $student = Student::with(['grade:id,Name', 'classroom:id,Name', 'section:id,Name'])->findOrFail($studentId);
-        $grades = StudentGrade::with('subject:id,Name')->where('student_id', $studentId)->get();
+        $student = Student::with(['grade:id,Name', 'classroom:id,Name_Class', 'section:id,Name_Section'])->findOrFail($studentId);
+        $grades = StudentGrade::with('subject:id,name')->where('student_id', $studentId)->get();
         $gpa = $this->gpa($studentId);
         $rank = $this->rankInSection($studentId);
         return compact('student', 'grades', 'gpa', 'rank');

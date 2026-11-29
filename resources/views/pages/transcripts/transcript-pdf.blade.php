@@ -11,8 +11,8 @@
         <tr>
             <td><strong>اسم الطالب:</strong> {{ $student->name }}</td>
             <td><strong>المرحلة:</strong> {{ $student->grade?->Name }}</td>
-            <td><strong>الفصل:</strong> {{ $student->classroom?->Name }}</td>
-            <td><strong>الشعبة:</strong> {{ $student->section?->Name }}</td>
+            <td><strong>الفصل:</strong> {{ $student->classroom?->Name_Class }}</td>
+            <td><strong>الشعبة:</strong> {{ $student->section?->Name_Section }}</td>
         </tr>
     </table>
     <table style="width:100%; border-collapse:collapse; font-size:12px;">
@@ -23,7 +23,7 @@
         </tr></thead>
         <tbody>
         @foreach($grades as $g)
-        <tr><td style="padding:5px;border:1px solid #ddd;">{{ $g->subject?->Name }}</td>
+        <tr><td style="padding:5px;border:1px solid #ddd;">{{ $g->subject?->name }}</td>
             <td style="padding:5px;border:1px solid #ddd;text-align:center;">{{ $g->score }}</td>
             <td style="padding:5px;border:1px solid #ddd;text-align:center;">{{ \App\Services\TranscriptService::gradeText((float)$g->score) }}</td></tr>
         @endforeach

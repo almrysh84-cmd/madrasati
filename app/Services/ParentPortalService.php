@@ -21,7 +21,7 @@ class ParentPortalService
     /** كل الأبناء مع علاقاتهم في استعلامات محدودة */
     public function children(int $parentId): Collection
     {
-        return Student::with(['grade:id,Name', 'classroom:id,Name', 'section:id,Name'])
+        return Student::with(['grade:id,Name', 'classroom:id,Name_Class', 'section:id,Name_Section'])
             ->where('parent_id', $parentId)
             ->select(['id', 'name', 'Grade_id', 'Classroom_id', 'section_id', 'parent_id', 'email'])
             ->get();
@@ -49,8 +49,8 @@ class ParentPortalService
 
         $attendanceSummary = Attendance::whereIn('student_id', $childIds)
             ->selectRaw('student_id,
-                SUM(CASE WHEN status = "present" THEN 1 ELSE 0 END) as present,
-                SUM(CASE WHEN status = "absent" THEN 1 ELSE 0 END) as absent')
+                SUM(CASE WHEN attendence_status = 1 THEN 1 ELSE 0 END) as present,
+                SUM(CASE WHEN attendence_status = 0 THEN 1 ELSE 0 END) as absent')
             ->groupBy('student_id')->get()->keyBy('student_id');
 
         return $children->map(function ($child) use ($gradesAvg, $feesDue, $violCount, $attendanceSummary) {
@@ -59,7 +59,7 @@ class ParentPortalService
                 'id'        => $child->id,
                 'name'      => $child->name,
                 'grade'     => $child->grade?->Name,
-                'classroom' => $child->classroom?->Name,
+                'classroom' => $child->classroom?->Name_Class,
                 'gpa'       => isset($gradesAvg[$child->id]) ? round($gradesAvg[$child->id], 1) : null,
                 'fees_due'  => (float) ($feesDue[$child->id] ?? 0),
                 'violations' => (int) ($violCount[$child->id] ?? 0),

@@ -64,8 +64,8 @@ class RunScheduledTasks extends Command
             case 'absence.daily':
                 // غياب متكرر ≥3 أيام خلال آخر أسبوع → مخالفة تلقائية + إشعار
                 $svc = app(ViolationService::class);
-                $absent = Attendance::where('status', 'absent')
-                    ->whereBetween('date', [now()->subDays(7), now()])
+                $absent = Attendance::where('attendence_status', 0)
+                    ->whereBetween('attendence_date', [now()->subDays(7), now()])
                     ->selectRaw('student_id, COUNT(*) as cnt')
                     ->groupBy('student_id')->having('cnt', '>=', 3)->pluck('student_id');
                 foreach ($absent as $sid) {
