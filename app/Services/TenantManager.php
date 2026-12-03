@@ -28,11 +28,18 @@ class TenantManager
         }
 
         $id = $this->resolveId();
-        if ($id) {
-            $this->current = Tenant::where('is_active', true)->find($id);
-        }
-        if (!$this->current) {
-            $this->current = Tenant::where('is_active', true)->first();
+        try {
+            if ($id) {
+                $this->current = Tenant::where('is_active', true)->find($id);
+            }
+            if (!$this->current) {
+                $this->current = Tenant::where('is_active', true)->first();
+            }
+        } catch (\Throwable $e) {
+            // جدول tenants قد لا يكون موجوداً بعد (DB لم يُرحَّل). نُرجع null
+            // كي لا يرمي التطبيق 500 عند كل طلب ويفشل فحص الصحة وقت الإقلاع.
+            // الترحيل يُطبَّق لاحقاً (entrypoint.sh) فيملأ الجدول.
+            $this->current = null;
         }
         return $this->current;
     }

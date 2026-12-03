@@ -105,16 +105,16 @@ if [ -n "$DB_HOST_VAL" ] && [ "$DB_HOST_VAL" != "127.0.0.1" ]; then
     done
     if [ $RETRY -ge $MAX_RETRIES ]; then echo "WARN: MySQL not available — continuing (app may 500)."; fi
 fi
-# Additive migrate — never migrate:fresh. Continue on non-zero (DB likely current
-# or a non-fatal warning) so a transient issue doesn't block startup.
-if ! php artisan migrate --force 2>&1; then
-    echo "WARN: migrate returned non-zero — continuing."
-fi
-# Idempotent demo seeder (updateOrInsert/firstOrCreate only) — يضمن وجود
-# المدرسة الافتراضية + super_admin + مدارس/حسابات العرض دون تكرار.
-if ! php artisan db:seed --class=MultiSchoolDemoSeeder --force 2>&1; then
-    echo "WARN: MultiSchoolDemoSeeder returned non-zero — continuing."
-fi
+# migrate + seed تُشغَّل في الخلفية كي يبدأ Apache فوراً ويمر فحص الصحة دون
+# انتظار الترحيل (الذي قد يستغرق دقائق على Filess MySQL المشترك). التطبيق
+# مقاوم لغياب جدول tenants مؤقتاً (TenantManager يلتقط الخطأ ويعيد null)،
+# وبمجرد اكتمال الترحيل في الخلفية تعود الوظائف الكاملة.
+# كلا الأمرين تكراري/إضافي (لا migrate:fresh، والـseeder updateOrInsert فقط).
+nohup bash -c '
+  php artisan migrate --force 2>&1 || echo "WARN: migrate non-zero"
+  php artisan db:seed --class=MultiSchoolDemoSeeder --force 2>&1 || echo "WARN: seeder non-zero"
+' >/var/www/html/storage/logs/migrate-bg.log 2>&1 &
+echo "migrate+seed started in background (pid $!) — log: storage/logs/migrate-bg.log"
 
 # Publish PHPFlasher (toastr) assets — SKIPPED (bootstraps Laravel → hangs on
 # shared-MySQL contention during deploy). Assets already published in the image.
