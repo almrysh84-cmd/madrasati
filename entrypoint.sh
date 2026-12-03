@@ -85,50 +85,35 @@ if [ -n "$APP_KEY_VAL" ]; then
     export APP_KEY="$APP_KEY_VAL"
 fi
 
-# ===== DB operations (migrate + seed) — OPT-IN via RUN_MIGRATIONS=true =====
-# The DB is already fully migrated + seeded from the prior deploy. Connecting to
-# the shared Filess MySQL during a zero-downtime deploy can hang (connection
-# contention while the live deploy holds the pool), stalling the deploy forever.
-# So we SKIP all DB work by default. Set RUN_MIGRATIONS=true only for a one-time
-# fresh-DB setup (new empty database). The flow is idempotent and never uses
-# migrate:fresh (which destroys data).
-if [ "$RUN_MIGRATIONS" = "true" ]; then
-    echo "RUN_MIGRATIONS=true — running DB migrations..."
-    # Wait for MySQL (TCP check only)
-    DB_HOST_VAL="${DB_HOST:-$(grep DB_HOST /var/www/html/.env | cut -d= -f2)}"
-    DB_PORT_VAL="${DB_PORT:-3306}"
-    if [ -n "$DB_HOST_VAL" ] && [ "$DB_HOST_VAL" != "127.0.0.1" ]; then
-        MAX_RETRIES=30; RETRY=0
-        while [ $RETRY -lt $MAX_RETRIES ]; do
-            if php -r "\$c=@fsockopen('$DB_HOST_VAL',$DB_PORT_VAL,\$e,\$s,5); if(\$c){fclose(\$c);exit(0);} exit(1);" 2>/dev/null; then
-                echo "MySQL is ready!"; break
-            fi
-            echo "Waiting for MySQL... ($((RETRY+1))/$MAX_RETRIES)"; sleep 3; RETRY=$((RETRY+1))
-        done
-        if [ $RETRY -ge $MAX_RETRIES ]; then echo "ERROR: MySQL not available"; exit 1; fi
-    fi
-    # Additive migrate (guarded) — never migrate:fresh
-    if ! php artisan migrate --force 2>&1; then
-        echo "WARN: migrate returned non-zero — continuing (DB likely already migrated)."
-    fi
-    # Seed only on a truly empty DB (lightweight PDO check)
-    USER_COUNT=$(php -r '
-$e=parse_ini_file("/var/www/html/.env");
-try {
-  $pdo=new PDO("mysql:host=".$e["DB_HOST"].";port=".($e["DB_PORT"]??"3306").";dbname=".$e["DB_DATABASE"].";charset=utf8mb4",
-    $e["DB_USERNAME"], $e["DB_PASSWORD"], [PDO::ATTR_TIMEOUT=>8]);
-  echo (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
-} catch (\Throwable $ex) { echo "err"; }
-' 2>/dev/null || echo "err")
-    if [ -z "$USER_COUNT" ] || [ "$USER_COUNT" = "err" ]; then USER_COUNT="unknown"; fi
-    if [ "$USER_COUNT" = "0" ]; then
-        echo "Database is empty — running initial seeder..."
-        if ! php artisan db:seed --force 2>&1; then echo "WARN: db:seed returned non-zero — continuing."; fi
-    else
-        echo "Database has $USER_COUNT users — skipping seed (data preserved)."
-    fi
-else
-    echo "RUN_MIGRATIONS not set — skipping DB operations (DB already migrated+seeded)."
+# ===== DB operations (migrate + seed) — ALWAYS RUN (additive + idempotent) =====
+# الترحيل إضافي وتكراري (لا يستخدم migrate:fresh إطلاقاً → لا يُتلف البيانات)،
+# والـseeder (MultiSchoolDemoSeeder) يستخدم updateOrInsert/firstOrCreate فقط،
+# لذا تشغيلهما عند كل إقلاع آمن ويضمن أن مخطوطات الميزات الجديدة (جدول tenants
+# وأعمدة tenant_id و is_active وجداول الميزات 1..12) مطبَّقة + بيانات العرض موجودة.
+# هذا ضروري لأن الكود الجديد (SetCurrentTenant) يستعلم جدول tenants عند كل طلب،
+# وبدون تطبيق الترحيل يُقلع Laravel بخطأ 500 ويفشل فحص الصحة → update_failed.
+echo "=== DB setup: migrate (additive) + idempotent seeder ==="
+DB_HOST_VAL="${DB_HOST:-$(grep DB_HOST /var/www/html/.env | cut -d= -f2)}"
+DB_PORT_VAL="${DB_PORT:-3306}"
+if [ -n "$DB_HOST_VAL" ] && [ "$DB_HOST_VAL" != "127.0.0.1" ]; then
+    MAX_RETRIES=30; RETRY=0
+    while [ $RETRY -lt $MAX_RETRIES ]; do
+        if php -r "\$c=@fsockopen('$DB_HOST_VAL',$DB_PORT_VAL,\$e,\$s,5); if(\$c){fclose(\$c);exit(0);} exit(1);" 2>/dev/null; then
+            echo "MySQL is ready!"; break
+        fi
+        echo "Waiting for MySQL... ($((RETRY+1))/$MAX_RETRIES)"; sleep 3; RETRY=$((RETRY+1))
+    done
+    if [ $RETRY -ge $MAX_RETRIES ]; then echo "WARN: MySQL not available — continuing (app may 500)."; fi
+fi
+# Additive migrate — never migrate:fresh. Continue on non-zero (DB likely current
+# or a non-fatal warning) so a transient issue doesn't block startup.
+if ! php artisan migrate --force 2>&1; then
+    echo "WARN: migrate returned non-zero — continuing."
+fi
+# Idempotent demo seeder (updateOrInsert/firstOrCreate only) — يضمن وجود
+# المدرسة الافتراضية + super_admin + مدارس/حسابات العرض دون تكرار.
+if ! php artisan db:seed --class=MultiSchoolDemoSeeder --force 2>&1; then
+    echo "WARN: MultiSchoolDemoSeeder returned non-zero — continuing."
 fi
 
 # Publish PHPFlasher (toastr) assets — SKIPPED (bootstraps Laravel → hangs on
