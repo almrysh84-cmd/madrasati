@@ -32,6 +32,12 @@ class CheckRole
         // The 'role' column only exists on the users (admin) table.
         // Teacher / Student / Parent guards are already isolated by their
         // own auth guards — this middleware is for fine-grained admin roles.
+
+        // super_admin يملك كل الصلاحيات ويتجاوز أي فحص role (يتحكم بكل المدارس والمستخدمين).
+        if (($request->user()->role ?? 'admin') === 'super_admin') {
+            return $next($request);
+        }
+
         if (!in_array($request->user()->role ?? 'admin', $roles, true)) {
             abort(403, 'غير مصرح لك بالوصول إلى هذه الصفحة');
         }

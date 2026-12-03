@@ -8,6 +8,12 @@
                 <div class="clearfix"></div>
             </a>
         </li>
+        <li>
+            <a href="{{ route('users.index') }}">
+                <div class="pull-left"><i class="ti-user"></i><span class="right-nav-text">المستخدمون والصلاحيات</span></div>
+                <div class="clearfix"></div>
+            </a>
+        </li>
         @endif
         <!-- menu item Dashboard-->
         <li>

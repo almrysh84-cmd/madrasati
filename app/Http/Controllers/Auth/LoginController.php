@@ -51,6 +51,14 @@ class LoginController extends Controller
             }
         }
 
+        // منع دخول حسابات الإدارة المتوقفة (is_active=false) من قِبَل super_admin
+        if ($this->chekGuard($request) === 'web') {
+            $u = \App\Models\User::withoutGlobalScope('tenant')->where('email', $request->email)->first();
+            if ($u && !$u->is_active) {
+                return redirect()->back()->with('message', 'هذا الحساب متوقف. تواصل مع المدير العام.');
+            }
+        }
+
         if (Auth::guard($this->chekGuard($request))->attempt(['email' => $request->email, 'password' => $request->password])) {
             $request->session()->regenerate();
             return $this->redirect($request);

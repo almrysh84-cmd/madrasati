@@ -232,5 +232,17 @@ Route::group(
             Route::post('schools/{school}/toggle', [\App\Http\Controllers\SchoolController::class, 'toggle'])->name('schools.toggle');
             Route::get('schools/{school}/switch', [\App\Http\Controllers\SchoolController::class, 'switch'])->name('schools.switch');
         });
+
+        //============================== المستخدمون والصلاحيات =====================
+        Route::group(['middleware' => ['role:super_admin']], function () {
+            Route::get('users', [\App\Http\Controllers\UserController::class, 'index'])->name('users.index');
+            Route::get('users/create', [\App\Http\Controllers\UserController::class, 'create'])->name('users.create');
+            Route::post('users', [\App\Http\Controllers\UserController::class, 'store'])->name('users.store');
+            Route::get('users/{user}/edit', [\App\Http\Controllers\UserController::class, 'edit'])->name('users.edit');
+            Route::put('users/{user}', [\App\Http\Controllers\UserController::class, 'update'])->name('users.update');
+            Route::post('users/{user}/toggle', [\App\Http\Controllers\UserController::class, 'toggle'])->name('users.toggle');
+            Route::post('users/{user}/password', [\App\Http\Controllers\UserController::class, 'resetPassword'])->name('users.password');
+            Route::delete('users/{user}', [\App\Http\Controllers\UserController::class, 'destroy'])->name('users.destroy');
+        });
     }
 );
