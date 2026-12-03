@@ -1,5 +1,14 @@
 <div class="scrollbar side-menu-bg" style="overflow: scroll">
     <ul class="nav navbar-nav side-menu" id="sidebarnav">
+        {{-- Multi-School: إدارة المدارس (super_admin فقط) --}}
+        @if ((auth('web')->user()->role ?? '') === 'super_admin')
+        <li>
+            <a href="{{ route('schools.index') }}">
+                <div class="pull-left"><i class="ti-server"></i><span class="right-nav-text">المدارس</span></div>
+                <div class="clearfix"></div>
+            </a>
+        </li>
+        @endif
         <!-- menu item Dashboard-->
         <li>
             <a href="{{ url('/dashboard') }}">

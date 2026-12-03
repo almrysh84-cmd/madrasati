@@ -42,6 +42,10 @@ trait BelongsToTenant
      */
     public static function resolveTenantId(): ?int
     {
+        // أولوية قصوى: قيمة مفروضة برمجياً (للـCLI/seeders/queue jobs).
+        if (static::$forcedTenantId !== null) {
+            return static::$forcedTenantId;
+        }
         foreach (['web','teacher','student','parent'] as $guard) {
             $user = Auth::guard($guard)->user();
             if ($user && isset($user->tenant_id)) {
@@ -50,5 +54,16 @@ trait BelongsToTenant
         }
         // عند التشغيل من CLI/Queue بلا جلسة (مثل الـ seeders)، أعِد null ليدع السكربت يضبطه صراحةً.
         return null;
+    }
+
+    /**
+     * قيمة مفروضة للـtenant (تُستخدم في الـseeders/jobs بلا جلسة).
+     * اضبطها ثم استدعِ null لإلغائها.
+     */
+    protected static ?int $forcedTenantId = null;
+
+    public static function forceTenant(?int $id): void
+    {
+        static::$forcedTenantId = $id;
     }
 }

@@ -7,12 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class StudentGrade extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory;
 
     /**
      * P0-9 fix: Mass Assignment — explicit $fillable.
      */
     protected $fillable = [
+        'tenant_id',
         'student_id', 'subject_id', 'teacher_id',
         'grade_id', 'classroom_id', 'section_id',
         'evaluation_type', 'score', 'grade_text',

@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Tenant;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * TenantManager — يحلّ المدرسة (tenant) الحالية ويوحّد الوصول إليها.
+ *
+ * ترتيب الحل:
+ *  1) super_admin: يستخدم session('tenant_id') (اختيار يدوي عبر مبدّل المدارس) أو أول مدرسة.
+ *  2) مستخدم مسجّل (web/teacher/student/parent): tenant_id الخاص بحسابه.
+ *  3) ضيف (صفحة الدخول): من النطاق الفرعي للـhost (nour.domain → slug 'nour').
+ *  4) session('tenant_id') إن وُجد.
+ *  5) أول مدرسة مفعّلة.
+ *
+ * يُربط كـsingleton في AppServiceProvider، ويُستدعى من middleware SetCurrentTenant.
+ */
+class TenantManager
+{
+    private ?Tenant $current = null;
+
+    public function current(): ?Tenant
+    {
+        if ($this->current) {
+            return $this->current;
+        }
+
+        $id = $this->resolveId();
+        if ($id) {
+            $this->current = Tenant::where('is_active', true)->find($id);
+        }
+        if (!$this->current) {
+            $this->current = Tenant::where('is_active', true)->first();
+        }
+        return $this->current;
+    }
+
+    public function currentId(): ?int
+    {
+        return $this->current()?->id;
+    }
+
+    /** اختيار يدوي للمدرسة (super_admin). */
+    public function switchTo(int $tenantId): void
+    {
+        session(['tenant_id' => $tenantId]);
+        $this->current = Tenant::where('is_active', true)->find($tenantId);
+    }
+
+    /** للحصول على slug من الـhost الحالي (nour.madrasati.app → nour). */
+    public function slugFromHost(): ?string
+    {
+        $host = request()->getHost();
+        $root = config('app.tenant_root_domain', 'madrasati.app');
+        // مطابقة النطاق الفرعي إن كان الـhost ينتهي بالـroot ويبدأ بجزء فرعي
+        if (preg_match('/^(?:(.*)\.)' . preg_quote($root, '/') . ')$/i', $host, $m) && !empty($m[1])) {
+            $slug = $m[1];
+            if ($slug === 'www') { return null; }
+            return $slug;
+        }
+        // نطاق مخصص كامل (domain column)
+        return null;
+    }
+
+    private function resolveId(): ?int
+    {
+        // 1) super_admin يتبع اختيار الجلسة
+        $u = Auth::guard('web')->user();
+        if ($u && isset($u->role) && $u->role === 'super_admin') {
+            return session('tenant_id') ?: null;
+        }
+
+        // 2) مستخدم مسجّل بأي guard له tenant_id
+        foreach (['web', 'teacher', 'student', 'parent'] as $guard) {
+            $user = Auth::guard($guard)->user();
+            if ($user && isset($user->tenant_id)) {
+                return (int) $user->tenant_id;
+            }
+        }
+
+        // 3) ضيف: من النطاق الفرعي
+        $slug = $this->slugFromHost();
+        if ($slug) {
+            $t = Tenant::where('is_active', true)->where('slug', $slug)->first();
+            if ($t) { return $t->id; }
+        }
+        // نطاق مخصص
+        $host = request()->getHost();
+        $t = Tenant::where('is_active', true)->where('domain', $host)->first();
+        if ($t) { return $t->id; }
+
+        // 4) الجلسة
+        if (session('tenant_id')) { return (int) session('tenant_id'); }
+
+        // 5) fallback أول مدرسة
+        return null;
+    }
+}

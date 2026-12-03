@@ -12,6 +12,7 @@ use Spatie\Activitylog\LogOptions;
 
 class Teacher extends Authenticatable
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory;
     use HasTranslations;
     use Notifiable;
@@ -23,6 +24,7 @@ class Teacher extends Authenticatable
      * P0-9 fix: Mass Assignment — explicit $fillable (password set explicitly via Hash::make()).
      */
     protected $fillable = [
+        'tenant_id',
         'name', 'email', 'password',
         'Specialization_id', 'Gender_id', 'Joining_Date', 'Address',
     ];

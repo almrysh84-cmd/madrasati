@@ -221,5 +221,16 @@ Route::group(
             Route::get('pdf/payment/{payment_id}', 'PdfController@payment')->name('pdf.payment');
             Route::get('pdf/attendance-matrix', 'PdfController@attendanceMatrix')->name('pdf.attendanceMatrix');
         });
+
+        //============================== المدارس (Multi-School) =====================
+        Route::group(['middleware' => ['role:super_admin']], function () {
+            Route::get('schools', [\App\Http\Controllers\SchoolController::class, 'index'])->name('schools.index');
+            Route::get('schools/create', [\App\Http\Controllers\SchoolController::class, 'create'])->name('schools.create');
+            Route::post('schools', [\App\Http\Controllers\SchoolController::class, 'store'])->name('schools.store');
+            Route::get('schools/{school}/edit', [\App\Http\Controllers\SchoolController::class, 'edit'])->name('schools.edit');
+            Route::put('schools/{school}', [\App\Http\Controllers\SchoolController::class, 'update'])->name('schools.update');
+            Route::post('schools/{school}/toggle', [\App\Http\Controllers\SchoolController::class, 'toggle'])->name('schools.toggle');
+            Route::get('schools/{school}/switch', [\App\Http\Controllers\SchoolController::class, 'switch'])->name('schools.switch');
+        });
     }
 );

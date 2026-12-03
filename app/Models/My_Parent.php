@@ -10,6 +10,7 @@ use Illuminate\Notifications\Notifiable;
 
 class My_Parent extends Authenticatable
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory, HasTranslations, Notifiable;
 
     public $translatable  = ['Name_Father', 'Job_Father','Name_Mother','Job_Mother'];
@@ -20,6 +21,7 @@ class My_Parent extends Authenticatable
      * Hash::make() is applied by the controller before assignment.
      */
     protected $fillable = [
+        'tenant_id',
         'email', 'password',
         'Name_Father', 'National_ID_Father', 'Passport_ID_Father',
         'Phone_Father', 'Job_Father', 'Nationality_Father_id',

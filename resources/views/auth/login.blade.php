@@ -1,200 +1,188 @@
+@php
+    // هوية المدرسة الحالية (tenant) — تظهر الشعار والاسم تلقائياً
+    $school = \App\Models\Tenant::where('is_active', true)->find(session('tenant_id')) ?? \App\Models\Tenant::first();
+    $schoolName = $school?->name ?? 'منصة مور المدرسية';
+    $schoolLogo = $school?->logo ? asset('storage/' . $school->logo) : asset('assets/images/mor-logo.jpg');
+    $schoolTag  = is_array($school?->settings) ? ($school->settings['tagline'] ?? null) : null;
+    $schoolTag  = $schoolTag ?? 'نظام إدارة مدارس متكامل';
+
+    // تخصيص حسب نوع المستخدم
+    $cfg = [
+        'student' => ['title' => 'مرحباً أيها الطالب', 'sub' => 'سجّل دخولك لتصل إلى دروسك وواجباتك ودرجاتك', 'icon' => 'fa-graduation-cap', 'color' => '#6d28d9', 'color2' => '#9333ea', 'accent' => '#ede9fe'],
+        'teacher' => ['title' => 'أهلاً أستاذنا', 'sub' => 'تابع طلابك، سجّل الدرجات والمخالفات، وأنشئ الواجبات', 'icon' => 'fa-chalkboard-user', 'color' => '#1d4ed8', 'color2' => '#2563eb', 'accent' => '#dbeafe'],
+        'parent'  => ['title' => 'أهلاً بك ولي الأمر', 'sub' => 'تابع تحصيل ابنك وحضوره ومستحقاته في مكان واحد', 'icon' => 'fa-people-roof', 'color' => '#0f766e', 'color2' => '#0d9488', 'accent' => '#ccfbf1'],
+        'admin'   => ['title' => 'لوحة الإدارة', 'sub' => 'تحكّم كامل في بيانات المدرسة والمستخدمين', 'icon' => 'fa-user-shield', 'color' => '#b45309', 'color2' => '#d97706', 'accent' => '#fef3c7'],
+    ][$type ?? 'student'];
+    $flashMsg = session('message');
+@endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-    <title>تسجيل الدخول — برنامج مور المدرسي</title>
-    <link rel="shortcut icon" href="{{ asset('assets/images/mor-logo.jpg') }}" type="image/jpeg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>{{ $cfg['title'] }} — {{ $schoolName }}</title>
+    <link rel="shortcut icon" href="{{ $schoolLogo }}">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
-        body {
-            min-height: 100vh; display: flex; align-items: center; justify-content: center;
-            position: relative; overflow: hidden; background: #f0f4ff;
-        }
-        .bg-layer { position: absolute; inset: 0; z-index: 0; }
-        .bg-gradient {
-            position: absolute; inset: 0;
-            background: linear-gradient(160deg, #e0e7ff 0%, #f0f4ff 30%, #dbeafe 60%, #ede9fe 100%);
-        }
-        .floating-shape { position: absolute; border-radius: 50%; backdrop-filter: blur(20px); }
-        .fs-1 { width: 350px; height: 350px; top: -80px; right: -80px; background: rgba(59,130,246,0.07); }
-        .fs-2 { width: 280px; height: 280px; bottom: -60px; left: -60px; background: rgba(139,92,246,0.06); }
-        .bg-icon { position: absolute; font-size: 70px; opacity: 0.03; color: #1e40af; }
-        .bg-icon-1 { top: 15%; right: 10%; transform: rotate(-15deg); }
-        .bg-icon-2 { bottom: 20%; left: 12%; transform: rotate(20deg); }
+        :root { --c1: {{ $cfg['color'] }}; --c2: {{ $cfg['color2'] }}; --accent: {{ $cfg['accent'] }}; }
+        body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: #f1f5f9; position: relative; overflow-x: hidden; }
+        .bg { position: fixed; inset: 0; z-index: 0; background:
+            radial-gradient(circle at 15% 20%, var(--accent) 0%, transparent 40%),
+            radial-gradient(circle at 85% 80%, var(--accent) 0%, transparent 45%),
+            linear-gradient(160deg, #f8fafc 0%, #eef2ff 100%); }
+        .blob { position: fixed; border-radius: 50%; filter: blur(40px); opacity: .35; z-index: 0; }
+        .b1 { width: 280px; height: 280px; top: -60px; right: -40px; background: var(--c2); }
+        .b2 { width: 220px; height: 220px; bottom: -50px; left: -30px; background: var(--c1); }
 
-        .login-container {
-            position: relative; z-index: 10;
-            width: 100%; max-width: 880px;
-            display: flex; border-radius: 24px; overflow: hidden;
-            box-shadow: 0 20px 60px rgba(30,58,95,0.15);
-            background: #fff;
-        }
+        .card { position: relative; z-index: 2; width: 100%; max-width: 920px;
+            display: grid; grid-template-columns: 1.05fr 1fr; border-radius: 28px; overflow: hidden;
+            box-shadow: 0 30px 70px rgba(15,23,42,.18); background: #fff; min-height: 540px; }
 
-        /* Left panel */
-        .left-panel {
-            flex: 1; padding: 50px 40px;
-            display: flex; flex-direction: column; justify-content: center;
-            background: linear-gradient(160deg, #1e3a5f 0%, #2563eb 50%, #1e40af 100%);
-            color: #fff; position: relative;
-        }
-        .left-panel .logo-img {
-            width: 80px; height: 80px; border-radius: 22px; overflow: hidden;
-            margin-bottom: 22px; border: 2px solid rgba(255,255,255,0.3); box-shadow: 0 8px 20px rgba(0,0,0,0.2);
-        }
-        .left-panel .logo-img img { width: 100%; height: 100%; object-fit: cover; }
-        .left-panel h2 { font-size: 24px; font-weight: 900; margin-bottom: 12px; line-height: 1.4; }
-        .left-panel p { font-size: 14px; line-height: 1.8; opacity: 0.85; margin-bottom: 25px; }
-        .left-panel .features { list-style: none; }
-        .left-panel .features li { font-size: 13px; margin-bottom: 9px; opacity: 0.8; }
-        .left-panel .features li i { margin-left: 8px; opacity: 0.6; }
-        .left-panel .footer-links { margin-top: auto; padding-top: 25px; font-size: 12px; opacity: 0.5; }
-        .left-panel .footer-links a { color: #fff; text-decoration: none; margin-left: 12px; }
+        .brand { padding: 48px 40px; color: #fff; display: flex; flex-direction: column; justify-content: space-between;
+            background: linear-gradient(155deg, var(--c1), var(--c2)); position: relative; overflow: hidden; }
+        .brand::after { content: ''; position: absolute; width: 320px; height: 320px; border-radius: 50%;
+            background: rgba(255,255,255,.08); bottom: -120px; left: -100px; }
+        .brand .logo-wrap { display: flex; align-items: center; gap: 14px; }
+        .brand .logo-wrap img { width: 58px; height: 58px; border-radius: 14px; object-fit: cover; background: #fff; padding: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+        .brand .school-name { font-size: 1.35rem; font-weight: 800; line-height: 1.3; }
+        .brand .school-tag { font-size: .85rem; opacity: .85; margin-top: 2px; }
+        .hero { position: relative; z-index: 1; }
+        .hero .role-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.18);
+            padding: 7px 16px; border-radius: 999px; font-size: .82rem; font-weight: 700; backdrop-filter: blur(6px); margin-bottom: 18px; }
+        .hero h1 { font-size: 2rem; font-weight: 900; line-height: 1.25; margin-bottom: 12px; }
+        .hero p { font-size: 1.02rem; opacity: .92; line-height: 1.7; max-width: 360px; }
+        .hero .big-icon { font-size: 4rem; margin-bottom: 18px; opacity: .95; }
+        .brand .features { display: flex; gap: 22px; flex-wrap: wrap; position: relative; z-index: 1; }
+        .brand .features div { font-size: .8rem; opacity: .9; display: flex; align-items: center; gap: 6px; }
+        .brand .features i { font-size: .95rem; }
 
-        /* Right panel */
-        .right-panel { flex: 1; padding: 50px 40px; display: flex; flex-direction: column; justify-content: center; }
-        .role-badge {
-            display: inline-block; padding: 6px 16px; border-radius: 20px;
-            font-size: 13px; font-weight: 600; margin-bottom: 18px;
-        }
-        .role-badge i { margin-left: 5px; }
-        .right-panel h3 { font-size: 24px; font-weight: 700; color: #1e3a5f; margin-bottom: 6px; }
-        .right-panel .subtitle { font-size: 14px; color: #64748b; margin-bottom: 28px; }
+        .form-side { padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; }
+        .form-side h2 { font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+        .form-side .hint { color: #64748b; font-size: .9rem; margin-bottom: 26px; }
 
-        .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 7px; }
-        .input-wrapper { position: relative; }
-        .input-wrapper i { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 16px; }
-        .form-control {
-            width: 100%; padding: 14px 45px 14px 18px;
-            border: 2px solid #e2e8f0; border-radius: 12px;
-            font-size: 15px; font-family: 'Cairo', sans-serif;
-            transition: border-color 0.3s, box-shadow 0.3s; outline: none;
-        }
-        .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+        .field { position: relative; margin-bottom: 18px; }
+        .field > i { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--c1); font-size: 1rem; }
+        .field input { width: 100%; padding: 15px 46px 15px 16px; border: 2px solid #e2e8f0; border-radius: 14px;
+            font-size: 1rem; font-weight: 600; color: #0f172a; background: #f8fafc; transition: .18s; outline: none; }
+        .field input:focus { border-color: var(--c1); background: #fff; box-shadow: 0 0 0 4px var(--accent); }
+        .field input::placeholder { color: #94a3b8; font-weight: 500; }
 
-        .form-options { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
-        .form-options label { font-size: 14px; color: #64748b; cursor: pointer; }
-        .form-options a { font-size: 14px; color: #2563eb; text-decoration: none; }
-        .form-options a:hover { text-decoration: underline; }
+        .submit-btn { width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 1.08rem; font-weight: 800;
+            color: #fff; cursor: pointer; background: linear-gradient(135deg, var(--c1), var(--c2));
+            box-shadow: 0 12px 24px -8px var(--c2); transition: .2s; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -8px var(--c2); }
+        .submit-btn:active { transform: translateY(0); }
+        .submit-btn i { font-size: 1.1rem; }
 
-        .btn-login {
-            width: 100%; padding: 15px; border: none; border-radius: 12px;
-            font-size: 16px; font-weight: 700; font-family: 'Cairo', sans-serif; cursor: pointer;
-            background: linear-gradient(135deg, #1e3a5f, #2563eb);
-            color: #fff; transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.3); }
-        .btn-login:active { transform: translateY(0); }
+        .alt { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; font-size: .86rem; }
+        .alt a { color: var(--c1); font-weight: 700; text-decoration: none; }
+        .alt a:hover { text-decoration: underline; }
 
-        .back-link { text-align: center; margin-top: 18px; }
-        .back-link a { color: #94a3b8; font-size: 14px; text-decoration: none; }
-        .back-link a:hover { color: #2563eb; }
+        .roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 26px; }
+        .roles a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border-radius: 14px;
+            background: #f8fafc; border: 2px solid #e2e8f0; text-decoration: none; color: #475569; font-size: .82rem; font-weight: 700; transition: .18s; }
+        .roles a i { font-size: 1.25rem; }
+        .roles a:hover { border-color: var(--c1); color: var(--c1); background: var(--accent); transform: translateY(-2px); }
+        .roles a.active { border-color: var(--c1); color: var(--c1); background: var(--accent); }
 
-        .alert-error {
-            background: #fef2f2; border: 1px solid #fecaca; color: #dc2626;
-            padding: 12px 18px; border-radius: 10px; font-size: 14px; margin-bottom: 20px;
-        }
+        .alert { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 16px; border-radius: 12px;
+            font-size: .9rem; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+        .err { color: #dc2626; font-size: .8rem; margin-top: 5px; font-weight: 600; }
 
-        @media (max-width: 768px) {
-            .login-container { flex-direction: column; max-width: 420px; }
-            .left-panel { padding: 30px; }
-            .left-panel .features { display: none; }
-            .right-panel { padding: 30px; }
+        @media (max-width: 760px) {
+            .card { grid-template-columns: 1fr; max-width: 460px; }
+            .brand { padding: 32px 28px; min-height: auto; }
+            .hero h1 { font-size: 1.6rem; }
+            .hero .big-icon { font-size: 3rem; }
+            .form-side { padding: 30px 24px; }
+            .roles { grid-template-columns: repeat(4, 1fr); }
         }
     </style>
 </head>
-
 <body>
-    <div class="bg-layer">
-        <div class="bg-gradient"></div>
-        <div class="floating-shape fs-1"></div>
-        <div class="floating-shape fs-2"></div>
-        <i class="fas fa-book bg-icon bg-icon-1"></i>
-        <i class="fas fa-pencil-alt bg-icon bg-icon-2"></i>
-    </div>
+    <div class="bg"></div>
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
 
-    <div class="login-container">
-        <div class="left-panel">
-            <div class="logo-img"><img src="{{ asset('assets/images/mor-logo.jpg') }}" alt="مور"></div>
-            <h2>برنامج مور المدرسي الشامل</h2>
-            <p>نظام متكامل لإدارة المدارس — يوفر بيئة تعليمية ذكية تربط الإدارة والمعلمين والطلاب وأولياء الأمور في منصة واحدة.</p>
-            <ul class="features">
-                <li><i class="fas fa-check-circle"></i> إدارة الطلاب والمعلمين والحضور</li>
-                <li><i class="fas fa-check-circle"></i> اختبارات إلكترونية تفاعلية</li>
-                <li><i class="fas fa-check-circle"></i> واجبات ومواد دراسية بترمين</li>
-                <li><i class="fas fa-check-circle"></i> رسوم ومدفوعات وإيصالات</li>
-                <li><i class="fas fa-check-circle"></i> تقارير وتحليلات شاملة</li>
-                <li><i class="fas fa-check-circle"></i> تواصل مباشر بين المعلمين وأولياء الأمور</li>
-            </ul>
-            <div class="footer-links">
-                <a href="#">شروط الاستخدام</a>
-                <a href="#">سياسة الخصوصية</a>
+    <div class="card">
+        {{-- لوحة الهوية --}}
+        <aside class="brand">
+            <div class="logo-wrap">
+                <img src="{{ $schoolLogo }}" alt="شعار المدرسة">
+                <div>
+                    <div class="school-name">{{ $schoolName }}</div>
+                    <div class="school-tag">{{ $schoolTag }}</div>
+                </div>
             </div>
-        </div>
 
-        <div class="right-panel">
-            @php
-                $roleConfig = [
-                    'admin'   => ['icon' => 'fa-user-shield',       'title' => 'تسجيل دخول الإدارة',  'color' => '#ef4444', 'desc' => 'لوحة تحكم المدير'],
-                    'teacher' => ['icon' => 'fa-chalkboard-teacher', 'title' => 'تسجيل دخول معلم',    'color' => '#10b981', 'desc' => 'الحضور، الواجبات، الاختبارات'],
-                    'student' => ['icon' => 'fa-user-graduate',      'title' => 'تسجيل دخول طالب',    'color' => '#3b82f6', 'desc' => 'الدرجات، الواجبات، المواد'],
-                    'parent'  => ['icon' => 'fa-user-tie',           'title' => 'تسجيل دخول ولي أمر', 'color' => '#f59e0b', 'desc' => 'متابعة الأبناء والرسوم'],
-                ];
-                $cfg = $roleConfig[$type] ?? $roleConfig['admin'];
-            @endphp
+            <div class="hero">
+                <div class="big-icon"><i class="fa-solid {{ $cfg['icon'] }}"></i></div>
+                <div class="role-badge"><i class="fa-solid fa-circle-check"></i> دخول آمن</div>
+                <h1>{{ $cfg['title'] }}!</h1>
+                <p>{{ $cfg['sub'] }}</p>
+            </div>
 
-            <span class="role-badge" style="background: {{ $cfg['color'] }}15; color: {{ $cfg['color'] }};">
-                <i class="fas {{ $cfg['icon'] }}"></i> {{ $cfg['desc'] }}
-            </span>
+            <div class="features">
+                <div><i class="fa-solid fa-shield-halved"></i> بيانات محمية</div>
+                <div><i class="fa-solid fa-bolt"></i> وصول سريع</div>
+                <div><i class="fa-solid fa-mobile-screen"></i> يعمل على الجوال</div>
+            </div>
+        </aside>
 
-            <h3>{{ $cfg['title'] }}</h3>
-            <p class="subtitle">أدخل بياناتك للوصول إلى حسابك</p>
+        {{-- لوحة النموذج --}}
+        <section class="form-side">
+            <h2>تسجيل الدخول</h2>
+            <p class="hint">أدخل بريدك وكلمة المرور للمتابعة</p>
 
-            @if (\Session::has('message'))
-                <div class="alert-error"><i class="fas fa-exclamation-circle"></i> {!! \Session::get('message') !!}</div>
+            @if ($flashMsg)
+                <div class="alert"><i class="fa-solid fa-triangle-exclamation"></i> {{ $flashMsg }}</div>
             @endif
 
             <form method="POST" action="{{ route('login') }}">
                 @csrf
-                <input type="hidden" value="{{ $type }}" name="type">
+                <input type="hidden" name="type" value="{{ $type }}">
 
-                <div class="form-group">
-                    <label>البريد الإلكتروني *</label>
-                    <div class="input-wrapper">
-                        <i class="fas fa-envelope"></i>
-                        <input type="email" class="form-control @error('email') is-invalid @enderror"
-                               name="email" value="{{ old('email') }}" required autofocus placeholder="example@mor.app">
-                    </div>
-                    @error('email') <small style="color:#ef4444;">{{ $message }}</small> @enderror
+                <div class="field">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" name="email" placeholder="البريد الإلكتروني"
+                           value="{{ old('email') }}" required autofocus>
                 </div>
 
-                <div class="form-group">
-                    <label>كلمة المرور *</label>
-                    <div class="input-wrapper">
-                        <i class="fas fa-lock"></i>
-                        <input type="password" class="form-control @error('password') is-invalid @enderror"
-                               name="password" required placeholder="••••••••">
-                    </div>
-                    @error('password') <small style="color:#ef4444;">{{ $message }}</small> @enderror
+                <div class="field">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" name="password" placeholder="كلمة المرور" required>
                 </div>
 
-                <div class="form-options">
-                    <label><input type="checkbox" name="two"> تذكرني</label>
-                    <a href="#">هل نسيت كلمة المرور؟</a>
-                </div>
+                <button type="submit" class="submit-btn">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    دخول
+                </button>
 
-                <button type="submit" class="btn-login"><i class="fas fa-sign-in-alt"></i> تسجيل الدخول</button>
+                <div class="alt">
+                    <a href="{{ route('password.request') }}"><i class="fa-solid fa-key"></i> نسيت كلمة المرور؟</a>
+                    <a href="/"><i class="fa-solid fa-house"></i> الصفحة الرئيسية</a>
+                </div>
             </form>
 
-            <div class="back-link">
-                <a href="{{ route('selection') }}"><i class="fas fa-arrow-right"></i> رجوع لاختيار نوع المستخدم</a>
+            {{-- أزرار تبديل نوع المستخدم --}}
+            <div class="roles">
+                <a href="{{ route('login.show', ['type' => 'student']) }}" class="{{ $type === 'student' ? 'active' : '' }}">
+                    <i class="fa-solid fa-graduation-cap"></i><span>طالب</span>
+                </a>
+                <a href="{{ route('login.show', ['type' => 'teacher']) }}" class="{{ $type === 'teacher' ? 'active' : '' }}">
+                    <i class="fa-solid fa-chalkboard-user"></i><span>معلم</span>
+                </a>
+                <a href="{{ route('login.show', ['type' => 'parent']) }}" class="{{ $type === 'parent' ? 'active' : '' }}">
+                    <i class="fa-solid fa-people-roof"></i><span>ولي أمر</span>
+                </a>
+                <a href="{{ route('login.show', ['type' => 'admin']) }}" class="{{ $type === 'admin' ? 'active' : '' }}">
+                    <i class="fa-solid fa-user-shield"></i><span>إدارة</span>
+                </a>
             </div>
-        </div>
+        </section>
     </div>
 </body>
 </html>

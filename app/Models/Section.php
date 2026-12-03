@@ -9,6 +9,7 @@ use Spatie\Activitylog\LogOptions;
 
 class Section extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasTranslations, LogsActivity;
 
     /**
@@ -24,7 +25,8 @@ class Section extends Model
     }
 
     public $translatable = ['Name_Section'];
-    protected $fillable = ['Name_Section', 'Grade_id', 'Class_id'];
+    protected $fillable = [
+        'tenant_id','Name_Section', 'Grade_id', 'Class_id'];
 
     protected $table = 'sections';
     public $timestamps = true;

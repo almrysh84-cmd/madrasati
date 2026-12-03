@@ -12,6 +12,7 @@ use Spatie\Activitylog\LogOptions;
 
 class Student extends Authenticatable
 {
+    use \App\Traits\BelongsToTenant;
     use HasTranslations, SoftDeletes, Notifiable, LogsActivity;
     public $translatable = ['name'];
 
@@ -20,6 +21,7 @@ class Student extends Authenticatable
      * password is intentionally NOT fillable here; it is set explicitly via Hash::make().
      */
     protected $fillable = [
+        'tenant_id',
         'name', 'email', 'password',
         'gender_id', 'nationalitie_id', 'blood_id',
         'Date_Birth', 'Grade_id', 'Classroom_id', 'section_id',

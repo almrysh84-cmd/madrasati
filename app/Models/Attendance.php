@@ -8,6 +8,7 @@ use Spatie\Activitylog\LogOptions;
 
 class Attendance extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use LogsActivity;
 
     /**
@@ -23,6 +24,7 @@ class Attendance extends Model
     }
 
     protected $fillable = [
+        'tenant_id',
         'student_id',
         'grade_id',
         'classroom_id',

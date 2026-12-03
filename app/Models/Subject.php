@@ -8,12 +8,14 @@ use Spatie\Translatable\HasTranslations;
 
 class Subject extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory;
     use HasTranslations;
 
     public $translatable = ['name'];
 
-    protected $fillable = ['name', 'grade_id', 'classroom_id', 'term', 'teacher_id'];
+    protected $fillable = [
+        'tenant_id','name', 'grade_id', 'classroom_id', 'term', 'teacher_id'];
 
 
     // جلب اسم المراحل الدراسية

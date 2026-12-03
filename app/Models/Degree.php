@@ -7,12 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class Degree extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory;
 
     /**
      * P0-9 fix: Mass Assignment — explicit $fillable.
      */
     protected $fillable = [
+        'tenant_id',
         'quizze_id', 'student_id', 'question_id',
         'score', 'abuse', 'date', 'note',
     ];

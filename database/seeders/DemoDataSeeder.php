@@ -57,6 +57,8 @@ class DemoDataSeeder extends Seeder
     public function run(): void
     {
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        // Multi-School: اجبر كل البيانات على tenant_id=1 (المدرسة الافتراضية)
+        \App\Traits\BelongsToTenant::forceTenant(1);
         $this->seedReferenceData();
         $this->callFeatureSeeders();
         $teacherIds = $this->seedTeachers();
@@ -73,9 +75,14 @@ class DemoDataSeeder extends Seeder
         $this->seedCustomFieldValues($studentIds);
         $this->seedAcademicYears();
         $this->seedNotifications();
+        // backfill أي صفوف مرجعية أُنشئت بـ DB::table بدون tenant_id → tenant_id=1
+        foreach (['grades','classrooms','sections'] as $t) {
+            DB::table($t)->whereNull('tenant_id')->update(['tenant_id' => 1]);
+        }
+        \App\Models\Traits\BelongsToTenant::forceTenant(null);
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
-        $this->command->info('DemoDataSeeder: تم إنشاء البيانات التجريبية بنجاح.');
+        $this->command->info('DemoDataSeeder: تم إنشاء البيانات التجريبية بنجاح (tenant_id=1).');
         $this->command->info('طلاب demo: ' . count($studentIds) . ' في الشعبة ' . self::DEMO_SECTION_ID);
         $this->command->info('للدخول كولي أمر: demo_parent_1@madrasati.app / 12345678');
         $this->command->info('للحذف لاحقاً: DELETE FROM students WHERE email LIKE "demo_%";');

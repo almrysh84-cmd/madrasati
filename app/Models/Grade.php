@@ -9,6 +9,7 @@ use Spatie\Activitylog\LogOptions;
 
 class Grade extends Model
 {
+    use \App\Traits\BelongsToTenant;
 
     use HasTranslations, LogsActivity;
 
@@ -25,7 +26,8 @@ class Grade extends Model
     }
     public $translatable  = ['Name'];
 
-    protected $fillable=['Name','Notes'];
+    protected $fillable=[
+        'tenant_id','Name','Notes'];
     protected $table = 'grades';
     public $timestamps = true;
 

@@ -212,6 +212,9 @@ return [
     |
     */
 
+    // Feature 13 — Multi-School: النطاق الجذر للنطاقات الفرعية للمدارس
+    'tenant_root_domain' => env('TENANT_ROOT_DOMAIN', 'madrasati.app'),
+
     'aliases' => Facade::defaultAliases()->merge([
         // 'ExampleClass' => App\Example\ExampleClass::class,
     ])->toArray(),

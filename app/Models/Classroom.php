@@ -7,6 +7,7 @@ use Spatie\Translatable\HasTranslations;
 
 class Classroom extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasTranslations;
 
     public $translatable = ['Name_Class'];
@@ -14,7 +15,8 @@ class Classroom extends Model
     protected $table = 'classrooms';
     public $timestamps = true;
 
-    protected $fillable = ['Name_Class','Grade_id'];
+    protected $fillable = [
+        'tenant_id','Name_Class','Grade_id'];
 
     public function Grades()
     {

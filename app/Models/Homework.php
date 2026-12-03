@@ -8,6 +8,7 @@ use Spatie\Translatable\HasTranslations;
 
 class Homework extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory;
     use HasTranslations;
 
@@ -17,6 +18,7 @@ class Homework extends Model
      * P0-9 fix: Mass Assignment — explicit $fillable.
      */
     protected $fillable = [
+        'tenant_id',
         'title', 'description', 'type', 'due_date', 'score',
         'subject_id', 'grade_id', 'classroom_id', 'section_id',
         'teacher_id', 'file_name',
