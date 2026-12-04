@@ -167,6 +167,9 @@ fi
 
 echo "Starting Apache on port ${RENDER_PORT}..."
 
+# DIAGNOSTIC (مؤقت): فعّل APP_DEBUG ليعرض /_test رسالة الاستثناء كاملة
+sed -i "s|^APP_DEBUG=.*|APP_DEBUG=true|" /var/www/html/.env
+
 # ===== DIAGNOSTIC (مؤقت): التقط رسالة خطأ إقلاع Laravel في ملف عام =====
 # يُشغَّل php artisan route:list قبل Apache. إن فشل إقلاع Laravel (مثلاً service
 # provider يرمي استثناء، أو ملف مسارات خطأ)، تُكتب رسالة الاستثناء إلى _diag.txt.
