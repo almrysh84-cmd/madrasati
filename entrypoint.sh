@@ -213,15 +213,27 @@ if ($path === '/_test') {
         echo "EXCEPTION: " . get_class($e) . "\n" . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n" . substr($e->getTraceAsString(), 0, 3000);
     }
     // ذيل سجل Laravel (يحتوي رسالة الاستثناء + file:line + trace)
-    echo "\n\n=== storage/logs/laravel.log (tail) ===\n";
-    $log = __DIR__ . '/../storage/logs/laravel.log';
-    if (is_file($log)) {
-        $c = file_get_contents($log);
-        echo substr($c, max(0, strlen($c) - 6000));
-    } else {
-        $logs = glob(__DIR__ . '/../storage/logs/laravel-*.log');
-        if ($logs) { sort($logs); echo file_get_contents($logs[count($logs)-1]); }
-        else echo "(no log file found)";
+    echo "\n\n=== storage/logs/ listing ===\n";
+    $dir = __DIR__ . '/../storage/logs';
+    foreach ((array)glob($dir . '/*') as $f) {
+        echo basename($f) . " (" . filesize($f) . " bytes)\n";
+        $c = @file_get_contents($f);
+        if ($c !== false && $c !== '') echo substr($c, max(0, strlen($c) - 4000)) . "\n";
+    }
+    // اختبر مباشرةً regex الـTenantManager (المشتبه به)
+    echo "\n=== direct TenantManager slugFromHost regex test ===\n";
+    try {
+        $root = $app['config']->get('app.tenant_root_domain');
+        $host = 'madrasati-p7bi.onrender.com';
+        $pat = '/^(?:(.*)\.)' . preg_quote((string)$root, '/') . ')$/i';
+        echo "root=" . var_export($root, true) . "\n";
+        echo "pattern=" . $pat . "\n";
+        $ok = @preg_match($pat, $host, $m);
+        $err = error_get_last();
+        echo "preg_match result=" . var_export($ok, true) . " matches=" . json_encode($m) . "\n";
+        if ($err) echo "preg error: " . json_encode($err) . "\n";
+    } catch (\Throwable $e) {
+        echo "direct test EXCEPTION: " . $e->getMessage() . "\n";
     }
     return;
 }
