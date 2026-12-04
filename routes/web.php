@@ -24,15 +24,19 @@ Route::get('/health', function () {
     return response('ok', 200)->header('Content-Type', 'text/plain');
 });
 
-// DIAGNOSTIC (مؤقت): يُشغّل نواة Laravel لطلب /login/admin مع فرض debug،
-// فيُرجع صفحة الخطأ التفصيلية (رسالة + ملف + سطر) لصفحة الدخول التي تُرجع 500.
+// DIAGNOSTIC (مؤقت): يعرض auth.login (التي تُرجع 500 على /login/admin) مباشرة
+// مع فرض debug ويلتقط الاستثناء برسالة + ملف + سطر + trace.
 Route::get('/diag-login', function () {
     config(['app.debug' => true]);
-    $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
-    $req = \Illuminate\Http\Request::create('/login/admin', 'GET', [], [], [], $_SERVER);
-    $resp = $kernel->handle($req);
-    return response('HTTP ' . $resp->getStatusCode() . "\n--- BODY ---\n" . substr($resp->getContent(), 0, 4000), 200)
-        ->header('Content-Type', 'text/plain; charset=utf-8');
+    $type = 'admin';
+    try {
+        return view('auth.login', compact('type'));
+    } catch (\Throwable $e) {
+        return response('EXCEPTION: ' . get_class($e) . "\n" . $e->getMessage()
+            . "\n" . $e->getFile() . ':' . $e->getLine()
+            . "\n--- TRACE ---\n" . substr($e->getTraceAsString(), 0, 3500), 200)
+            ->header('Content-Type', 'text/plain; charset=utf-8');
+    }
 });
 
 // DIAGNOSTIC (مؤقت): يُفرغ أسطر ERROR/Exception من سجل Laravel.
