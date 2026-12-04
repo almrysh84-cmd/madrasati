@@ -197,16 +197,27 @@ if ($path === '/_test') {
     header('Content-Type: text/plain; charset=utf-8');
     require __DIR__ . '/../vendor/autoload.php';
     $app = require_once __DIR__ . '/../bootstrap/app.php';
+    // فرض debug + قراءة السجل لاستخراج الاستثناء (متغيرات Render تتغلب على .env)
     try {
+        $app['config']->set(['app.debug' => true]);
         $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
         $req = Illuminate\Http\Request::create('/', 'GET');
         $resp = $kernel->handle($req);
-        echo "HTTP " . $resp->getStatusCode() . "\n\n--- BODY ---\n";
-        echo substr($resp->getContent(), 0, 4000);
+        echo "HTTP " . $resp->getStatusCode() . "\n--- BODY (first 1500) ---\n";
+        echo substr($resp->getContent(), 0, 1500);
     } catch (\Throwable $e) {
-        echo "EXCEPTION: " . get_class($e) . "\n" . $e->getMessage() . "\n\n";
-        echo $e->getFile() . ":" . $e->getLine() . "\n\n--- TRACE ---\n";
-        echo substr($e->getTraceAsString(), 0, 4000);
+        echo "EXCEPTION: " . get_class($e) . "\n" . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n" . substr($e->getTraceAsString(), 0, 3000);
+    }
+    // ذيل سجل Laravel (يحتوي رسالة الاستثناء + file:line + trace)
+    echo "\n\n=== storage/logs/laravel.log (tail) ===\n";
+    $log = __DIR__ . '/../storage/logs/laravel.log';
+    if (is_file($log)) {
+        $c = file_get_contents($log);
+        echo substr($c, max(0, strlen($c) - 6000));
+    } else {
+        $logs = glob(__DIR__ . '/../storage/logs/laravel-*.log');
+        if ($logs) { sort($logs); echo file_get_contents($logs[count($logs)-1]); }
+        else echo "(no log file found)";
     }
     return;
 }
