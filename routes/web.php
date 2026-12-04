@@ -24,6 +24,17 @@ Route::get('/health', function () {
     return response('ok', 200)->header('Content-Type', 'text/plain');
 });
 
+// DIAGNOSTIC (مؤقت): يُشغّل نواة Laravel لطلب /login/admin مع فرض debug،
+// فيُرجع صفحة الخطأ التفصيلية (رسالة + ملف + سطر) لصفحة الدخول التي تُرجع 500.
+Route::get('/diag-login', function () {
+    config(['app.debug' => true]);
+    $kernel = app(\Illuminate\Contracts\Http\Kernel::class);
+    $req = \Illuminate\Http\Request::create('/login/admin', 'GET', [], [], [], $_SERVER);
+    $resp = $kernel->handle($req);
+    return response('HTTP ' . $resp->getStatusCode() . "\n--- BODY ---\n" . substr($resp->getContent(), 0, 4000), 200)
+        ->header('Content-Type', 'text/plain; charset=utf-8');
+});
+
 // DIAGNOSTIC (مؤقت): يُفرغ أسطر ERROR/Exception من سجل Laravel.
 Route::get('/diag-log', function () {
     $out = [];
