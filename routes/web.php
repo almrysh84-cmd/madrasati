@@ -24,16 +24,20 @@ Route::get('/health', function () {
     return response('ok', 200)->header('Content-Type', 'text/plain');
 });
 
-// DIAGNOSTIC (مؤقت): يُفرغ ذيل سجل Laravel لاستخراج رسائل أخطاء 500.
+// DIAGNOSTIC (مؤقت): يُفرغ أسطر ERROR/Exception من سجل Laravel.
 Route::get('/diag-log', function () {
     $out = [];
     foreach (glob(storage_path('logs/laravel*.log')) ?: [storage_path('logs/laravel.log')] as $f) {
         if (is_file($f)) {
-            $c = file_get_contents($f);
-            $out[] = "=== $f ===\n" . substr($c, max(0, strlen($c) - 8000));
+            $lines = file($f, FILE_IGNORE_NEW_LINES);
+            $errs = array_values(array_filter($lines, fn($l) =>
+                stripos($l, 'ERROR') !== false || stripos($l, 'Exception') !== false
+                || stripos($l, 'Stack') !== false || preg_match('/\.php:\d+/', $l)
+            ));
+            $out[] = "=== $f (" . count($errs) . " error lines) ===\n" . implode("\n", array_slice($errs, -60));
         }
     }
-    return response(implode("\n", $out) ?: 'no log files', 200)
+    return response(implode("\n", $out) ?: 'no error lines', 200)
         ->header('Content-Type', 'text/plain; charset=utf-8');
 });
 
