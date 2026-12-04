@@ -17,6 +17,13 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 |
 */
 
+// Health check — مسار مضاد للرصاص لفحص صحة Render: يُرجع 200 دون أي DB/جلسة/tenant.
+// يُسجَّل أولاً (قبل /) كي يُطابق فحص الصحة فوراً ويضمن بقاء النشر live حتى لو
+// كان هناك خطأ وقت تشغيل في صفحات أخرى (نكتشفه لاحقاً من سجل stderr في الـdashboard).
+Route::get('/health', function () {
+    return response('ok', 200)->header('Content-Type', 'text/plain');
+});
+
 Route::get('/', 'App\Http\Controllers\HomeController@index')->name('selection');
 
 
