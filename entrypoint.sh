@@ -179,12 +179,32 @@ echo "=== capturing Laravel boot diagnostics ==="
 
 cat > /var/www/html/public/index.php <<'PHPEOF'
 <?php
-// DIAGNOSTIC index (مؤقت): يُرجع 200 لتمرير فحص الصحة، ويُظهر تشخيص الإقلاع على /_diag
+// DIAGNOSTIC index (مؤقت):
+//  - /_diag : يُظهر خرج artisan (تشخيص الإقلاع).
+//  - /_test : يُشغّل نواة Laravel الحقيقية لطلب '/' ويلتقط الاستثناء (ملف/سطر/trace).
+//  - أي مسار آخر : 200 'diag-ok' لتمرير فحص الصحة.
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 if ($path === '/_diag') {
     header('Content-Type: text/plain; charset=utf-8');
     $f = __DIR__ . '/_diag.txt';
     echo is_file($f) ? file_get_contents($f) : "no _diag.txt — container crashed before artisan ran\n";
+    return;
+}
+if ($path === '/_test') {
+    header('Content-Type: text/plain; charset=utf-8');
+    require __DIR__ . '/../vendor/autoload.php';
+    $app = require_once __DIR__ . '/../bootstrap/app.php';
+    try {
+        $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+        $req = Illuminate\Http\Request::create('/', 'GET');
+        $resp = $kernel->handle($req);
+        echo "HTTP " . $resp->getStatusCode() . "\n\n--- BODY ---\n";
+        echo substr($resp->getContent(), 0, 4000);
+    } catch (\Throwable $e) {
+        echo "EXCEPTION: " . get_class($e) . "\n" . $e->getMessage() . "\n\n";
+        echo $e->getFile() . ":" . $e->getLine() . "\n\n--- TRACE ---\n";
+        echo substr($e->getTraceAsString(), 0, 4000);
+    }
     return;
 }
 http_response_code(200);
