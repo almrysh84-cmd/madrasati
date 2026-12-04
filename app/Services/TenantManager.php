@@ -61,8 +61,9 @@ class TenantManager
     {
         $host = request()->getHost();
         $root = config('app.tenant_root_domain', 'madrasati.app');
-        // مطابقة النطاق الفرعي إن كان الـhost ينتهي بالـroot ويبدأ بجزء فرعي
-        if (preg_match('/^(?:(.*)\.)' . preg_quote($root, '/') . ')$/i', $host, $m) && !empty($m[1])) {
+        // مطابقة النطاق الفرعي إن كان الـhost ينتهي بالـroot ويبدأ بجزء فرعي.
+        // النمط: /^(?:(.*)\.)<root>$/i  — مجموعة غير أسيرة للجزء الفرعي + نقطة، ثم root، ثم $.
+        if (preg_match('/^(?:(.*)\.)' . preg_quote($root, '/') . '$/i', $host, $m) && !empty($m[1])) {
             $slug = $m[1];
             if ($slug === 'www') { return null; }
             return $slug;
