@@ -197,15 +197,18 @@ if ($path === '/_test') {
     header('Content-Type: text/plain; charset=utf-8');
     require __DIR__ . '/../vendor/autoload.php';
     $app = require_once __DIR__ . '/../bootstrap/app.php';
-    // فرض debug + قراءة السجل لاستخراج الاستثناء (متغيرات Render تتغلب على .env)
+    // شغّل نواة Laravel الحقيقية لطلب '/' مع طلب حقيقي (Host من $_SERVER).
+    // نضبط debug عبر callback بعد boot (حين يكون config محمَّلاً) كي يعرض
+    // ExceptionHandler صفحة الخطأ التفصيلية برسالة + ملف + سطر.
     try {
+        $app->booted(function () use ($app) {
+            $app['config']->set(['app.debug' => true]);
+        });
         $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-        $kernel->bootstrap();            // يُحمّل config/service providers أولاً
-        $app['config']->set(['app.debug' => true]);
-        $req = Illuminate\Http\Request::create('/', 'GET');
+        $req = Illuminate\Http\Request::create('/', 'GET', [], [], [], $_SERVER);
         $resp = $kernel->handle($req);
-        echo "HTTP " . $resp->getStatusCode() . "\n--- BODY (first 2000) ---\n";
-        echo substr($resp->getContent(), 0, 2000);
+        echo "HTTP " . $resp->getStatusCode() . "\n--- BODY (first 2500) ---\n";
+        echo substr($resp->getContent(), 0, 2500);
     } catch (\Throwable $e) {
         echo "EXCEPTION: " . get_class($e) . "\n" . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n" . substr($e->getTraceAsString(), 0, 3000);
     }
