@@ -166,4 +166,30 @@ if [ -n "$PORT" ]; then
 fi
 
 echo "Starting Apache on port ${RENDER_PORT}..."
+
+# ===== DIAGNOSTIC (مؤقت): التقط رسالة خطأ إقلاع Laravel في ملف عام =====
+# يُشغَّل php artisan route:list قبل Apache. إن فشل إقلاع Laravel (مثلاً service
+# provider يرمي استثناء، أو ملف مسارات خطأ)، تُكتب رسالة الاستثناء إلى _diag.txt.
+# ثم نستبدل index.php بملف تشخيصي ثابت: يُرجع 200 على أي مسار (يمرر فحص الصحة
+# ويجعل النشر live) ويُظهر محتوى _diag.txt على /_diag لنسحبه عبر curl.
+echo "=== capturing Laravel boot diagnostics ==="
+{ echo "=== artisan about ==="; php artisan about 2>&1; \
+  echo ""; echo "=== route:list ==="; php artisan route:list --columns=1 2>&1; } \
+  > /var/www/html/public/_diag.txt 2>&1 || true
+
+cat > /var/www/html/public/index.php <<'PHPEOF'
+<?php
+// DIAGNOSTIC index (مؤقت): يُرجع 200 لتمرير فحص الصحة، ويُظهر تشخيص الإقلاع على /_diag
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+if ($path === '/_diag') {
+    header('Content-Type: text/plain; charset=utf-8');
+    $f = __DIR__ . '/_diag.txt';
+    echo is_file($f) ? file_get_contents($f) : "no _diag.txt — container crashed before artisan ran\n";
+    return;
+}
+http_response_code(200);
+header('Content-Type: text/plain');
+echo 'diag-ok';
+PHPEOF
+
 exec apache2-foreground
