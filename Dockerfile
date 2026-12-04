@@ -59,8 +59,14 @@ COPY . /var/www/html
 WORKDIR /var/www/html
 
 # Composer install
+# NOTE: --optimize-autoloader dropped. It builds a classmap by tokenizing every
+# PHP file, which peaks memory heavily and OOM-kills the build on Render's 512MB
+# free builder (especially once the composer.json autoload change invalidated the
+# Docker layer cache and forced a full re-install). PSR-4 autoloading works fine
+# without it (marginally slower first request, negligible). COMPOSER_MEMORY_LIMIT=-1
+# lets composer self-manage memory within the container limit.
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
-    && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction
+    && COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MEMORY_LIMIT=-1 composer install --no-dev --no-interaction
 
 # Permissions and create required directories
 RUN mkdir -p /var/www/html/storage/framework/{sessions,views,cache} \
