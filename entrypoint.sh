@@ -199,12 +199,13 @@ if ($path === '/_test') {
     $app = require_once __DIR__ . '/../bootstrap/app.php';
     // فرض debug + قراءة السجل لاستخراج الاستثناء (متغيرات Render تتغلب على .env)
     try {
-        $app['config']->set(['app.debug' => true]);
         $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+        $kernel->bootstrap();            // يُحمّل config/service providers أولاً
+        $app['config']->set(['app.debug' => true]);
         $req = Illuminate\Http\Request::create('/', 'GET');
         $resp = $kernel->handle($req);
-        echo "HTTP " . $resp->getStatusCode() . "\n--- BODY (first 1500) ---\n";
-        echo substr($resp->getContent(), 0, 1500);
+        echo "HTTP " . $resp->getStatusCode() . "\n--- BODY (first 2000) ---\n";
+        echo substr($resp->getContent(), 0, 2000);
     } catch (\Throwable $e) {
         echo "EXCEPTION: " . get_class($e) . "\n" . $e->getMessage() . "\n" . $e->getFile() . ":" . $e->getLine() . "\n" . substr($e->getTraceAsString(), 0, 3000);
     }
