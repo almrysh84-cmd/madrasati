@@ -49,8 +49,8 @@ class ParentPortalService
 
         $attendanceSummary = Attendance::whereIn('student_id', $childIds)
             ->selectRaw('student_id,
-                SUM(CASE WHEN attendence_status = 1 THEN 1 ELSE 0 END) as present,
-                SUM(CASE WHEN attendence_status = 0 THEN 1 ELSE 0 END) as absent')
+                SUM(CASE WHEN attendence_status = true THEN 1 ELSE 0 END) as present,
+                SUM(CASE WHEN attendence_status = false THEN 1 ELSE 0 END) as absent')
             ->groupBy('student_id')->get()->keyBy('student_id');
 
         return $children->map(function ($child) use ($gradesAvg, $feesDue, $violCount, $attendanceSummary) {

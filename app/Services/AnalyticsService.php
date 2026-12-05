@@ -99,8 +99,8 @@ class AnalyticsService
             $startDate = now()->subDays($days)->toDateString();
 
             $data = Attendance::selectRaw('DATE(attendence_date) as date,
-                SUM(CASE WHEN attendence_status = 1 THEN 1 ELSE 0 END) as present,
-                SUM(CASE WHEN attendence_status = 0 THEN 1 ELSE 0 END) as absent')
+                SUM(CASE WHEN attendence_status = true THEN 1 ELSE 0 END) as present,
+                SUM(CASE WHEN attendence_status = false THEN 1 ELSE 0 END) as absent')
                 ->where('attendence_date', '>=', $startDate)
                 ->groupBy('date')
                 ->orderBy('date')

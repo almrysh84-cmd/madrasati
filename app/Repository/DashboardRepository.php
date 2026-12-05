@@ -103,11 +103,11 @@ class DashboardRepository implements DashboardRepositoryInterface
         // نسبة الحضور والغياب لهذا الشهر
         $currentMonth = date('m');
         $currentYear  = date('Y');
-        $presentCount = Attendance::where('attendence_status', 1)
+        $presentCount = Attendance::where('attendence_status', true)
             ->whereMonth('attendence_date', $currentMonth)
             ->whereYear('attendence_date', $currentYear)
             ->count();
-        $absentCount = Attendance::where('attendence_status', 0)
+        $absentCount = Attendance::where('attendence_status', false)
             ->whereMonth('attendence_date', $currentMonth)
             ->whereYear('attendence_date', $currentYear)
             ->count();
