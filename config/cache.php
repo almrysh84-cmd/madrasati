@@ -15,9 +15,9 @@ return [
     |
     */
 
-    // افتراضي: database — على Vercel serverless نظام الملفات مؤقت، فالكاش على file
-    // driver يفشل بالكتابة (read-only) أو لا يستمر بين الاستدعاءات. database driver دائم.
-    'default' => env('CACHE_DRIVER', 'database'),
+    // على Vercel serverless نظام الملفات مؤقت، فالكاش على file driver يفشل أو لا يستمر.
+    // نُجبر database driver ونتجاهل CACHE_DRIVER من env (قد يُضبط على file في لوحة Vercel).
+    'default' => 'database',
 
     /*
     |--------------------------------------------------------------------------

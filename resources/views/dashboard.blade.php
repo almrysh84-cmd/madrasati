@@ -63,7 +63,7 @@
                                 </div>
                                 <div class="float-right text-right">
                                     <p class="card-text text-dark">عدد الطلاب</p>
-                                    <h4>{{ \App\Models\Student::count() }}</h4>
+                                    <h4>{{ $stats['students_count'] }}</h4>
                                 </div>
                             </div>
                             <p class="text-muted pt-3 mb-0 mt-2 border-top">
@@ -85,7 +85,7 @@
                                 </div>
                                 <div class="float-right text-right">
                                     <p class="card-text text-dark">عدد المعلمين</p>
-                                    <h4>{{ \App\Models\Teacher::count() }}</h4>
+                                    <h4>{{ $stats['teachers_count'] }}</h4>
                                 </div>
                             </div>
                             <p class="text-muted pt-3 mb-0 mt-2 border-top">
@@ -107,7 +107,7 @@
                                 </div>
                                 <div class="float-right text-right">
                                     <p class="card-text text-dark">عدد اولياء الامور</p>
-                                    <h4>{{ \App\Models\My_Parent::count() }}</h4>
+                                    <h4>{{ $stats['parents_count'] }}</h4>
                                 </div>
                             </div>
                             <p class="text-muted pt-3 mb-0 mt-2 border-top">
@@ -129,7 +129,7 @@
                                 </div>
                                 <div class="float-right text-right">
                                     <p class="card-text text-dark">عدد الفصول الدراسية</p>
-                                    <h4>{{ \App\Models\Section::count() }}</h4>
+                                    <h4>{{ $stats['sections_count'] }}</h4>
                                 </div>
                             </div>
                             <p class="text-muted pt-3 mb-0 mt-2 border-top">
@@ -191,11 +191,7 @@
                                 <i class="fas fa-money-bill-wave text-warning"></i> الرسوم الدراسية
                             </h5>
                             <canvas id="feesOverviewChart" height="140"></canvas>
-                            @php
-                                $totalInvoiced = \App\Models\Fee_invoice::sum('amount');
-                                $totalCollected = \App\Models\ReceiptStudent::sum('Debit');
-                                $totalPending = max($totalInvoiced - $totalCollected, 0);
-                            @endphp
+                            {{-- $totalInvoiced / $totalCollected / $totalPending مُمرَّرة من المتحكم (مخزّنة مؤقتاً) --}}
                             <div class="text-center mt-2">
                                 <small class="text-muted">
                                     المحصّل: <strong class="text-success">{{ number_format($totalCollected, 2) }}</strong> |

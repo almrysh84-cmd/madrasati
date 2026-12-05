@@ -18,10 +18,11 @@ return [
     |
     */
 
-    // افتراضي: database — على Vercel serverless نظام الملفات مؤقت (/tmp) ويُمحى بين
-    // الاستدعاءات، فالجلسة على file driver لا تستمر بين طلب GET النموذج وPOST الإرسال
-    // → عدم تطابق CSRF token → خطأ 419. database driver دائم عبر الطلبات.
-    'driver' => env('SESSION_DRIVER', 'database'),
+    // على Vercel serverless نظام الملفات مؤقت (/tmp) ويُمحى بين الاستدعاءات، فالجلسة
+    // على file driver لا تستمر بين طلب GET النموذج وPOST الإرسال → عدم تطابق CSRF
+    // token → خطأ 419. database driver دائم عبر الطلبات. نُجبر database ونتجاهل
+    // SESSION_DRIVER من env (قد يُضبط على file في لوحة Vercel ويتجاوز القيمة الافتراضية).
+    'driver' => 'database',
 
     /*
     |--------------------------------------------------------------------------
