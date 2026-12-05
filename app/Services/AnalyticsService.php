@@ -123,9 +123,11 @@ class AnalyticsService
             return Student::with('grade')
                 ->select('students.id', 'students.name', 'students.Grade_id',
                     DB::raw('(SELECT SUM(score) FROM degrees WHERE degrees.student_id = students.id) as total_score'))
-                // Postgres cannot reference a select alias in HAVING (MySQL can).
-                // Repeat the subquery. (ORDER BY may use the alias on both drivers.)
-                ->havingRaw('(SELECT SUM(score) FROM degrees WHERE degrees.student_id = students.id) IS NOT NULL')
+                // Filter to students that have at least one degree. Use WHERE with the
+                // correlated subquery (not HAVING): Postgres treats HAVING without
+                // GROUP BY as a single group and requires all selected columns to be
+                // aggregated, and it cannot reference a select alias in HAVING either.
+                ->whereRaw('(SELECT SUM(score) FROM degrees WHERE degrees.student_id = students.id) IS NOT NULL')
                 ->orderByDesc('total_score')
                 ->limit($limit)
                 ->get()
