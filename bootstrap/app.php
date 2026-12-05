@@ -11,9 +11,13 @@
 |
 */
 
-$app = new Illuminate\Foundation\Application(
-    $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
-);
+// On Vercel the project filesystem is read-only, so use the subclass that
+// redirects bootstrap/cache to /tmp. Otherwise use the stock Application.
+if (getenv('VERCEL') || getenv('VERCEL_ENV')) {
+    $app = new App\VercelApplication($_ENV['APP_BASE_PATH'] ?? dirname(__DIR__));
+} else {
+    $app = new Illuminate\Foundation\Application($_ENV['APP_BASE_PATH'] ?? dirname(__DIR__));
+}
 
 /*
 |--------------------------------------------------------------------------
