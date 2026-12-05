@@ -56,11 +56,38 @@ class DashboardRepository implements DashboardRepositoryInterface
      * كل بيانات اللوحة تُجمَّع في مفتاح كاش واحد لكل tenant → قراءة DB واحدة
      * بدل 5+ قراءات منفصلة (كل ذهاب-وإياب إلى Neon ~300ms على Vercel serverless).
      */
+    /**
+     * عرض لوحة التحكم مع البيانات الإحصائية.
+     *
+     * يخزّن HTML المُعرض لكل مستخدم (60s) لتجنّب إعادة ترجمة الـBlade view
+     * وقراءة الكاش في كل طلب — أكبر مكسب على Vercel serverless حيث كل طلب
+     * بارد أساساً. رسائل flash تُعرض طازجة (تخطّي الكاش).
+     */
     public function index()
+    {
+        $user = \Illuminate\Support\Facades\Auth::guard('web')->user();
+
+        // رسائل flash تُعرض دون كاش (تغذية راجعة لمرة واحدة)
+        if (session()->has('message') || session()->has('success') || session()->has('error') || session()->has('errors')) {
+            return view('dashboard', $this->gatherDashboardData());
+        }
+
+        $userId = $user?->id ?? 0;
+        $html = $this->safeRemember('dashboard:html:' . $userId, 60, function () {
+            return view('dashboard', $this->gatherDashboardData())->render();
+        });
+
+        return response($html);
+    }
+
+    /**
+     * جمع كل بيانات اللوحة في مفتاح كاش واحد لكل tenant → قراءة DB واحدة.
+     */
+    private function gatherDashboardData(): array
     {
         $tenantId = app(\App\Services\TenantManager::class)->currentId();
 
-        $data = $this->safeRemember('dashboard:all:' . $tenantId, self::CACHE_TTL, function () {
+        return $this->safeRemember('dashboard:all:' . $tenantId, self::CACHE_TTL, function () {
             // إحصائيات عامة
             $stats = [
                 'students_count'     => Student::count(),
@@ -146,8 +173,6 @@ class DashboardRepository implements DashboardRepositoryInterface
                 'last7Days', 'recentStudents', 'recentTeachers', 'recentParents', 'recentInvoices'
             );
         });
-
-        return view('dashboard', $data);
     }
 
     /**
