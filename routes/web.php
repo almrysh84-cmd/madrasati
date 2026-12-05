@@ -24,16 +24,16 @@ Route::get('/health', function () {
     return response('ok', 200)->header('Content-Type', 'text/plain');
 });
 
-// TEMP (Vercel one-shot setup): migrate:fresh + minimal seed on Neon Postgres.
-// Guarded by SETUP_KEY. Remove this route after the database is initialized.
+// TEMP (Vercel one-shot setup): minimal seed on Neon Postgres.
+// Schema (migrate:fresh) already ran; this only seeds reference data + admin
+// and links the admin user to the default tenant. Guarded by SETUP_KEY.
 Route::get('/vercel-setup', function () {
     if (request()->query('key') !== env('SETUP_KEY')) {
         abort(403);
     }
     $log = [];
     try {
-        \Artisan::call('migrate:fresh', ['--force' => true]);
-        $log[] = '[migrate:fresh] ' . substr(\Artisan::output(), -900);
+        $log[] = 'migrations already applied: ' . \DB::table('migrations')->count();
         foreach (['BloodTableSeeder','NationalitiesTableSeeder','ReligionTableSeeder','SpecializationTableSeeder','GenderTableSeeder','SettingsTableSeeder','UserTableSeeder'] as $cls) {
             \Artisan::call('db:seed', ['--class' => $cls, '--force' => true]);
             $log[] = "[seed $cls] OK";
@@ -43,6 +43,8 @@ Route::get('/vercel-setup', function () {
             \DB::table('users')->whereNull('tenant_id')->update(['tenant_id' => $tenant->id, 'is_active' => true]);
             $log[] = "[link] users -> tenant #{$tenant->id}";
         }
+        $admin = \DB::table('users')->where('email','khaled@example.com')->first();
+        $log[] = 'admin user id=' . ($admin->id ?? 'NULL') . ' tenant_id=' . ($admin->tenant_id ?? 'NULL');
         $log[] = 'DONE. Admin login: khaled@example.com / 12345678 at /login/admin';
     } catch (\Throwable $e) {
         $log[] = 'ERROR: ' . get_class($e) . ' :: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine();
