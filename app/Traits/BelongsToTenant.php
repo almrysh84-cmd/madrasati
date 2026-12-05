@@ -37,8 +37,18 @@ trait BelongsToTenant
     }
 
     /**
-     * يحلّ معرّف الـ tenant الحالي من المستخدم المسجَّل (User/Teacher/Student/My_Parent).
-     * كل من هذه النماذج قد يحمل tenant_id؛ نعود بأول قيمة موجودة.
+     * يحلّ معرّف الـ tenant الحالي.
+     *
+     * المصادر بالترتيب:
+     *  1) $forcedTenantId (للـCLI/seeders/queue jobs).
+     *  2) session('tenant_id') — يضبطه وسيط SetCurrentTenant على كل طلب web قبل
+     *     تشغيل وسيط auth، لذا يتوفر قبل استرجاع المستخدم.
+     *
+     * لا نستخدم Auth::guard()->user() هنا إطلاقاً: النماذج User/Teacher/Student/
+     * My_Parent نفسها تستخدم هذا الـ trait، فاسترجاع المستخدم يُفعّل الـglobal scope
+     * الذي يستدعي resolveTenantId() الذي يستدعي Auth::user() الذي يسترجع المستخدم
+     * مجدداً → تكرار لانهائي → استنفاد الذاكرة (OOM fatal). (كان هذا سبب تعليق/قتل
+     * /dashboard وكل صفحة خلف auth.)
      */
     public static function resolveTenantId(): ?int
     {
@@ -46,13 +56,22 @@ trait BelongsToTenant
         if (static::$forcedTenantId !== null) {
             return static::$forcedTenantId;
         }
-        foreach (['web','teacher','student','parent'] as $guard) {
-            $user = Auth::guard($guard)->user();
-            if ($user && isset($user->tenant_id)) {
-                return (int) $user->tenant_id;
-            }
+
+        // CLI / queue بلا جلسة: أعِد null ليدع السكربت يضبط tenant_id صراحةً.
+        if (app()->runningInConsole()) {
+            return null;
         }
-        // عند التشغيل من CLI/Queue بلا جلسة (مثل الـ seeders)، أعِد null ليدع السكربت يضبطه صراحةً.
+
+        // الطلب العادي: اقرأ من الجلسة (ضبطها SetCurrentTenant قبل auth).
+        try {
+            $session = session();
+            if ($session && $session->has('tenant_id')) {
+                return (int) $session->get('tenant_id');
+            }
+        } catch (\Throwable $e) {
+            // session() قد لا تكون متاحة في سياقات نادرة — تجاهل.
+        }
+
         return null;
     }
 
