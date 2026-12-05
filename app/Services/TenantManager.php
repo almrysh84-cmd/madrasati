@@ -27,8 +27,12 @@ class TenantManager
             return $this->current;
         }
 
-        $id = $this->resolveId();
+        // resolveId() may query the tenants table, which can be missing or the
+        // DB unreachable (e.g. before migrate runs on a fresh serverless deploy).
+        // Wrap it in the try/catch so a missing tenants table doesn't 500 every
+        // request — including the one-shot /vercel-setup route that creates it.
         try {
+            $id = $this->resolveId();
             if ($id) {
                 $this->current = Tenant::where('is_active', true)->find($id);
             }
