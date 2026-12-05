@@ -36,4 +36,25 @@ class DashboardController extends Controller
     {
         return $this->dashboardRepository->chartData($request);
     }
+
+    /**
+     * أحداث التقويم (JSON) — بديل خفيف لمكوّن Livewire:Calendar.
+     * GET يُرجع أحداث المدرسة الحالية، POST يضيف حدثاً جديداً.
+     */
+    public function events(Request $request)
+    {
+        if ($request->isMethod('POST')) {
+            $data = $request->validate([
+                'title' => 'required|string|max:120',
+                'start' => 'required|string|max:20',
+            ]);
+            $ev = \App\Models\Event::create([
+                'title' => $data['title'],
+                'start' => $data['start'],
+            ]);
+            return response()->json($ev, 201);
+        }
+        $events = \App\Models\Event::select('id', 'title', 'start')->get();
+        return response()->json($events);
+    }
 }

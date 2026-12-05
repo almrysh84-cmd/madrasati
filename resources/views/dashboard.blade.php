@@ -14,7 +14,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600&display=swap" rel="stylesheet">
     @include('layouts.head')
-    @livewireStyles
+    {{-- لا نُحمّل Livewire على لوحة الأدمن (يكلف ~4-10s على كل طلب بارد على Vercel).
+         التقويم الآن plain JS عبر /dashboard/events. --}}
 </head>
 
 <body style="font-family: 'Cairo', sans-serif">
@@ -404,7 +405,7 @@
                 </div>
             </div>
 
-            <livewire:calendar />
+            @include('livewire.calendar_static')
 
             <!--=================================
  wrapper -->
@@ -422,7 +423,6 @@
  footer -->
 
     @include('layouts.footer-scripts')
-    @livewireScripts
     @stack('scripts')
 
     {{-- ===== Chart.js CDN + Chart Initialization (Phase 2) ===== --}}

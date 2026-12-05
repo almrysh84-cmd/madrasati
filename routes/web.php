@@ -58,6 +58,10 @@ Route::group(
         //==============================Chart Data API============================
         Route::get('/dashboard/chart-data', 'App\Http\Controllers\Dashboard\DashboardController@chartData')->name('dashboard.chartData');
 
+        //==============================Calendar Events API (plain JS, no Livewire)====
+        Route::get('/dashboard/events', 'App\Http\Controllers\Dashboard\DashboardController@events')->name('dashboard.events');
+        Route::post('/dashboard/events', 'App\Http\Controllers\Dashboard\DashboardController@events')->middleware('throttle:30,1');
+
         //==============================Notifications============================
         // Note: these routes are inside the 'auth' middleware group (admin guard).
         // But notifications are also needed by teacher/student/parent roles.
