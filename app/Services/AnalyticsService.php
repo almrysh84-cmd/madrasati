@@ -154,14 +154,22 @@ class AnalyticsService
             $collectionRate = $totalInvoiced > 0 ? ($totalCollected / $totalInvoiced) * 100 : 0;
 
             // تحصيل حسب الصف
+            // Wrap mixed-case identifiers (Debit, Grade_id) with the driver's
+            // grammar: Postgres preserves quoted mixed-case, but folds UNQUOTED
+            // identifiers to lowercase (so `receipt_students.Debit` → `debit`
+            // → "column does not exist"). MySQL is case-insensitive either way.
+            $grammar = DB::connection()->getQueryGrammar();
+            $debitCol  = $grammar->wrap('receipt_students.Debit');
+            $gradeIdCol = $grammar->wrap('students.Grade_id');
+
             $byGrade = DB::table('fee_invoices')
                 ->join('grades', 'fee_invoices.Grade_id', '=', 'grades.id')
                 ->select('grades.Name',
                     DB::raw('SUM(fee_invoices.amount) as invoiced'),
-                    DB::raw('(SELECT SUM(receipt_students.Debit) FROM receipt_students
+                    DB::raw("(SELECT SUM($debitCol) FROM receipt_students
                              WHERE receipt_students.student_id IN (
-                                 SELECT id FROM students WHERE students.Grade_id = grades.id
-                             )) as collected'))
+                                 SELECT id FROM students WHERE $gradeIdCol = grades.id
+                             )) as collected"))
                 ->groupBy('grades.id', 'grades.Name')
                 ->get();
 
