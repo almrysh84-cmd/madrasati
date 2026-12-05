@@ -53,6 +53,22 @@ Route::get('/vercel-setup', function () {
         ->header('Content-Type', 'text/html; charset=utf-8');
 });
 
+// TEMP diagnostic: isolate whether a Laravel Eloquent Tenant query hangs.
+Route::get('/vercel-tenant', function () {
+    if (request()->query('key') !== env('SETUP_KEY')) {
+        abort(403);
+    }
+    $t = microtime(true);
+    try {
+        $name = \App\Models\Tenant::first()?->name ?? '(none)';
+        return response('tenant=' . $name . ' in ' . round((microtime(true) - $t) * 1000) . 'ms')
+            ->header('Content-Type', 'text/plain');
+    } catch (\Throwable $e) {
+        return response('ERR in ' . round((microtime(true) - $t) * 1000) . 'ms: ' . get_class($e) . ' :: ' . $e->getMessage())
+            ->header('Content-Type', 'text/plain');
+    }
+});
+
 // DIAGNOSTIC (مؤقت): يعرض auth.login (التي تُرجع 500 على /login/admin) مباشرة
 // مع فرض debug ويلتقط الاستثناء برسالة + ملف + سطر + trace.
 Route::get('/diag-login', function () {
