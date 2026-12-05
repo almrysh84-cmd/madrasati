@@ -1,19 +1,19 @@
 @php
-    // هوية المدرسة الحالية (tenant) — تظهر الشعار والاسم تلقائياً
-    $school = \App\Models\Tenant::where('is_active', true)->find(session('tenant_id')) ?? \App\Models\Tenant::first();
-    $schoolName = $school?->name ?? 'منصة مور المدرسية';
-    $schoolLogo = $school?->logo ? asset('storage/' . $school->logo) : asset('assets/images/mor-logo.jpg');
-    $schoolTag  = is_array($school?->settings) ? ($school->settings['tagline'] ?? null) : null;
-    $schoolTag  = $schoolTag ?? 'نظام إدارة مدارس متكامل';
+    // Defensive (Vercel diag): avoid session()/Tenant query/asset() inside the
+    // view to isolate the render hang. Re-enable once the culprit is found.
+    $school = null;
+    $schoolName = 'منصة مور المدرسية';
+    $schoolLogo = '/assets/images/mor-logo.jpg';
+    $schoolTag  = 'نظام إدارة مدارس متكامل';
 
     // تخصيص حسب نوع المستخدم
     $cfg = [
         'student' => ['title' => 'مرحباً أيها الطالب', 'sub' => 'سجّل دخولك لتصل إلى دروسك وواجباتك ودرجاتك', 'icon' => 'fa-graduation-cap', 'color' => '#6d28d9', 'color2' => '#9333ea', 'accent' => '#ede9fe'],
         'teacher' => ['title' => 'أهلاً أستاذنا', 'sub' => 'تابع طلابك، سجّل الدرجات والمخالفات، وأنشئ الواجبات', 'icon' => 'fa-chalkboard-user', 'color' => '#1d4ed8', 'color2' => '#2563eb', 'accent' => '#dbeafe'],
-        'parent'  => ['title' => 'أهلاً بك ولي الأمر', 'sub' => 'تابع تحصيل ابنك وحضوره ومستحقاته في مكان واحد', 'icon' => 'fa-people-roof', 'color' => '#0f766e', 'color2' => '#0d9488', 'accent' => '#ccfbf1'],
+        'parent'  => ['title' => 'أهلاً بك ولي الأمر', 'sub' => 'تابع تحصيل ابنك وحضوره ومستحقاته في مكان واحد', 'icon' => 'fa-people-roof', 'color' => '#0f766e', 'color2' => '#0d9488', 'accent' => '#ccfb1'],
         'admin'   => ['title' => 'لوحة الإدارة', 'sub' => 'تحكّم كامل في بيانات المدرسة والمستخدمين', 'icon' => 'fa-user-shield', 'color' => '#b45309', 'color2' => '#d97706', 'accent' => '#fef3c7'],
     ][$type ?? 'student'];
-    $flashMsg = session('message');
+    $flashMsg = null;
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
