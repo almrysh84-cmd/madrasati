@@ -41,4 +41,12 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    /**
+     * المدرسة (tenant) التي ينتمي إليها حساب الإدارة.
+     */
+    public function tenant()
+    {
+        return $this->belongsTo(Tenant::class);
+    }
 }
