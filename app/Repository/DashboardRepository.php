@@ -52,12 +52,17 @@ class DashboardRepository implements DashboardRepositoryInterface
 
     /**
      * عرض لوحة التحكم مع البيانات الإحصائية
+     *
+     * كل بيانات اللوحة تُجمَّع في مفتاح كاش واحد لكل tenant → قراءة DB واحدة
+     * بدل 5+ قراءات منفصلة (كل ذهاب-وإياب إلى Neon ~300ms على Vercel serverless).
      */
     public function index()
     {
-        // إحصائيات عامة - مع التخزين المؤقت (Feature 6)
-        $stats = $this->safeRemember('dashboard:stats', self::CACHE_TTL, function () {
-            return [
+        $tenantId = app(\App\Services\TenantManager::class)->currentId();
+
+        $data = $this->safeRemember('dashboard:all:' . $tenantId, self::CACHE_TTL, function () {
+            // إحصائيات عامة
+            $stats = [
                 'students_count'     => Student::count(),
                 'teachers_count'     => Teacher::count(),
                 'parents_count'      => My_Parent::count(),
@@ -70,98 +75,79 @@ class DashboardRepository implements DashboardRepositoryInterface
                 'receipts_count'     => ReceiptStudent::count(),
                 'library_count'      => Library::count(),
             ];
-        });
 
-        // توزيع الطلاب حسب المرحلة الدراسية - مع التخزين المؤقت (Feature 6)
-        $studentsByGrade = $this->safeRemember('dashboard:students_by_grade', self::CACHE_TTL, function () {
-            return Student::select('Grade_id', DB::raw('count(*) as total'))
-            ->with('grade')
-            ->groupBy('Grade_id')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'name'  => $item->grade ? $item->grade->getTranslation('Name', 'ar') : 'غير محدد',
-                    'count' => $item->total,
-                ];
-            });
-        });
+            // توزيع الطلاب حسب المرحلة
+            $studentsByGrade = Student::select('Grade_id', DB::raw('count(*) as total'))
+                ->with('grade')->groupBy('Grade_id')->get()
+                ->map(function ($item) {
+                    return [
+                        'name'  => $item->grade ? $item->grade->getTranslation('Name', 'ar') : 'غير محدد',
+                        'count' => $item->total,
+                    ];
+                });
 
-        // توزيع الطلاب حسب النوع (جنس) - مع التخزين المؤقت (Feature 6)
-        $studentsByGender = $this->safeRemember('dashboard:students_by_gender', self::CACHE_TTL, function () {
-            return Student::select('gender_id', DB::raw('count(*) as total'))
-            ->with('gender')
-            ->groupBy('gender_id')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'name'  => $item->gender ? $item->gender->getTranslation('Name', 'ar') : 'غير محدد',
-                    'count' => $item->total,
-                ];
-            });
-        });
+            // توزيع الطلاب حسب النوع
+            $studentsByGender = Student::select('gender_id', DB::raw('count(*) as total'))
+                ->with('gender')->groupBy('gender_id')->get()
+                ->map(function ($item) {
+                    return [
+                        'name'  => $item->gender ? $item->gender->getTranslation('Name', 'ar') : 'غير محدد',
+                        'count' => $item->total,
+                    ];
+                });
 
-        // نسبة الحضور والغياب لهذا الشهر
-        $currentMonth = date('m');
-        $currentYear  = date('Y');
-        $presentCount = Attendance::where('attendence_status', true)
-            ->whereMonth('attendence_date', $currentMonth)
-            ->whereYear('attendence_date', $currentYear)
-            ->count();
-        $absentCount = Attendance::where('attendence_status', false)
-            ->whereMonth('attendence_date', $currentMonth)
-            ->whereYear('attendence_date', $currentYear)
-            ->count();
+            // نسبة الحضور والغياب لهذا الشهر (مخزّنة الآن بدل استعلامين لكل طلب)
+            $currentMonth = date('m');
+            $currentYear  = date('Y');
+            $presentCount = Attendance::where('attendence_status', true)
+                ->whereMonth('attendence_date', $currentMonth)
+                ->whereYear('attendence_date', $currentYear)
+                ->count();
+            $absentCount = Attendance::where('attendence_status', false)
+                ->whereMonth('attendence_date', $currentMonth)
+                ->whereYear('attendence_date', $currentYear)
+                ->count();
 
-        // إجمالي الرسوم المحصلة مقابل غير المحصلة - مع التخزين المؤقت (Feature 6)
-        $feesOverview = $this->safeRemember('dashboard:fees_overview', self::CACHE_TTL, function () {
-            $totalInvoiced = Fee_invoice::sum('amount');
+            // الرسوم
+            $totalInvoiced  = Fee_invoice::sum('amount');
             $totalCollected = ReceiptStudent::sum('Debit');
-            $totalPending = max($totalInvoiced - $totalCollected, 0);
-            return compact('totalInvoiced', 'totalCollected', 'totalPending');
-        });
-        $totalInvoiced = $feesOverview['totalInvoiced'];
-        $totalCollected = $feesOverview['totalCollected'];
-        $totalPending = $feesOverview['totalPending'];
+            $totalPending   = max($totalInvoiced - $totalCollected, 0);
 
-        // آخر 7 أيام حضور - مع التخزين المؤقت قصير المدة (Feature 6)
-        // P1-3 fix: replaced 14 separate COUNT queries with a single grouped query.
-        $last7Days = $this->safeRemember('dashboard:attendance_7days', 120, function () {
+            // آخر 7 أيام حضور — استعلام واحد مجمَّع
             $startDate = date('Y-m-d', strtotime('-6 days'));
-            $endDate = date('Y-m-d');
-
             $rows = Attendance::selectRaw('attendence_date, attendence_status, COUNT(*) as cnt')
-                ->whereBetween('attendence_date', [$startDate, $endDate])
+                ->whereBetween('attendence_date', [$startDate, date('Y-m-d')])
                 ->groupBy('attendence_date', 'attendence_status')
                 ->get();
-
             $map = [];
             foreach ($rows as $r) {
                 $map[$r->attendence_date][$r->attendence_status] = $r->cnt;
             }
-
-            $days = [];
+            $last7Days = [];
             for ($i = 6; $i >= 0; $i--) {
                 $date = date('Y-m-d', strtotime("-$i days"));
-                $days[] = [
+                $last7Days[] = [
                     'date'    => $date,
                     'present' => $map[$date][1] ?? 0,
                     'absent'  => $map[$date][0] ?? 0,
                 ];
             }
-            return $days;
+
+            // أحدث السجلات (كانت استعلامات inline في الـview لكل طلب)
+            $recentStudents  = Student::latest()->take(5)->get();
+            $recentTeachers  = Teacher::latest()->take(5)->get();
+            $recentParents   = My_Parent::latest()->take(5)->get();
+            $recentInvoices  = Fee_invoice::latest()->take(10)->get();
+
+            return compact(
+                'stats', 'studentsByGrade', 'studentsByGender',
+                'presentCount', 'absentCount',
+                'totalInvoiced', 'totalCollected', 'totalPending',
+                'last7Days', 'recentStudents', 'recentTeachers', 'recentParents', 'recentInvoices'
+            );
         });
 
-        return view('dashboard', compact(
-            'stats',
-            'studentsByGrade',
-            'studentsByGender',
-            'presentCount',
-            'absentCount',
-            'totalInvoiced',
-            'totalCollected',
-            'totalPending',
-            'last7Days'
-        ));
+        return view('dashboard', $data);
     }
 
     /**
