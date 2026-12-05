@@ -21,7 +21,7 @@ return new class extends Migration
 {
     public function up()
     {
-        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'");;
+        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'"); } catch (\Throwable $e) { /* Neon: permission denied for session_replication_role — proceed without FK disabling */ };
 
         // جلب كل المراحل والصفوف
         $grades = DB::table('grades')->orderBy('id')->get();
@@ -115,7 +115,7 @@ return new class extends Migration
         }
 
         echo "Created $created new subjects.\n";
-        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'");;
+        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'"); } catch (\Throwable $e) { /* ignored */ };
     }
 
     public function down()

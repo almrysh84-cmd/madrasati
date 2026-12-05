@@ -24,7 +24,7 @@ return new class extends Migration
 {
     public function up()
     {
-        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'");;
+        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'"); } catch (\Throwable $e) { /* Neon: permission denied for session_replication_role — proceed without FK disabling */ };
 
         // 1. إضافة عمود term إذا لم يكن موجوداً
         if (!Schema::hasColumn('subjects', 'term')) {
@@ -144,7 +144,7 @@ return new class extends Migration
 
         echo "Created $created subjects (2 terms × 12 classrooms).\n";
 
-        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'");;
+        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'"); } catch (\Throwable $e) { /* ignored */ };
     }
 
     public function down()

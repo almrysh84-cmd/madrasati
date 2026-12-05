@@ -39,7 +39,7 @@ class MultiSchoolDemoSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'");;
+        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'"); } catch (\Throwable $e) { /* Neon: permission denied for session_replication_role — proceed without FK disabling */ };
 
         // ضمان البنية المرجعية العامة + fee/violation types + tenant افتراضي
         $this->ensureGlobals();
@@ -74,7 +74,7 @@ class MultiSchoolDemoSeeder extends Seeder
             $this->seedSchoolData($tenant->id, $cfg['slug']);
         }
 
-        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'");;
+        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'"); } catch (\Throwable $e) { /* ignored */ };
         $this->command->info('MultiSchoolDemoSeeder: تم إنشاء 3 مدارس منفصلة.');
         $this->command->info('super_admin: super@madrasati.app / 12345678 (مع مبدّل المدارس في الأعلى)');
         $this->command->info('مدير النور: admin@alnoor.madrasati.app | مدير الأمل: admin@alamal.madrasati.app / 12345678');
