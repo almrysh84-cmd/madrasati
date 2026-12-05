@@ -23,6 +23,18 @@ return new class extends Migration
             // SQLite does not expose FK names cleanly via PRAGMA — assume not exists.
             return false;
         }
+        if ($driver === 'pgsql') {
+            // Postgres: information_schema.KEY_COLUMN_USAGE has no REFERENCED_TABLE_NAME
+            // (MySQL-only). Use pg_constraint joined with pg_attribute instead.
+            $rows = DB::select(
+                "SELECT 1 FROM pg_constraint c
+                 JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)
+                 WHERE c.contype = 'f' AND c.conrelid = ?::regclass AND a.attname = ?
+                 LIMIT 1",
+                [$table, $column]
+            );
+            return count($rows) > 0;
+        }
         $database = Schema::getConnection()->getDatabaseName();
         $rows = DB::select(
             "SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE
