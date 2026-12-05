@@ -17,98 +17,10 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 |
 */
 
-// Health check — مسار مضاد للرصاص لفحص صحة Render: يُرجع 200 دون أي DB/جلسة/tenant.
-// يُسجَّل أولاً (قبل /) كي يُطابق فحص الصحة فوراً ويضمن بقاء النشر live حتى لو
-// كان هناك خطأ وقت تشغيل في صفحات أخرى (نكتشفه لاحقاً من سجل stderr في الـdashboard).
+// Health check — مسار مضاد للرصاص لفحص الصحة: يُرجع 200 دون أي DB/جلسة/tenant.
+// يُسجَّل أولاً (قبل /) كي يُطابق فحص الصحة فوراً ويضمن بقاء النشر live.
 Route::get('/health', function () {
     return response('ok', 200)->header('Content-Type', 'text/plain');
-});
-
-// TEMP (Vercel one-shot setup): minimal seed on Neon Postgres.
-// Schema (migrate:fresh) already ran; this only seeds reference data + admin
-// and links the admin user to the default tenant. Guarded by SETUP_KEY.
-Route::get('/vercel-setup', function () {
-    if (request()->query('key') !== env('SETUP_KEY')) {
-        abort(403);
-    }
-    $log = [];
-    try {
-        $log[] = 'migrations already applied: ' . \DB::table('migrations')->count();
-        foreach (['BloodTableSeeder','NationalitiesTableSeeder','ReligionTableSeeder','SpecializationTableSeeder','GenderTableSeeder','SettingsTableSeeder','UserTableSeeder'] as $cls) {
-            \Artisan::call('db:seed', ['--class' => $cls, '--force' => true]);
-            $log[] = "[seed $cls] OK";
-        }
-        $tenant = \DB::table('tenants')->where('is_active', true)->first();
-        if ($tenant) {
-            \DB::table('users')->whereNull('tenant_id')->update(['tenant_id' => $tenant->id, 'is_active' => true]);
-            $log[] = "[link] users -> tenant #{$tenant->id}";
-        }
-        $admin = \DB::table('users')->where('email','khaled@example.com')->first();
-        $log[] = 'admin user id=' . ($admin->id ?? 'NULL') . ' tenant_id=' . ($admin->tenant_id ?? 'NULL');
-        $log[] = 'DONE. Admin login: khaled@example.com / 12345678 at /login/admin';
-    } catch (\Throwable $e) {
-        $log[] = 'ERROR: ' . get_class($e) . ' :: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine();
-    }
-    return response('<pre>' . htmlspecialchars(implode("\n", $log)) . '</pre>')
-        ->header('Content-Type', 'text/html; charset=utf-8');
-});
-
-// TEMP diagnostic: isolate whether a Laravel Eloquent Tenant query hangs.
-Route::get('/vercel-tenant', function () {
-    if (request()->query('key') !== env('SETUP_KEY')) {
-        abort(403);
-    }
-    $t = microtime(true);
-    try {
-        $name = \App\Models\Tenant::first()?->name ?? '(none)';
-        return response('tenant=' . $name . ' in ' . round((microtime(true) - $t) * 1000) . 'ms')
-            ->header('Content-Type', 'text/plain');
-    } catch (\Throwable $e) {
-        return response('ERR in ' . round((microtime(true) - $t) * 1000) . 'ms: ' . get_class($e) . ' :: ' . $e->getMessage())
-            ->header('Content-Type', 'text/plain');
-    }
-});
-
-// TEMP diagnostic: minimal blade view with @csrf only.
-Route::get('/vercel-min', function () {
-    return view('vercel_min');
-});
-
-// TEMP diagnostic: minimal login form (no CSS, no route('password.request'), no old()).
-Route::get('/vercel-login-min/{type}', function ($type) {
-    return view('vercel_login_min', ['type' => $type]);
-});
-
-// DIAGNOSTIC (مؤقت): يعرض auth.login (التي تُرجع 500 على /login/admin) مباشرة
-// مع فرض debug ويلتقط الاستثناء برسالة + ملف + سطر + trace.
-Route::get('/diag-login', function () {
-    config(['app.debug' => true]);
-    $type = 'admin';
-    try {
-        return view('auth.login', compact('type'));
-    } catch (\Throwable $e) {
-        return response('EXCEPTION: ' . get_class($e) . "\n" . $e->getMessage()
-            . "\n" . $e->getFile() . ':' . $e->getLine()
-            . "\n--- TRACE ---\n" . substr($e->getTraceAsString(), 0, 3500), 200)
-            ->header('Content-Type', 'text/plain; charset=utf-8');
-    }
-});
-
-// DIAGNOSTIC (مؤقت): يُفرغ أسطر ERROR/Exception من سجل Laravel.
-Route::get('/diag-log', function () {
-    $out = [];
-    foreach (glob(storage_path('logs/laravel*.log')) ?: [storage_path('logs/laravel.log')] as $f) {
-        if (is_file($f)) {
-            $lines = file($f, FILE_IGNORE_NEW_LINES);
-            $errs = array_values(array_filter($lines, fn($l) =>
-                stripos($l, 'ERROR') !== false || stripos($l, 'Exception') !== false
-                || stripos($l, 'Stack') !== false || preg_match('/\.php:\d+/', $l)
-            ));
-            $out[] = "=== $f (" . count($errs) . " error lines) ===\n" . implode("\n", array_slice($errs, -60));
-        }
-    }
-    return response(implode("\n", $out) ?: 'no error lines', 200)
-        ->header('Content-Type', 'text/plain; charset=utf-8');
 });
 
 Route::get('/', 'App\Http\Controllers\HomeController@index')->name('selection');
