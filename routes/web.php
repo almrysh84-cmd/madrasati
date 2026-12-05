@@ -74,6 +74,11 @@ Route::get('/vercel-min', function () {
     return view('vercel_min');
 });
 
+// TEMP diagnostic: minimal login form (no CSS, no route('password.request'), no old()).
+Route::get('/vercel-login-min/{type}', function ($type) {
+    return view('vercel_login_min', ['type' => $type]);
+});
+
 // DIAGNOSTIC (مؤقت): يعرض auth.login (التي تُرجع 500 على /login/admin) مباشرة
 // مع فرض debug ويلتقط الاستثناء برسالة + ملف + سطر + trace.
 Route::get('/diag-login', function () {
