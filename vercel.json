@@ -2,8 +2,9 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "framework": null,
     "buildCommand": "composer install --prefer-dist --no-dev --optimize-autoloader && npm install && npm run build",
+    "outputDirectory": "public",
     "functions": {
-        "public/index.php": {
+        "api/index.php": {
             "runtime": "vercel-php@0.9.0"
         }
     },
@@ -14,6 +15,12 @@
         { "src": "/js/(.*)", "dest": "/js/$1" },
         { "src": "/favicon.ico", "dest": "/favicon.ico" },
         { "src": "/robots.txt", "dest": "/robots.txt" },
-        { "src": "/(.*)", "dest": "/index.php" }
+        {
+            "src": "/(.*)",
+            "dest": "/api/index.php",
+            "transforms": [
+                { "type": "request.path", "op": "set", "args": "/$1" }
+            ]
+        }
     ]
 }

@@ -1,0 +1,4 @@
+# The Laravel front controller is served as a serverless function from
+# api/index.php. Exclude the copy in public/ so it is not exposed as a
+# static file (which would leak PHP source at /index.php).
+public/index.php
