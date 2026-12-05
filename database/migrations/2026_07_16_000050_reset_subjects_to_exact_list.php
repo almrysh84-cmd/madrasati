@@ -31,7 +31,7 @@ return new class extends Migration
 {
     public function up()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'");;
 
         // 1. حذف كل المواد القديمة
         DB::table('subjects')->delete();
@@ -152,7 +152,7 @@ return new class extends Migration
 
         echo "Created $created subjects for " . count($classrooms) . " classrooms.\n";
 
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'");;
     }
 
     public function down()

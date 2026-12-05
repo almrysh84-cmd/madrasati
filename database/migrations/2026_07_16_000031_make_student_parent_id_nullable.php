@@ -25,7 +25,7 @@ return new class extends Migration
         if ($driver === 'mysql') {
             // جعل العمود nullable مع الاحتفاظ بـ FK
             // نستخدم raw SQL لأن doctrine/dbal غير مثبت
-            DB::statement("ALTER TABLE `students` MODIFY `parent_id` BIGINT UNSIGNED NULL");
+            DB::statement(DB::getDriverName() === 'mysql' ? "ALTER TABLE `students` MODIFY `parent_id` BIGINT UNSIGNED NULL" : "ALTER TABLE students ALTER COLUMN parent_id TYPE BIGINT, ALTER COLUMN parent_id DROP NOT NULL");;
         } elseif ($driver === 'sqlite') {
             // SQLite لا يدعم MODIFY — نتجاهل (العمود سيُنشأ nullable في البيئات الجديدة)
         }
@@ -35,7 +35,7 @@ return new class extends Migration
     {
         $driver = Schema::getConnection()->getDriverName();
         if ($driver === 'mysql') {
-            DB::statement("ALTER TABLE `students` MODIFY `parent_id` BIGINT UNSIGNED NOT NULL");
+            DB::statement(DB::getDriverName() === 'mysql' ? "ALTER TABLE `students` MODIFY `parent_id` BIGINT UNSIGNED NOT NULL" : "ALTER TABLE students ALTER COLUMN parent_id TYPE BIGINT, ALTER COLUMN parent_id SET NOT NULL");;
         }
     }
 };

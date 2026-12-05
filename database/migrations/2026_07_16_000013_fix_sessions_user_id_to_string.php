@@ -54,18 +54,18 @@ return new class extends Migration
         foreach ($indexes as $idx) {
             $idxName = $idx->INDEX_NAME;
             try {
-                DB::statement("ALTER TABLE `sessions` DROP INDEX `{$idxName}`");
+                DB::statement(DB::getDriverName() === 'mysql' ? "ALTER TABLE `sessions` DROP INDEX `{$idxName}`" : "DROP INDEX IF EXISTS {$idxName}");;
             } catch (\Throwable $e) {
                 // Ignore — primary key cannot be dropped, etc.
             }
         }
 
         // Change column type to VARCHAR(150) NULL
-        DB::statement("ALTER TABLE `sessions` MODIFY `user_id` VARCHAR(150) NULL");
+        DB::statement(DB::getDriverName() === 'mysql' ? "ALTER TABLE `sessions` MODIFY `user_id` VARCHAR(150) NULL" : "ALTER TABLE sessions ALTER COLUMN user_id TYPE VARCHAR(150), ALTER COLUMN user_id DROP NOT NULL");;
 
         // Recreate a standard index
         try {
-            DB::statement('CREATE INDEX `sessions_user_id_index` ON `sessions` (`user_id`)');
+            DB::statement(DB::getDriverName() === 'mysql' ? 'CREATE INDEX `sessions_user_id_index` ON `sessions` (`user_id`)' : 'CREATE INDEX IF NOT EXISTS sessions_user_id_index ON sessions (user_id)');;
         } catch (\Throwable $e) {
             // Index may already exist — silently skip
         }

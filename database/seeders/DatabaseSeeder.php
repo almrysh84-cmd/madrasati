@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
 
     public function run()
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'");;
 
         // ===== Base reference data seeders =====
         $this->call(BloodTableSeeder::class);
@@ -84,6 +84,6 @@ class DatabaseSeeder extends Seeder
         // يمكن تشغيله منفرداً: php artisan db:seed --class=DemoDataSeeder
         $this->call(DemoDataSeeder::class);
 
-        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'");;
     }
 }

@@ -24,6 +24,33 @@ Route::get('/health', function () {
     return response('ok', 200)->header('Content-Type', 'text/plain');
 });
 
+// TEMP (Vercel one-shot setup): migrate:fresh + minimal seed on Neon Postgres.
+// Guarded by SETUP_KEY. Remove this route after the database is initialized.
+Route::get('/vercel-setup', function () {
+    if (request()->query('key') !== env('SETUP_KEY')) {
+        abort(403);
+    }
+    $log = [];
+    try {
+        \Artisan::call('migrate:fresh', ['--force' => true]);
+        $log[] = '[migrate:fresh] ' . substr(\Artisan::output(), -900);
+        foreach (['BloodTableSeeder','NationalitiesTableSeeder','ReligionTableSeeder','SpecializationTableSeeder','GenderTableSeeder','SettingsTableSeeder','UserTableSeeder'] as $cls) {
+            \Artisan::call('db:seed', ['--class' => $cls, '--force' => true]);
+            $log[] = "[seed $cls] OK";
+        }
+        $tenant = \DB::table('tenants')->where('is_active', true)->first();
+        if ($tenant) {
+            \DB::table('users')->whereNull('tenant_id')->update(['tenant_id' => $tenant->id, 'is_active' => true]);
+            $log[] = "[link] users -> tenant #{$tenant->id}";
+        }
+        $log[] = 'DONE. Admin login: khaled@example.com / 12345678 at /login/admin';
+    } catch (\Throwable $e) {
+        $log[] = 'ERROR: ' . get_class($e) . ' :: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine();
+    }
+    return response('<pre>' . htmlspecialchars(implode("\n", $log)) . '</pre>')
+        ->header('Content-Type', 'text/html; charset=utf-8');
+});
+
 // DIAGNOSTIC (مؤقت): يعرض auth.login (التي تُرجع 500 على /login/admin) مباشرة
 // مع فرض debug ويلتقط الاستثناء برسالة + ملف + سطر + trace.
 Route::get('/diag-login', function () {

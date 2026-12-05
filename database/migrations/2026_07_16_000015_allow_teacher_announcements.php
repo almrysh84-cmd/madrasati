@@ -46,7 +46,7 @@ return new class extends Migration
             }
 
             // Change column type to unsignedBigInteger (no FK)
-            DB::statement("ALTER TABLE `announcements` MODIFY `created_by` BIGINT UNSIGNED NOT NULL");
+            DB::statement(DB::getDriverName() === 'mysql' ? "ALTER TABLE `announcements` MODIFY `created_by` BIGINT UNSIGNED NOT NULL" : "ALTER TABLE announcements ALTER COLUMN created_by TYPE BIGINT, ALTER COLUMN created_by SET NOT NULL");;
         }
     }
 

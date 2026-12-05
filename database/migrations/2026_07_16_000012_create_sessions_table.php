@@ -51,17 +51,17 @@ return new class extends Migration
             if (!empty($col) && strtolower($col[0]->DATA_TYPE) !== 'varchar') {
                 // Drop the existing index first (if any) to avoid conflicts
                 try {
-                    DB::statement('ALTER TABLE `sessions` DROP INDEX `sessions_user_id_index`');
+                    DB::statement(DB::getDriverName() === 'mysql' ? 'ALTER TABLE `sessions` DROP INDEX `sessions_user_id_index`' : 'DROP INDEX IF EXISTS sessions_user_id_index');;
                 } catch (\Throwable $e) {
                     // Index may have a different name or not exist — try without it
                 }
 
                 // Alter the column to varchar(150)
-                DB::statement("ALTER TABLE `sessions` MODIFY `user_id` VARCHAR(150) NULL");
+                DB::statement(DB::getDriverName() === 'mysql' ? "ALTER TABLE `sessions` MODIFY `user_id` VARCHAR(150) NULL" : "ALTER TABLE sessions ALTER COLUMN user_id TYPE VARCHAR(150), ALTER COLUMN user_id DROP NOT NULL");;
 
                 // Recreate the index
                 try {
-                    DB::statement('CREATE INDEX `sessions_user_id_index` ON `sessions` (`user_id`)');
+                    DB::statement(DB::getDriverName() === 'mysql' ? 'CREATE INDEX `sessions_user_id_index` ON `sessions` (`user_id`)' : 'CREATE INDEX IF NOT EXISTS sessions_user_id_index ON sessions (user_id)');;
                 } catch (\Throwable $e) {
                     // Index may already exist — silently skip
                 }
