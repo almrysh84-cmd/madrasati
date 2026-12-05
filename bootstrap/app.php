@@ -17,6 +17,22 @@ $app = new Illuminate\Foundation\Application(
 
 /*
 |--------------------------------------------------------------------------
+| Vercel: redirect storage to /tmp (read-only filesystem otherwise)
+|--------------------------------------------------------------------------
+| On Vercel serverless functions the only writable directory is /tmp.
+| Laravel needs writable storage for compiled views, cache, logs, etc.
+| /tmp is ephemeral per invocation, so we recreate the tree on each boot.
+*/
+if (getenv('VERCEL') || getenv('VERCEL_ENV')) {
+    $tmpStorage = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . '/madrasati-storage';
+    foreach (['framework/views', 'framework/cache/data', 'framework/sessions', 'logs', 'app/public'] as $sub) {
+        @mkdir($tmpStorage . '/' . $sub, 0775, true);
+    }
+    $app->useStoragePath($tmpStorage);
+}
+
+/*
+|--------------------------------------------------------------------------
 | Bind Important Interfaces
 |--------------------------------------------------------------------------
 |
