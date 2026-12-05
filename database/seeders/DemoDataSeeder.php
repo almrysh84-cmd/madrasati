@@ -56,7 +56,7 @@ class DemoDataSeeder extends Seeder
 
     public function run(): void
     {
-        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'"); } catch (\Throwable $e) { /* Neon: permission denied for session_replication_role — proceed without FK disabling */ };
+        if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=0;'); } /* pgsql: no-op (session_replication_role needs superuser; would abort the transaction) */;
         // Multi-School: اجبر كل البيانات على tenant_id=1 (المدرسة الافتراضية)
         \App\Traits\BelongsToTenant::forceTenant(1);
         $this->seedReferenceData();
@@ -80,7 +80,7 @@ class DemoDataSeeder extends Seeder
             DB::table($t)->whereNull('tenant_id')->update(['tenant_id' => 1]);
         }
         \App\Models\Traits\BelongsToTenant::forceTenant(null);
-        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'"); } catch (\Throwable $e) { /* ignored */ };
+        if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=1;'); };
 
         $this->command->info('DemoDataSeeder: تم إنشاء البيانات التجريبية بنجاح (tenant_id=1).');
         $this->command->info('طلاب demo: ' . count($studentIds) . ' في الشعبة ' . self::DEMO_SECTION_ID);

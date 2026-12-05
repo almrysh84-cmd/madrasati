@@ -20,7 +20,7 @@ class SchoolDataSeeder extends Seeder
     public function run()
     {
         // تعطيل فحص المفاتيح الأجنبية مؤقتاً
-        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'"); } catch (\Throwable $e) { /* Neon: permission denied for session_replication_role — proceed without FK disabling */ };
+        if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=0;'); } /* pgsql: no-op (session_replication_role needs superuser; would abort the transaction) */;
 
         // ========================================
         // 1. المراحل الدراسية (Grades)
@@ -9902,7 +9902,7 @@ class SchoolDataSeeder extends Seeder
         DB::table('attendances')->insert($attendances);
 
         // إعادة تفعيل فحص المفاتيح الأجنبية
-        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'"); } catch (\Throwable $e) { /* ignored */ };
+        if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=1;'); };
 
 
         $this->command->info('تم استيراد بيانات المدرسة بنجاح!');

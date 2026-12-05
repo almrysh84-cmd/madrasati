@@ -28,14 +28,14 @@ return new class extends Migration
     public function up()
     {
         // تجاوز فحص المفاتيح الأجنبية مؤقتاً
-        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=0;' : "SET session_replication_role = 'replica'"); } catch (\Throwable $e) { /* Neon: permission denied for session_replication_role — proceed without FK disabling */ };
+        if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=0;'); } /* pgsql: no-op (session_replication_role needs superuser; would abort the transaction) */;
 
         // جلب كل الطلاب مع parent_id الحالي
         $students = DB::table('students')->orderBy('id')->get();
 
         if ($students->isEmpty()) {
             echo "No students found — skipping.\n";
-            try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'"); } catch (\Throwable $e) { /* ignored */ };
+            if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=1;'); };
             return;
         }
 
@@ -116,7 +116,7 @@ return new class extends Migration
 
         echo "Created $created parents for $linked students.\n";
 
-        try { DB::statement(DB::getDriverName() === 'mysql' ? 'SET FOREIGN_KEY_CHECKS=1;' : "SET session_replication_role = 'origin'"); } catch (\Throwable $e) { /* ignored */ };
+        if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=1;'); };
     }
 
     public function down()
