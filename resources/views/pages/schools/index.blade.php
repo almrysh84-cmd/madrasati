@@ -25,7 +25,7 @@
                             <tr>
                                 <th>الشعار</th>
                                 <th>اسم المدرسة</th>
-                                <th>النطاق الفرعي</th>
+                                <th>الرابط الخاص</th>
                                 <th>الخطة</th>
                                 <th>عدد الطلاب</th>
                                 <th>الحالة</th>
@@ -43,7 +43,7 @@
                                         @endif
                                     </td>
                                     <td>{{ $s->name }}<br><small class="text-muted">{{ $s->email }}</small></td>
-                                    <td><code>{{ $s->slug }}.madrasati.app</code>@if($s->domain)<br><small>{{ $s->domain }}</small>@endif</td>
+                                    <td><a href="{{ url('/school/'.$s->slug) }}" target="_blank" title="فتح صفحة المدرسة"><code>{{ url('/school/'.$s->slug) }}</code></a></td>
                                     <td><span class="badge badge-{{ ['free'=>'secondary','pro'=>'primary','enterprise'=>'success'][$s->plan] ?? 'secondary' }}">{{ $s->plan }}</span></td>
                                     <td>{{ \App\Models\Student::withoutGlobalScope('tenant')->where('tenant_id', $s->id)->count() }}</td>
                                     <td>

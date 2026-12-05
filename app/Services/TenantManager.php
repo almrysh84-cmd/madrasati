@@ -60,6 +60,26 @@ class TenantManager
         $this->current = Tenant::where('is_active', true)->find($tenantId);
     }
 
+    /**
+     * استخراج slug من مسار الطلب للروابط الخاصة بكل مدرسة.
+     * يطابق: /school/{slug} أو /school/{slug}/login/{type} أو /school/{slug}/...
+     */
+    public function slugFromPath(): ?string
+    {
+        $path = trim(request()->getPathInfo(), '/');
+        $segments = explode('/', $path);
+        // نمط: school/{slug}[/...]
+        if (count($segments) >= 2 && $segments[0] === 'school') {
+            $slug = $segments[1];
+            // تجاهل الكلمات المحجوزة (login, dashboard) إن ظهرت في الموضع الأول
+            if (in_array($slug, ['login', 'logout', 'dashboard'], true)) {
+                return null;
+            }
+            return $slug ?: null;
+        }
+        return null;
+    }
+
     /** للحصول على slug من الـhost الحالي (nour.madrasati.app → nour). */
     public function slugFromHost(): ?string
     {
@@ -92,7 +112,18 @@ class TenantManager
             }
         }
 
-        // 3) ضيف: من النطاق الفرعي
+        // 3) ضيف: من مسار الرابط الخاص /school/{slug} (Multi-School per-link isolation)
+        $pathSlug = $this->slugFromPath();
+        if ($pathSlug) {
+            $t = Tenant::where('is_active', true)->where('slug', $pathSlug)->first();
+            if ($t) {
+                // ثبّت في الجلسة حتى تستمر بقية الطلبات ضمن نفس سياق المدرسة
+                session(['tenant_id' => $t->id]);
+                return $t->id;
+            }
+        }
+
+        // 3b) ضيف: من النطاق الفرعي
         $slug = $this->slugFromHost();
         if ($slug) {
             $t = Tenant::where('is_active', true)->where('slug', $slug)->first();

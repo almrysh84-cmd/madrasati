@@ -79,11 +79,15 @@ class SchoolController extends Controller
                 'password'   => Hash::make($data['admin_password'] ?? '12345678'),
                 'role'       => 'admin',
                 'tenant_id'  => $school->id,
+                'is_active'  => true,
             ]);
         }
 
+        // رابط المدرسة الخاص (يُعرض للمدير ليشاركه مع موظفي المدرسة)
+        $schoolLink = url('/school/' . $school->slug);
+
         return redirect()->route('schools.index')
-            ->with('message', 'تم إنشاء المدرسة «' . $school->name . '» بنجاح.');
+            ->with('message', 'تم إنشاء المدرسة «' . $school->name . '» بنجاح. رابط المدرسة الخاص: ' . $schoolLink);
     }
 
     /** نموذج تعديل مدرسة. */
@@ -134,5 +138,39 @@ class SchoolController extends Controller
     {
         $this->tenants->switchTo($school->id);
         return redirect()->route('dashboard')->with('message', 'تتم المعاينة الآن باسم: ' . $school->name);
+    }
+
+    /**
+     * صفحة المدرسة العامة: /school/{slug}
+     * يراها أي زائر (بلا تسجيل دخول) — تعرض اسم المدرسة وشعارها ووصفها
+     * وأزرار الدخول لكل الأدوار ضمن سياق هذه المدرسة فقط.
+     * TenantManager.slugFromPath() يكون قد حلّ الـtenant وضبط session('tenant_id').
+     */
+    public function landing(string $slug)
+    {
+        $school = Tenant::where('is_active', true)->where('slug', $slug)->first();
+        if (!$school) {
+            abort(404, 'المدرسة غير موجودة أو غير مفعّلة.');
+        }
+        // ثبّت سياق المدرسة في الجلسة صراحةً (يضمن عمل بقية الطلبات ضمنها).
+        $this->tenants->switchTo($school->id);
+        $loginBase = url('/school/' . $school->slug . '/login');
+        return view('pages.schools.landing', compact('school', 'loginBase'));
+    }
+
+    /**
+     * نموذج الدخول الخاص بمدرسة: /school/{slug}/login/{type}
+     * يعيد استخدام view الدخول الموحّد auth.login بعد تثبيت سياق المدرسة.
+     * الإرسال يذهب إلى POST /login الموحّد (مع type) فيعمل ضمن نطاق المدرسة.
+     */
+    public function loginForm(string $slug, string $type)
+    {
+        $school = Tenant::where('is_active', true)->where('slug', $slug)->first();
+        if (!$school) {
+            abort(404, 'المدرسة غير موجودة أو غير مفعّلة.');
+        }
+        $this->tenants->switchTo($school->id);
+        $loginType = in_array($type, ['admin', 'teacher', 'student', 'parent']) ? $type : 'admin';
+        return view('auth.login', ['type' => $loginType]);
     }
 }

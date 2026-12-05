@@ -35,7 +35,15 @@ Route::group(['namespace' => 'App\Http\Controllers\Auth'], function () {
 
     Route::get('/logout/{type}', 'LoginController@logout')->name('logout');
 });
- 
+
+//============================== المدارس: روابط عامة خاصة بكل مدرسة =====================
+// مسار عام (بلا auth) لكل مدرسة: /school/{slug} يعرض صفحة المدرسة + أزرار الدخول،
+// و /school/{slug}/login/{type} يفتح نموذج الدخول ضمن سياق تلك المدرسة فقط.
+// TenantManager.slugFromPath() يحلّ الـtenant من المسار ويضبط session('tenant_id').
+Route::get('/school/{slug}', [\App\Http\Controllers\SchoolController::class, 'landing'])->name('schools.landing');
+Route::get('/school/{slug}/login/{type}', [\App\Http\Controllers\SchoolController::class, 'loginForm'])->name('schools.login');
+
+
 //==============================Translate all pages============================
 Route::group(
     [
