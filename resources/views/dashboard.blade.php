@@ -439,19 +439,17 @@
         Chart.defaults.color = '#333';
 
         // ===== 1. توزيع الطلاب حسب المراحل (Bar Chart) =====
-        @php
-            $gradeData = \App\Models\Student::select('Grade_id', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
-                ->with('grade')->groupBy('Grade_id')->get();
-        @endphp
+        // نستخدم $studentsByGrade المُمرَّرة من المتحكم (مخزّنة مؤقتاً في DB cache)
+        // بدل إعادة الاستعلام في الـview — كان يضيف استعلام كامل غير ضروري لكل طلب.
         var gradeCtx = document.getElementById('studentsByGradeChart');
         if (gradeCtx) {
             new Chart(gradeCtx, {
                 type: 'bar',
                 data: {
-                    labels: @json($gradeData->map(function($i){ return $i->grade ? $i->grade->getTranslation('Name','ar') : 'غير محدد'; })),
+                    labels: @json($studentsByGrade->pluck('name')),
                     datasets: [{
                         label: 'عدد الطلاب',
-                        data: @json($gradeData->pluck('total')),
+                        data: @json($studentsByGrade->pluck('count')),
                         backgroundColor: 'rgba(54, 162, 235, 0.7)',
                         borderColor: 'rgba(54, 162, 235, 1)',
                         borderWidth: 1
@@ -466,18 +464,15 @@
         }
 
         // ===== 2. توزيع الطلاب حسب النوع (Doughnut Chart) =====
-        @php
-            $genderData = \App\Models\Student::select('gender_id', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
-                ->with('gender')->groupBy('gender_id')->get();
-        @endphp
+        // نستخدم $studentsByGender المُمرَّرة من المتحكم (مخزّنة مؤقتاً).
         var genderCtx = document.getElementById('studentsByGenderChart');
         if (genderCtx) {
             new Chart(genderCtx, {
                 type: 'doughnut',
                 data: {
-                    labels: @json($genderData->map(function($i){ return $i->gender ? $i->gender->getTranslation('Name','ar') : 'غير محدد'; })),
+                    labels: @json($studentsByGender->pluck('name')),
                     datasets: [{
-                        data: @json($genderData->pluck('total')),
+                        data: @json($studentsByGender->pluck('count')),
                         backgroundColor: ['rgba(46, 204, 113, 0.8)', 'rgba(231, 76, 60, 0.8)', 'rgba(241, 196, 15, 0.8)'],
                         borderWidth: 2
                     }]
@@ -490,17 +485,8 @@
         }
 
         // ===== 3. الحضور والغياب آخر 7 أيام (Line Chart) =====
-        @php
-            $last7Days = [];
-            for ($i = 6; $i >= 0; $i--) {
-                $date = date('Y-m-d', strtotime("-$i days"));
-                $last7Days[] = [
-                    'date'    => $date,
-                    'present' => \App\Models\Attendance::where('attendence_date', $date)->where('attendence_status', 1)->count(),
-                    'absent'  => \App\Models\Attendance::where('attendence_date', $date)->where('attendence_status', 0)->count(),
-                ];
-            }
-        @endphp
+        // نستخدم $last7Days المُمرَّرة من المتحكم (استعلام واحد مجمَّع + مخزّن مؤقتاً)
+        // بدل 14 استعلام COUNT منفصل كان الـview ينفذها لكل طلب.
         var attCtx = document.getElementById('attendance7DaysChart');
         if (attCtx) {
             new Chart(attCtx, {
