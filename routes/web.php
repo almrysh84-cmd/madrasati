@@ -69,6 +69,11 @@ Route::get('/vercel-tenant', function () {
     }
 });
 
+// TEMP diagnostic: minimal blade view with @csrf only.
+Route::get('/vercel-min', function () {
+    return view('vercel_min');
+});
+
 // DIAGNOSTIC (مؤقت): يعرض auth.login (التي تُرجع 500 على /login/admin) مباشرة
 // مع فرض debug ويلتقط الاستثناء برسالة + ملف + سطر + trace.
 Route::get('/diag-login', function () {
