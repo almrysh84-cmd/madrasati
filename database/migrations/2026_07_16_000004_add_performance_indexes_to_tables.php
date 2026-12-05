@@ -114,10 +114,18 @@ class AddPerformanceIndexesToTables extends Migration
         } else {
             // في MySQL، نتحقق من information_schema
             $database = $connection->getDatabaseName();
-            $indexes = DB::select(
-                "SELECT index_name FROM information_schema.statistics WHERE table_schema = ? AND table_name = ? AND index_name = ?",
-                [$database, $table, $indexName]
-            );
+            if ($driver === 'pgsql') {
+                // Postgres: use pg_indexes (information_schema.statistics is MySQL-only)
+                $indexes = DB::select(
+                    "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = ? AND indexname = ?",
+                    [$table, $indexName]
+                );
+            } else {
+                $indexes = DB::select(
+                    "SELECT index_name FROM information_schema.statistics WHERE table_schema = ? AND table_name = ? AND index_name = ?",
+                    [$database, $table, $indexName]
+                );
+            }
             $indexExists = count($indexes) > 0;
         }
 
@@ -197,10 +205,18 @@ class AddPerformanceIndexesToTables extends Migration
             $indexExists = collect($indexes)->contains('name', $indexName);
         } else {
             $database = $connection->getDatabaseName();
-            $indexes = DB::select(
-                "SELECT index_name FROM information_schema.statistics WHERE table_schema = ? AND table_name = ? AND index_name = ?",
-                [$database, $table, $indexName]
-            );
+            if ($driver === 'pgsql') {
+                // Postgres: use pg_indexes (information_schema.statistics is MySQL-only)
+                $indexes = DB::select(
+                    "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = ? AND indexname = ?",
+                    [$table, $indexName]
+                );
+            } else {
+                $indexes = DB::select(
+                    "SELECT index_name FROM information_schema.statistics WHERE table_schema = ? AND table_name = ? AND index_name = ?",
+                    [$database, $table, $indexName]
+                );
+            }
             $indexExists = count($indexes) > 0;
         }
 
