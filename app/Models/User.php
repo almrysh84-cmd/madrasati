@@ -10,7 +10,11 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use \App\Traits\BelongsToTenant;
+    // ملاحظة: User لا يستخدم BelongsToTenant. نموذج الهوية (المصادقة) يجب أن
+    // يُسترجع عبر كل المدارس (Auth::user() / User::find) دون fail-closed، وإلا
+    // نشأت دائرة: استرجاع المستخدم يحتاج TenantContext المستمد من المستخدم نفسه.
+    // الإدارة المركزية (UserController) تستخدم withoutGlobalScope صراحةً؛ وكل
+    // استعلامات بيانات المدارس تمر عبر النماذج المُصفّاة (Student/Teacher/...).
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
