@@ -15,7 +15,7 @@ class ParentPortalTest extends TestCase
     private function makeParentWithChild(): array
     {
         $parent = My_Parent::create([
-            'Email' => 'pp_' . uniqid() . '@madrasati.app', 'Password' => bcrypt('12345678'),
+            'email' => 'pp_' . uniqid() . '@madrasati.app', 'password' => bcrypt('12345678'),
             'Name_Father' => 'أب', 'Phone_Father' => '0500000000', 'National_ID_Father' => '00' . uniqid(),
             'Job_Father' => 'موظف', 'Nationality_Father_id' => 1, 'Blood_Type_Father_id' => 1,
             'Address_Father' => 'صنعاء', 'Religion_Father_id' => 1,
