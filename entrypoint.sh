@@ -113,6 +113,11 @@ fi
 nohup bash -c '
   php artisan migrate --force 2>&1 || echo "WARN: migrate non-zero"
   php artisan db:seed --class=MultiSchoolDemoSeeder --force 2>&1 || echo "WARN: seeder non-zero"
+  # Feature 14: القالب المنهجي المركزي (إضافي/تكراري — يملأ صفوف tenant_id NULL).
+  php artisan db:seed --class=StagesSeeder --force 2>&1 || true
+  php artisan db:seed --class=GradesSeeder --force 2>&1 || true
+  php artisan db:seed --class=SubjectsSeeder --force 2>&1 || true
+  php artisan db:seed --class=CurriculumTemplateSeeder --force 2>&1 || true
 ' >/var/www/html/storage/logs/migrate-bg.log 2>&1 &
 echo "migrate+seed started in background (pid $!) — log: storage/logs/migrate-bg.log"
 

@@ -31,6 +31,13 @@ class DatabaseSeeder extends Seeder
         $this->call(UserTableSeeder::class);
         $this->call(SettingsTableSeeder::class);
 
+        // ===== Feature 14: القالب المنهجي المركزي (مراحل/صفوف/مواد/بنود القالب) =====
+        // صفوف مركزية tenant_id=NULL تُنسخ لكل مدرسة جديدة. Idempotent.
+        $this->call(StagesSeeder::class);
+        $this->call(GradesSeeder::class);
+        $this->call(SubjectsSeeder::class);
+        $this->call(CurriculumTemplateSeeder::class);
+
         // ===== Create a default parent (needed as FK for students) =====
         // ملاحظة: هذا ولي أمر افتراضي فقط للـ seeders. الـ migration
         // 2026_07_16_000030_create_real_parents_for_students.php ينشئ أولياء أمور

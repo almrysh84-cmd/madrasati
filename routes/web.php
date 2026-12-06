@@ -120,6 +120,16 @@ Route::group(
             Route::resource('Grades', 'GradeController');
         });
 
+        //==============================Feature 14: خطة المنهج============================
+        // شاشات Livewire مقيّدة بـtenant_id (global scope) + صلاحيات في الخادم.
+        Route::get('/curriculum', fn () => view('pages.curriculum.index'))->name('curriculum.index');
+        Route::get('/curriculum/years', \App\Livewire\ManageAcademicYears::class)->name('curriculum.years');
+        Route::get('/curriculum/subjects', \App\Livewire\ManageSubjects::class)->name('curriculum.subjects');
+        Route::get('/curriculum/items', \App\Livewire\ManageCurriculumItems::class)->name('curriculum.items');
+        Route::get('/curriculum/cascade', \App\Livewire\CascadeSubjectPicker::class)->name('curriculum.cascade');
+        Route::get('/curriculum/apply', \App\Livewire\ApplyTemplate::class)
+            ->middleware('role:super_admin')->name('curriculum.apply');
+
         //==============================Classrooms============================
         Route::group(['namespace' => 'App\Http\Controllers\Classrooms'], function () {
             Route::resource('Classrooms', 'ClassroomController');

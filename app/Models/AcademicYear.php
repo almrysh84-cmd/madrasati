@@ -12,9 +12,16 @@ class AcademicYear extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['name', 'start_date', 'end_date', 'is_current'];
+    // Feature 14: is_active (مفعّل) و is_closed (مغلق/مؤرشف) للمنظومة المنهجية.
+    protected $fillable = ['name', 'start_date', 'end_date', 'is_current', 'is_active', 'is_closed'];
 
-    protected $casts = ['start_date' => 'date', 'end_date' => 'date', 'is_current' => 'boolean'];
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date'   => 'date',
+        'is_current' => 'boolean',
+        'is_active'  => 'boolean',
+        'is_closed'  => 'boolean',
+    ];
 
     /** السنة الحالية */
     public static function current(): ?self
