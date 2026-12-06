@@ -70,6 +70,8 @@ class Kernel extends HttpKernel
         // Allow ANY authenticated user (any guard) — used for shared routes
         // like notifications that should work for admin/teacher/student/parent.
         'auth.any' => \App\Http\Middleware\AuthAnyGuard::class,
+        // Feature 14: ضبط سياق tenant لطلبات REST API بعد auth:sanctum.
+        'tenant.api' => \App\Http\Middleware\SetApiTenant::class,
          'localize'                => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
         'localizationRedirect'    => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter::class,
         'localeSessionRedirect'   => \Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class,

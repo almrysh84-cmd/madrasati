@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class online_class extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToTenant;
 
     //protected $guarded=[];
     public $fillable = ['integration','Grade_id', 'Classroom_id', 'section_id', 'created_by', 'meeting_id', 'topic', 'start_at', 'duration', 'password', 'start_url', 'join_url'];

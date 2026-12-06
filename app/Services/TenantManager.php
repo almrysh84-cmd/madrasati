@@ -108,8 +108,8 @@ class TenantManager
             return session('tenant_id') ?: null;
         }
 
-        // 2) مستخدم مسجّل بأي guard له tenant_id
-        foreach (['web', 'teacher', 'student', 'parent'] as $guard) {
+        // 2) مستخدم مسجّل بأي guard له tenant_id (يشمل sanctum لطلبات REST API)
+        foreach (['web', 'teacher', 'student', 'parent', 'sanctum'] as $guard) {
             $user = Auth::guard($guard)->user();
             if ($user && isset($user->tenant_id)) {
                 return (int) $user->tenant_id;

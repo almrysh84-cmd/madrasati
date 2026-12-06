@@ -88,9 +88,18 @@ class QuestionBankImport implements ToCollection, WithHeadingRow, WithValidation
                 // تحويل مستوى الصعوبة
                 $level = $this->levelMap[trim($levelText)] ?? 'medium';
 
-                // مطابقة المادة والمرحلة بالاسم
-                $subject = Subject::where('name->ar', $subjectName)->orWhere('name->en', $subjectName)->first();
-                $grade = Grade::where('Name->ar', $gradeName)->orWhere('Name->en', $gradeName)->first();
+                // مطابقة المادة والمرحلة بالاسم — PHP-side لتفادي عامل JSON (->ar)
+                // على عمود varchar (subjects.name) + لتفادي orWhere الذي يكسر أسبقية
+                // شرط tenant_id من global scope (تسريب عبر المدارس). كل من Subject/Grade
+                // يستخدم BelongsToTenant فـall() مفلتر بالـtenant.
+                $subject = Subject::all()->first(function ($s) use ($subjectName) {
+                    return ($s->getTranslation('name', 'ar') === $subjectName)
+                        || ($s->getTranslation('name', 'en') === $subjectName);
+                });
+                $grade = Grade::all()->first(function ($g) use ($gradeName) {
+                    return ($g->getTranslation('Name', 'ar') === $gradeName)
+                        || ($g->getTranslation('Name', 'en') === $gradeName);
+                });
 
                 if (!$subject || !$grade) {
                     $this->errorCount++;

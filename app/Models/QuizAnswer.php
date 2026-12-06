@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,10 +11,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class QuizAnswer extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToTenant;
 
     protected $fillable = [
-        'quiz_attempt_id', 'question_id', 'student_answer',
+        'tenant_id', 'quiz_attempt_id', 'question_id', 'student_answer',
         'is_correct', 'score_awarded', 'teacher_feedback', 'answered_at',
     ];
 

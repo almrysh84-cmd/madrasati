@@ -148,7 +148,7 @@ class AddParent extends Component
                     $photo->storeAs($this->National_ID_Father, $photo->getClientOriginalName(), $disk = 'parent_attachments');
                     ParentAttachment::create([
                         'file_name' => $photo->getClientOriginalName(),
-                        'parent_id' => My_Parent::latest()->first()->id,
+                        'parent_id' => $My_Parent->id, // السجل المُنشأ للتوّ (لا أحدث سجل — سباق تحت التزامن)
                     ]);
                 }
             }

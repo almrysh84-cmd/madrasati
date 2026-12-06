@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,10 +15,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class QuizAttempt extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, BelongsToTenant;
 
     protected $fillable = [
-        'quiz_id', 'student_id', 'started_at', 'submitted_at',
+        'tenant_id', 'quiz_id', 'student_id', 'started_at', 'submitted_at',
         'duration_seconds', 'score', 'max_score', 'percentage',
         'status', 'passed', 'attempt_number', 'meta', 'tab_switches',
     ];

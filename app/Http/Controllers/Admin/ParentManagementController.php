@@ -29,9 +29,11 @@ class ParentManagementController extends Controller
             ->orderBy('id', 'desc')
             ->paginate(20);
 
-        // الطلاب بدون ولي أمر (متاحون للربط)
-        $unlinkedStudents = Student::whereNull('parent_id')
-            ->orWhere('parent_id', 0)
+        // الطلاب بدون ولي أمر (متاحون للربط) — داخل closure كي لا يكسر orWhere
+        // أسبقية عامِل tenant_id من global scope (تسريب عبر المدارس).
+        $unlinkedStudents = Student::where(function ($q) {
+            $q->whereNull('parent_id')->orWhere('parent_id', 0);
+        })
             ->with(['grade', 'classroom', 'section'])
             ->get();
 

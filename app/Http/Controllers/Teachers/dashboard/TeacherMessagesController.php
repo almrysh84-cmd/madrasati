@@ -19,21 +19,17 @@ class TeacherMessagesController extends Controller
     {
         $teacherId = auth()->user()->id;
 
-        // كل أولياء الأمور الذين راسلوا هذا المعلم (أو راسلهم)
-        $parentIds = Message::where(function ($q) use ($teacherId) {
-            $q->where('sender_type', 'teacher')->where('sender_id', $teacherId)
-              ->where('receiver_type', 'parent');
-        })->orWhere(function ($q) use ($teacherId) {
-            $q->where('sender_type', 'parent')
-              ->where('receiver_type', 'teacher')->where('receiver_id', $teacherId);
-        })->pluck('sender_type' === 'parent' ? 'sender_id' : 'receiver_id')
-          ->merge(
-              Message::where('sender_type', 'parent')
-                  ->where('receiver_type', 'teacher')
-                  ->where('receiver_id', $teacherId)
-                  ->pluck('sender_id')
-          )
-          ->unique();
+        // كل أولياء الأمور الذين راسلهم المعلم (receiver_id) أو راسلوه (sender_id).
+        // Message الآن يستخدم BelongsToTenant فالاستعلام مفلتر بالمدرسة تلقائياً.
+        $sentToParents = Message::where('sender_type', 'teacher')
+            ->where('sender_id', $teacherId)
+            ->where('receiver_type', 'parent')
+            ->pluck('receiver_id');
+        $receivedFromParents = Message::where('sender_type', 'parent')
+            ->where('receiver_type', 'teacher')
+            ->where('receiver_id', $teacherId)
+            ->pluck('sender_id');
+        $parentIds = $sentToParents->merge($receivedFromParents)->unique();
 
         $parents = My_Parent::whereIn('id', $parentIds)->get();
 

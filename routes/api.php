@@ -47,7 +47,7 @@ Route::prefix('v1')->middleware(['throttle:60,1'])->group(function () {
     })->name('api.login');
 
     // ===== المسارات المحمية =====
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'tenant.api'])->group(function () {
 
         // --- الطلاب ---
         Route::get('/students', function () {

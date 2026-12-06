@@ -34,7 +34,11 @@ class LibraryRepository implements LibraryRepositoryInterface
             $books->Grade_id = $request->Grade_id;
             $books->classroom_id = $request->Classroom_id;
             $books->section_id = $request->section_id;
-            $books->teacher_id = 1;
+            // معلّم السجل: المعلم الحالي إن وُجد، وإلا أول معلم في المدرسة (لا نقسّر على 1).
+            $teacherId = auth()->user() instanceof \App\Models\Teacher
+                ? auth()->id()
+                : (\App\Models\Teacher::value('id'));
+            $books->teacher_id = $teacherId;
             $books->save();
 
             toastr()->success(trans('messages.success'));
@@ -70,7 +74,7 @@ class LibraryRepository implements LibraryRepositoryInterface
             $book->Grade_id = $request->Grade_id;
             $book->classroom_id = $request->Classroom_id;
             $book->section_id = $request->section_id;
-            $book->teacher_id = 1;
+            // لا نُعيد تعيين teacher_id=1 عند التحديث — نُبقي معلّم السجل الأصلي.
             $book->save();
             toastr()->success(trans('messages.Update'));
             return redirect()->route('library.index');
