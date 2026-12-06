@@ -25,6 +25,17 @@ class ParentNotificationPreference extends Model
     /** يعيد التفضيلات أو ينشئها بالقيم الافتراضية إن لم تكن موجودة */
     public static function forParent(int $parentId): self
     {
-        return static::firstOrCreate(['parent_id' => $parentId]);
+        return static::firstOrCreate(
+            ['parent_id' => $parentId],
+            // قيم صريحة كي تكون النسخة في الذاكرة مطابقة لـdefaults الـDB
+            // (firstOrCreate لا يُعيد تحميل defaults الـDB بعد الإدراج → null).
+            [
+                'notify_fee'        => true,
+                'notify_grade'      => true,
+                'notify_violation'  => true,
+                'notify_attendance' => true,
+                'notify_payment'    => true,
+            ]
+        );
     }
 }

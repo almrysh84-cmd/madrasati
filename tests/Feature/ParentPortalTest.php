@@ -4,7 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\My_Parent;
 use App\Models\Student;
+use App\Models\Tenant;
 use App\Services\ParentPortalService;
+use App\Services\TenantContext;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -12,13 +16,45 @@ use Tests\TestCase;
  */
 class ParentPortalTest extends TestCase
 {
+    use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // قاعدة الاختبار فارغة من بيانات مرجعية — نزرع الحد الأدنى (idempotent).
+        $now = now();
+        $refs = [
+            ['nationalities', ['id' => 1, 'Name' => 'اختبار', 'created_at' => $now, 'updated_at' => $now]],
+            ['genders',       ['id' => 1, 'Name' => 'ذكر', 'created_at' => $now, 'updated_at' => $now]],
+            ['religions',     ['id' => 1, 'Name' => 'إسلام', 'created_at' => $now, 'updated_at' => $now]],
+            ['type__bloods',  ['id' => 1, 'Name' => 'O+', 'created_at' => $now, 'updated_at' => $now]],
+            ['grades',        ['id' => 1, 'Name' => 'الصف الأول', 'created_at' => $now, 'updated_at' => $now]],
+            ['classrooms',    ['id' => 1, 'Name_Class' => 'أ', 'Grade_id' => 1, 'created_at' => $now, 'updated_at' => $now]],
+            ['sections',      ['id' => 1, 'Name_Section' => 'أ', 'Status' => 1, 'Grade_id' => 1, 'Class_id' => 1, 'created_at' => $now, 'updated_at' => $now]],
+        ];
+        foreach ($refs as [$table, $row]) {
+            DB::table($table)->insertOrIgnore($row);
+        }
+        $tenant = Tenant::firstOrCreate(
+            ['slug' => 'pp-test'],
+            ['name' => 'PP Test', 'email' => 'pp-test@x.invalid', 'is_active' => true]
+        );
+        app(TenantContext::class)->set($tenant->id);
+    }
+
     private function makeParentWithChild(): array
     {
         $parent = My_Parent::create([
             'email' => 'pp_' . uniqid() . '@madrasati.app', 'password' => bcrypt('12345678'),
-            'Name_Father' => 'أب', 'Phone_Father' => '0500000000', 'National_ID_Father' => '00' . uniqid(),
+            'Name_Father' => 'أب', 'Phone_Father' => '0500000000',
+            'National_ID_Father' => '00' . uniqid(), 'Passport_ID_Father' => 'P' . uniqid(),
             'Job_Father' => 'موظف', 'Nationality_Father_id' => 1, 'Blood_Type_Father_id' => 1,
             'Address_Father' => 'صنعاء', 'Religion_Father_id' => 1,
+            // حقول الأم (NOT NULL في المخطط) — ضرورية لتمرير الإدراج على pgsql.
+            'Name_Mother' => 'أم', 'National_ID_Mother' => '00' . uniqid(),
+            'Passport_ID_Mother' => 'PM' . uniqid(), 'Phone_Mother' => '0500000001',
+            'Job_Mother' => 'موظفة', 'Nationality_Mother_id' => 1, 'Blood_Type_Mother_id' => 1,
+            'Religion_Mother_id' => 1, 'Address_Mother' => 'صنعاء',
         ]);
         $child = Student::create([
             'name' => 'ابن اختبار', 'email' => 'ch_' . uniqid() . '@madrasati.app',
