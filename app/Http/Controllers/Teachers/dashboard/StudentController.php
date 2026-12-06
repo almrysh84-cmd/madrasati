@@ -16,7 +16,7 @@ class StudentController extends Controller
 
     public function index()
     {
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->pluck('section_id');
+        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
         // Eager-load relations to avoid N+1 queries when rendering the table
         $students = Student::with(['gender', 'grade', 'classroom', 'section'])
             ->whereIn('section_id', $ids)
@@ -36,7 +36,7 @@ class StudentController extends Controller
 
     public function sections()
     {
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->pluck('section_id');
+        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
         $sections = Section::whereIn('id', $ids)->get();
         return view('pages.Teachers.dashboard.sections.index', compact('sections'));
     }
@@ -93,7 +93,7 @@ class StudentController extends Controller
     public function attendanceReport()
     {
 
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->pluck('section_id');
+        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
         $students = Student::whereIn('section_id', $ids)->get();
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
         return view('pages.Teachers.dashboard.students.attendance_report', compact('students', 'subjects'));
@@ -112,7 +112,7 @@ class StudentController extends Controller
         ]);
 
 
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->pluck('section_id');
+        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
         $students = Student::whereIn('section_id', $ids)->get();
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
 

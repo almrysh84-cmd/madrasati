@@ -22,6 +22,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
         // أقسام المعلم
         $sectionIds = DB::table('teacher_section')
             ->where('teacher_id', auth()->user()->id)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
             ->pluck('section_id');
         $sections = Section::whereIn('id', $sectionIds)->get();
 
@@ -38,6 +39,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
         // التحقق أن المادة تخص المعلم
         $subject = Subject::where('id', $subject_id)
             ->where('teacher_id', auth()->user()->id)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
             ->first();
 
         if (!$subject) {
@@ -79,6 +81,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
             // التحقق أن المادة تخص المعلم
             $subject = Subject::where('id', $request->subject_id)
                 ->where('teacher_id', auth()->user()->id)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
                 ->first();
 
             if (!$subject) {
@@ -89,6 +92,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
             // أقسام المعلم
             $teacherSectionIds = DB::table('teacher_section')
                 ->where('teacher_id', auth()->user()->id)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
                 ->pluck('section_id')
                 ->toArray();
 
@@ -180,6 +184,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
 
         $teacherSectionIds = DB::table('teacher_section')
             ->where('teacher_id', auth()->user()->id)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
             ->pluck('section_id');
         $sections = Section::whereIn('id', $teacherSectionIds)->get();
 
@@ -195,6 +200,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
 
         $teacherSectionIds = DB::table('teacher_section')
             ->where('teacher_id', auth()->user()->id)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
             ->pluck('section_id')
             ->toArray();
         $sections = Section::whereIn('id', $teacherSectionIds)->get();
@@ -206,6 +212,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
             // التحقق أن المادة تخص المعلم
             $subject = Subject::where('id', $request->subject_id)
                 ->where('teacher_id', auth()->user()->id)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
                 ->first();
             if ($subject) {
                 $query->where('subject_id', $request->subject_id);

@@ -35,6 +35,10 @@ class AttendanceNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
+        if ($notifiable instanceof \App\Models\My_Parent
+            && ! \App\Models\ParentNotificationPreference::enabled($notifiable->id, 'notify_attendance')) {
+            return [];
+        }
         return ['database'];
     }
 

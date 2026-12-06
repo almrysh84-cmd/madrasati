@@ -39,8 +39,10 @@ class SectionController extends Controller
             $Sections->Class_id = $request->Class_id;
             $Sections->Status = 1;
             $Sections->save();
-            // save in table teacher_section
-            $Sections->teachers()->attach($request->teacher_id);
+            // save in table teacher_section — مع tenant_id في بيانات الـpivot
+            // (attach وحدها لا تضبط tenant_id فيُبقى null رغم وجود العمود).
+            $tenantId = app(\App\Services\TenantContext::class)->id();
+            $Sections->teachers()->attach([$request->teacher_id => ['tenant_id' => $tenantId]]);
 
             toastr()->success(trans('messages.success'));
             return redirect()->route('Sections.index');

@@ -38,4 +38,13 @@ class ParentNotificationPreference extends Model
             ]
         );
     }
+
+    /**
+     * هل يريد ولي الأمر استلام نوع إشعار معيّن؟ (يُستشار في via() قبل الإرسال).
+     * القناة أحد: notify_fee / notify_grade / notify_violation / notify_attendance / notify_payment.
+     */
+    public static function enabled(int $parentId, string $channel): bool
+    {
+        return (bool) (static::forParent($parentId)->{$channel} ?? true);
+    }
 }

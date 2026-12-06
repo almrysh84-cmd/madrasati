@@ -17,6 +17,10 @@ class ParentViolationNotification extends Notification
 
     public function via($notifiable): array
     {
+        if ($notifiable instanceof \App\Models\My_Parent
+            && ! \App\Models\ParentNotificationPreference::enabled($notifiable->id, 'notify_violation')) {
+            return [];
+        }
         return ['database'];
     }
 

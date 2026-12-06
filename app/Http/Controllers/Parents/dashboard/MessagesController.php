@@ -35,9 +35,10 @@ class MessagesController extends Controller
             ->pluck('teacher_id')
             ->unique();
 
-        // المعلمون عبر sections (teacher_section pivot)
+        // المعلمون عبر sections (teacher_section pivot) — مع فلتر tenant
         $teacherIdsFromSections = DB::table('teacher_section')
             ->whereIn('section_id', $childSectionIds)
+            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
             ->pluck('teacher_id')
             ->unique();
 

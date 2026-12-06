@@ -6,6 +6,7 @@ use App\Models\Gender;
 use App\Models\Specialization;
 use App\Models\Subject;
 use App\Models\Teacher;
+use App\Services\TenantContext;
 use Exception;
 use Illuminate\Support\Facades\Hash;
 
@@ -42,8 +43,11 @@ class TeacherRepository implements TeacherRepositoryInterface
             $Teachers->save();
 
             // ===== ربط المعلم بالفصول/الأقسام المحددة =====
+            // attach ببيانات pivot تشمل tenant_id (attach وحدها لا تضبطه).
             if ($request->has('sections') && is_array($request->sections)) {
-                $Teachers->Sections()->attach($request->sections);
+                $tenantId = app(TenantContext::class)->id();
+                $pivot = array_fill_keys($request->sections, ['tenant_id' => $tenantId]);
+                $Teachers->Sections()->attach($pivot);
             }
 
             // ===== ربط المواد المحددة بالمعلم الجديد =====
@@ -83,6 +87,21 @@ class TeacherRepository implements TeacherRepositoryInterface
             $Teachers->Joining_Date = $request->Joining_Date;
             $Teachers->Address = $request->Address;
             $Teachers->save();
+
+            // ===== مزامنة الشعب المرتبطة بالمعلم عند التعديل (sync بـtenant_id) =====
+            if ($request->has('sections') && is_array($request->sections)) {
+                $tenantId = app(TenantContext::class)->id();
+                $pivot = array_fill_keys($request->sections, ['tenant_id' => $tenantId]);
+                $Teachers->Sections()->sync($pivot);
+            }
+
+            // ===== مزامنة المواد المرتبطة بالمعلم عند التعديل =====
+            // subjects.teacher_id NOT NULL (لا نُصفّره)؛ نكتفي بإسناد المواد المختارة
+            // لهذا المعلم (مطابقة لسلوك الإنشاء).
+            if ($request->has('subjects') && is_array($request->subjects)) {
+                Subject::whereIn('id', $request->subjects)->update(['teacher_id' => $Teachers->id]);
+            }
+
             toastr()->success(trans('messages.Update'));
             return redirect()->route('Teachers.index');
         } catch (Exception $e) {

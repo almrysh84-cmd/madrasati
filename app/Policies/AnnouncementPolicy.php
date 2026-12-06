@@ -41,12 +41,32 @@ class AnnouncementPolicy
     public function view($user, Announcement $announcement): bool
     {
         // الإعلانات المنشورة يراها الجميع
-        if ($announcement->is_published) {
-            return true;
+        // إعلان غير منشور يراه المسؤول فقط
+        if (! $announcement->is_published) {
+            return $this->isAdmin($user);
         }
 
-        // الإعلانات غير المنشورة يراها المسؤول فقط
-        return $this->isAdmin($user);
+        // المنشور: يُعرض فقط للجمهور المستهدف (defense-in-depth إلى جانب scope forAudience)
+        $audience = $announcement->target_audience;
+        if ($audience === 'all') {
+            return true;
+        }
+        $role = $this->roleOf($user);
+        return $role !== null && $audience === $role;
+    }
+
+    /**
+     * خريطة نوع المستخدم → جمهور الإعلان المقابل.
+     */
+    private function roleOf($user): ?string
+    {
+        return match (true) {
+            $user instanceof \App\Models\User     => 'admin',
+            $user instanceof \App\Models\Teacher  => 'teachers',
+            $user instanceof \App\Models\Student  => 'students',
+            $user instanceof \App\Models\My_Parent => 'parents',
+            default                                => null,
+        };
     }
 
     /**
