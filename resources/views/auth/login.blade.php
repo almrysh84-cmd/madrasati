@@ -147,7 +147,7 @@
 
                 <div class="field">
                     <i class="fa-solid fa-envelope"></i>
-                    <input type="email" name="email" placeholder="البريد الإلكتروني"
+                    <input type="text" name="email" placeholder="اسم الدخول أو البريد الإلكتروني"
                            value="{{ old('email') }}" required autofocus>
                 </div>
 

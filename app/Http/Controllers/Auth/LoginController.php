@@ -51,21 +51,41 @@ class LoginController extends Controller
             }
         }
 
-        // منع دخول حسابات الإدارة المتوقفة (is_active=false) من قِبَل super_admin
-        if ($this->chekGuard($request) === 'web') {
-            $u = \App\Models\User::withoutGlobalScope('tenant')->where('email', $request->email)->first();
+        $credentials = $request->validate([
+            'email'    => 'required|string|max:120',
+            'password' => 'required|string|max:128',
+        ]);
+
+        // قاعدة 4: تسجيل الدخول باسم الدخول المتسلسل أو البريد (توافق الحسابات الحالية).
+        // نحدد حقل المطابقة بحسب شكل القيمة.
+        $login = trim($credentials['email']);
+        $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $creds = [$field => $login, 'password' => $credentials['password']];
+
+        $guard = $this->chekGuard($request);
+
+        // منع دخول حسابات الإدارة المتوقفة (is_active=false)
+        if ($guard === 'web') {
+            $u = \App\Models\User::withoutGlobalScope('tenant')
+                ->where($field, $login)->first();
             if ($u && !$u->is_active) {
                 return redirect()->back()->with('message', 'هذا الحساب متوقف. تواصل مع المدير العام.');
             }
         }
 
-        if (Auth::guard($this->chekGuard($request))->attempt(['email' => $request->email, 'password' => $request->password])) {
+        if (Auth::guard($guard)->attempt($creds)) {
             $request->session()->regenerate();
+
+            // قاعدة 5: إجبار تغيير كلمة المرور المؤقتة عند أول دخول.
+            $user = Auth::guard($guard)->user();
+            if ($user && isset($user->must_change_password) && $user->must_change_password) {
+                return redirect()->route('password.change.show');
+            }
+
             return $this->redirect($request);
         }
         else {
-            // P0-11 fix: corrected broken Arabic login error message
-            return redirect()->back()->with('message', 'اسم المستخدم أو كلمة المرور غير صحيحة');
+            return redirect()->back()->with('message', 'اسم الدخول أو كلمة المرور غير صحيحة');
         }
     }
 

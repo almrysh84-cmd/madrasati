@@ -48,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Feature 13 — Multi-School: خدمة تحديد المدرسة الحالية (singleton)
         $this->app->singleton(\App\Services\TenantManager::class);
+
+        // سياق المدرسة للطلب/المهمة الحالية — يضبطه الـmiddleware/jobs/tests ويقرأه
+        // trait BelongsToTenant. (scoped per request lifecycle)
+        $this->app->scoped(\App\Services\TenantContext::class);
     }
 
     /**

@@ -21,8 +21,8 @@ class Student extends Authenticatable
      * password is intentionally NOT fillable here; it is set explicitly via Hash::make().
      */
     protected $fillable = [
-        'tenant_id',
         'name', 'email', 'password',
+        'username', 'must_change_password',
         'gender_id', 'nationalitie_id', 'blood_id',
         'Date_Birth', 'Grade_id', 'Classroom_id', 'section_id',
         'parent_id', 'academic_year',

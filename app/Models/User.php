@@ -19,13 +19,17 @@ class User extends Authenticatable
      * @var array<int, string>
      */
     protected $fillable = [
-        'tenant_id',
         'name',
         'email',
         'password',
+        'username',
+        'must_change_password',
         'role',
         'is_active',
     ];
+
+    // tenant_id محميّ (غير fillable) لمنع تزوير مدرسة المستخدم عبر mass assignment.
+    // يُضبط صراحةً في UserController/SchoolController.
 
     protected $casts = [
         'email_verified_at' => 'datetime',

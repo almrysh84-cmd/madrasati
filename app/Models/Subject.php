@@ -15,7 +15,7 @@ class Subject extends Model
     public $translatable = ['name'];
 
     protected $fillable = [
-        'tenant_id','name', 'grade_id', 'classroom_id', 'term', 'teacher_id'];
+        'name', 'grade_id', 'classroom_id', 'term', 'teacher_id'];
 
 
     // جلب اسم المراحل الدراسية

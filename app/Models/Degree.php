@@ -14,7 +14,6 @@ class Degree extends Model
      * P0-9 fix: Mass Assignment — explicit $fillable.
      */
     protected $fillable = [
-        'tenant_id',
         'quizze_id', 'student_id', 'question_id',
         'score', 'abuse', 'date', 'note',
     ];

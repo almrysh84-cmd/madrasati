@@ -14,7 +14,6 @@ class StudentGrade extends Model
      * P0-9 fix: Mass Assignment — explicit $fillable.
      */
     protected $fillable = [
-        'tenant_id',
         'student_id', 'subject_id', 'teacher_id',
         'grade_id', 'classroom_id', 'section_id',
         'evaluation_type', 'score', 'grade_text',

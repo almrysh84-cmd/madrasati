@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProcessingFee extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory;
 
     public function student()

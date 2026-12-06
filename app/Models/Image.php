@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Image extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory;
     public $fillable = ['filename', 'imageable_id', 'imageable_type'];
 

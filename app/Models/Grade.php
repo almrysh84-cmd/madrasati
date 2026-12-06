@@ -27,7 +27,7 @@ class Grade extends Model
     public $translatable  = ['Name'];
 
     protected $fillable=[
-        'tenant_id','Name','Notes'];
+        'Name','Notes'];
     protected $table = 'grades';
     public $timestamps = true;
 

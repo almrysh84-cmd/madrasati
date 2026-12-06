@@ -9,6 +9,7 @@ use Spatie\Activitylog\LogOptions;
 
 class ReceiptStudent extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory, LogsActivity;
 
     /**

@@ -29,7 +29,6 @@ class Quizze extends Model
     public $translatable = ['name'];
 
     protected $fillable = [
-        'tenant_id',
         'name', 'subject_id', 'grade_id', 'classroom_id', 'section_id',
         'teacher_id', 'exam_type', 'duration_minutes', 'passing_score', 'max_attempts',
         'shuffle_questions', 'shuffle_options', 'show_results_immediately',

@@ -34,6 +34,12 @@ Route::group(['namespace' => 'App\Http\Controllers\Auth'], function () {
     Route::post('/login', 'LoginController@login')->middleware('throttle:5,1')->name('login');
 
     Route::get('/logout/{type}', 'LoginController@logout')->name('logout');
+
+    // قاعدة 5: إجبار تغيير كلمة المرور المؤقتة عند أول دخول
+    Route::get('/password/change', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'show'])
+        ->middleware('auth')->name('password.change.show');
+    Route::post('/password/change', [\App\Http\Controllers\Auth\PasswordChangeController::class, 'update'])
+        ->middleware('auth')->name('password.change.update');
 });
 
 //============================== المدارس: روابط عامة خاصة بكل مدرسة =====================
@@ -162,7 +168,7 @@ Route::group(
 
 
             Route::post('Upload_attachment', 'StudentController@Upload_attachment')->name('Upload_attachment');
-            Route::get('Download_attachment/{studentsname}/{filename}', 'StudentController@Download_attachment')->name('Download_attachment');
+            Route::get('Download_attachment/{studentId}/{filename}', 'StudentController@Download_attachment')->name('Download_attachment');
             Route::post('Delete_attachment', 'StudentController@Delete_attachment')->name('Delete_attachment');
 
             // ==================== محرك الترقية التلقائية (Auto Promotion Engine) ====================

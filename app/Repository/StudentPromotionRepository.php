@@ -95,8 +95,9 @@ class StudentPromotionRepository implements StudentPromotionRepositoryInterface
                         ]);
                 }
 
-                //حذف جدول الترقيات
-                DB::table('promotions')->truncate();
+                //حذف ترقيات المدرسة الحالية فقط (لا truncate الذي يمسح كل المدارس)
+                $tid = app(\App\Services\TenantManager::class)->currentId();
+                DB::table('promotions')->where('tenant_id', $tid)->delete();
 
 
                 //DB::commit();

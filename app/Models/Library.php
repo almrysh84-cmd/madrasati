@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Library extends Model
 {
+    use \App\Traits\BelongsToTenant;
 
     public function grade()
     {

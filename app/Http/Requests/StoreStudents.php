@@ -21,8 +21,10 @@ class StoreStudents extends FormRequest
         return [
             'name_ar' => 'required',
             'name_en' => 'required',
-            'email' => 'required|email|unique:students,email,'.$this->id,
-            'password' => 'required|string|min:6|max:64',
+            // بريد/كلمة مرور اختيارية: عند غيابها يُولَّد اسم دخول متسلسل + بريد
+            // اصطناعي .invalid + كلمة مرور مؤقتة (قاعدة 4 و 5).
+            'email'    => 'nullable|email|max:120|unique:students,email,' . $this->id,
+            'password' => 'nullable|string|min:6|max:64',
             'gender_id' => 'required',
             'nationalitie_id' => 'required',
             'blood_id' => 'required',

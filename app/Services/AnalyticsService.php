@@ -21,11 +21,21 @@ use Illuminate\Support\Facades\Cache;
 class AnalyticsService
 {
     /**
+     * بادئة كل مفاتيح الكاش بمعرّف المدرسة الحالية لمنع تسريب نتائج
+     * مدرسة إلى أخرى عند تبديل السياق. (قاعدة 9: عزل الكاش.)
+     */
+    private function tKey(string $key): string
+    {
+        $tid = app(\App\Services\TenantManager::class)->currentId() ?? 0;
+        return "tenant:{$tid}:{$key}";
+    }
+
+    /**
      * لوحة التحكم الرئيسية — إحصائيات سريعة
      */
     public function dashboardStats(): array
     {
-        return Cache::remember('analytics:dashboard', 300, function () {
+        return Cache::remember($this->tKey('analytics:dashboard'), 300, function () {
             return [
                 'students_count'     => Student::count(),
                 'teachers_count'     => Teacher::count(),
@@ -44,7 +54,7 @@ class AnalyticsService
      */
     public function studentsByGrade(): array
     {
-        return Cache::remember('analytics:students_by_grade', 300, function () {
+        return Cache::remember($this->tKey('analytics:students_by_grade'), 300, function () {
             $data = Student::select('Grade_id', DB::raw('count(*) as total'))
                 ->with('grade')
                 ->groupBy('Grade_id')
@@ -62,7 +72,7 @@ class AnalyticsService
      */
     public function subjectAverages(int $gradeId = null, int $term = null): array
     {
-        $cacheKey = 'analytics:subject_avg:' . ($gradeId ?? 'all') . ':' . ($term ?? 'all');
+        $cacheKey = $this->tKey('analytics:subject_avg:' . ($gradeId ?? 'all') . ':' . ($term ?? 'all'));
 
         return Cache::remember($cacheKey, 300, function () use ($gradeId, $term) {
             $query = DB::table('degrees')
@@ -95,7 +105,7 @@ class AnalyticsService
      */
     public function attendanceTrend(int $days = 30): array
     {
-        return Cache::remember('analytics:attendance_trend:' . $days, 300, function () use ($days) {
+        return Cache::remember($this->tKey('analytics:attendance_trend:' . $days), 300, function () use ($days) {
             $startDate = now()->subDays($days)->toDateString();
 
             $data = Attendance::selectRaw('DATE(attendence_date) as date,
@@ -119,7 +129,7 @@ class AnalyticsService
      */
     public function topStudents(int $limit = 10): array
     {
-        return Cache::remember('analytics:top_students:' . $limit, 300, function () use ($limit) {
+        return Cache::remember($this->tKey('analytics:top_students:' . $limit), 300, function () use ($limit) {
             return Student::with('grade')
                 ->select('students.id', 'students.name', 'students.Grade_id',
                     DB::raw('(SELECT SUM(score) FROM degrees WHERE degrees.student_id = students.id) as total_score'))
@@ -148,7 +158,7 @@ class AnalyticsService
      */
     public function financialReport(): array
     {
-        return Cache::remember('analytics:financial', 300, function () {
+        return Cache::remember($this->tKey('analytics:financial'), 300, function () {
             $totalInvoiced = Fee_invoice::sum('amount');
             $totalCollected = ReceiptStudent::sum('Debit');
             $collectionRate = $totalInvoiced > 0 ? ($totalCollected / $totalInvoiced) * 100 : 0;

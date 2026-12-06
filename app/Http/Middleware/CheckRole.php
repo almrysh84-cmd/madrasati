@@ -29,16 +29,28 @@ class CheckRole
             return redirect(RouteServiceProvider::HOME);
         }
 
-        // The 'role' column only exists on the users (admin) table.
-        // Teacher / Student / Parent guards are already isolated by their
-        // own auth guards — this middleware is for fine-grained admin roles.
+        $role = $request->user()->role ?? 'admin';
 
-        // super_admin يملك كل الصلاحيات ويتجاوز أي فحص role (يتحكم بكل المدارس والمستخدمين).
-        if (($request->user()->role ?? 'admin') === 'super_admin') {
+        // super_admin يملك كل الصلاحيات ويتجاوز أي فحص role (إدارة مركزية).
+        if ($role === 'super_admin') {
             return $next($request);
         }
 
-        if (!in_array($request->user()->role ?? 'admin', $roles, true)) {
+        // school_deputy (نائب المدير) يملك صلاحيات تشغيلية مكافئة لـadmin على
+        // المسارات التي تتطلب 'admin'، لكنه لا يحقق 'super_admin' (لا إدارة مركزية).
+        $effectiveRoles = [$role];
+        if ($role === 'school_deputy') {
+            $effectiveRoles[] = 'admin';
+        }
+
+        $ok = false;
+        foreach ($roles as $required) {
+            if (in_array($required, $effectiveRoles, true)) {
+                $ok = true;
+                break;
+            }
+        }
+        if (!$ok) {
             abort(403, 'غير مصرح لك بالوصول إلى هذه الصفحة');
         }
 

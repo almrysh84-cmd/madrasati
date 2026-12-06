@@ -21,8 +21,8 @@ class My_Parent extends Authenticatable
      * Hash::make() is applied by the controller before assignment.
      */
     protected $fillable = [
-        'tenant_id',
         'email', 'password',
+        'username', 'must_change_password',
         'Name_Father', 'National_ID_Father', 'Passport_ID_Father',
         'Phone_Father', 'Job_Father', 'Nationality_Father_id',
         'Blood_Type_Father_id', 'Religion_Father_id', 'Address_Father',

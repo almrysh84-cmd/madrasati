@@ -10,28 +10,42 @@ class StudentPolicy
 {
     use HandlesAuthorization;
 
-    public function viewAny(User $user): bool
+    /** super_admin يتجاوز كل الفحوص (إدارة مركزية). */
+    public function before(User $user, $ability): ?bool
     {
-        return true; // كل المستخدمين يمكنهم رؤية القائمة
+        if ($user->role === 'super_admin') {
+            return true;
+        }
+        return null;
     }
 
-    public function view(User $user, Student $student): bool
+    public function viewAny(User $user): bool
     {
         return true;
     }
 
+    public function view(User $user, Student $student): bool
+    {
+        // عزل المدرسة: لا يمكن الوصول لطالب مدرسة أخرى.
+        return $student->tenant_id === $user->tenant_id;
+    }
+
     public function create(User $user): bool
     {
-        return in_array($user->role, ['admin', 'editor']);
+        // admin (مدير) + school_deputy (نائب) + editor: صلاحيات تشغيلية.
+        return in_array($user->role, ['admin', 'school_deputy', 'editor']);
     }
 
     public function update(User $user, Student $student): bool
     {
-        return in_array($user->role, ['admin', 'editor']);
+        return in_array($user->role, ['admin', 'school_deputy', 'editor'])
+            && $student->tenant_id === $user->tenant_id;
     }
 
     public function delete(User $user, Student $student): bool
     {
-        return $user->role === 'admin';
+        // النائب لا يحذف افتراضياً (صلاحية محدودة)؛ الحذف للمدير فقط.
+        return $user->role === 'admin'
+            && $student->tenant_id === $user->tenant_id;
     }
 }

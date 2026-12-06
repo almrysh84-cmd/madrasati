@@ -36,8 +36,12 @@ class TenantManager
             if ($id) {
                 $this->current = Tenant::where('is_active', true)->find($id);
             }
+            // FAIL-CLOSED: إن لم يُحلّ tenant موثوق، نُرجع null بدل التراجع لأول
+            // مدرسة نشطة (الذي كان يُسرب بيانات مدرسة عشوائية عند فقدان السياق).
+            // الصفحات العامة (selection/login) لا تعتمد على tenant؛ صفحات المدارس
+            // تحلّ slug من الرابط فتضبط session('tenant_id').
             if (!$this->current) {
-                $this->current = Tenant::where('is_active', true)->first();
+                $this->current = null;
             }
         } catch (\Throwable $e) {
             // جدول tenants قد لا يكون موجوداً بعد (DB لم يُرحَّل). نُرجع null

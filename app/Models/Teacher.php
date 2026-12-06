@@ -24,8 +24,8 @@ class Teacher extends Authenticatable
      * P0-9 fix: Mass Assignment — explicit $fillable (password set explicitly via Hash::make()).
      */
     protected $fillable = [
-        'tenant_id',
         'name', 'email', 'password',
+        'username', 'must_change_password',
         'Specialization_id', 'Gender_id', 'Joining_Date', 'Address',
     ];
 

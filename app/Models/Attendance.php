@@ -24,7 +24,6 @@ class Attendance extends Model
     }
 
     protected $fillable = [
-        'tenant_id',
         'student_id',
         'grade_id',
         'classroom_id',

@@ -16,7 +16,7 @@ class Classroom extends Model
     public $timestamps = true;
 
     protected $fillable = [
-        'tenant_id','Name_Class','Grade_id'];
+        'Name_Class','Grade_id'];
 
     public function Grades()
     {

@@ -9,6 +9,7 @@ use Spatie\Activitylog\LogOptions;
 
 class Fee_invoice extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasFactory, LogsActivity;
 
     /**

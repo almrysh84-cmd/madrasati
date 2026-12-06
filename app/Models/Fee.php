@@ -7,6 +7,7 @@ use Spatie\Translatable\HasTranslations;
 
 class Fee extends Model
 {
+    use \App\Traits\BelongsToTenant;
     use HasTranslations;
     public $translatable = ['title'];
     protected $fillable = ['title', 'amount', 'Grade_id', 'Classroom_id', 'year', 'description', 'Fee_type'];

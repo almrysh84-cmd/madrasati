@@ -107,8 +107,35 @@ class StudentRepository implements StudentRepositoryInterface
         try {
             $students = new Student();
             $students->name = ['en' => $request->name_en, 'ar' => $request->name_ar];
-            $students->email = $request->email;
-            $students->password = Hash::make($request->password);
+
+            // قاعدة 4 و 5: حساب دون بريد حقيقي. عند غياب البريد/كلمة المرور
+            // نُولّد اسم دخول متسلسلاً فريداً + بريداً اصطناعياً .invalid + كلمة مرور
+            // مؤقتة مع إجبار التغيير عند أول دخول.
+            $tenantId = app(\App\Services\TenantManager::class)->currentId();
+            $generated = ['username' => null, 'password' => null];
+            $identity = app(\App\Services\AccountIdentityService::class);
+
+            $email = $request->filled('email') ? $request->email : null;
+            $plainPassword = $request->filled('password') ? $request->password : null;
+            $mustChange = false;
+
+            if ($tenantId && ($email === null || $plainPassword === null)) {
+                [$username, $syntheticEmail] = $identity->generateForTenant($tenantId, 'student');
+                $students->username = $username;
+                if ($email === null) {
+                    $email = $syntheticEmail;
+                }
+                if ($plainPassword === null) {
+                    $plainPassword = $identity->generateTempPassword();
+                    $mustChange = true;
+                    $generated['username'] = $username;
+                    $generated['password'] = $plainPassword;
+                }
+            }
+
+            $students->email = $email;
+            $students->password = Hash::make($plainPassword ?? $request->password);
+            $students->must_change_password = $mustChange;
             $students->gender_id = $request->gender_id;
             $students->nationalitie_id = $request->nationalitie_id;
             $students->blood_id = $request->blood_id;
@@ -138,7 +165,10 @@ class StudentRepository implements StudentRepositoryInterface
                         $sanitized = 'file_' . time();
                     }
                     $name = time() . '_' . $sanitized . '.' . $ext;
-                    $file->storeAs('attachments/students/' . $students->name, $name, 'upload_attachments');
+                    // مسار معزول لكل مدرسة/طالب: tenants/{tenantId}/students/{studentId}
+                    // (كان 'attachments/students/'.$students->name حيث name حقل Spatie ترجمة
+                    //  يرجع null إذا لم يكن locale ضمن [ar,en] → TypeError = خطأ 500)
+                    $file->storeAs('tenants/' . ($students->tenant_id ?? 0) . '/students/' . $students->id, $name, 'upload_attachments');
 
                     // insert in image_table
                     $images = new Image();
@@ -150,13 +180,22 @@ class StudentRepository implements StudentRepositoryInterface
             }
             DB::commit(); // insert data
 
-            // ===== إرسال إشعار لولي الأمر =====
+            // ===== إرسال إشعار لولي الأمر (فقط إن كان بريداً حقيقياً، لا اصطناعياً) =====
             if ($students->parent_id) {
                 $parent = My_Parent::find($students->parent_id);
-                if ($parent) {
+                if ($parent && !\App\Services\AccountIdentityService::isSynthetic($parent->email)) {
                     $gradeName = $students->grade ? $students->grade->getTranslation('Name', 'ar') : null;
                     $parent->notify(new NewStudentNotification($request->name_ar, $gradeName));
                 }
+            }
+
+            // إن وُلّدت بيانات دخول مؤقتة، اعرضها مرة واحدة للمخوّل فقط (لا تُسجَّل في logs).
+            if (!empty($generated['username'])) {
+                return redirect()->route('Students.create')->with([
+                    'generated_credentials' => $generated,
+                    'message' => 'تم إنشاء الحساب. سجّل بيانات الدخول التالية فقد تُعرض مرة واحدة: '
+                        . 'اسم الدخول: ' . $generated['username'] . ' — كلمة المرور المؤقتة: ' . $generated['password'],
+                ]);
             }
 
             toastr()->success(trans('messages.success'));
@@ -193,9 +232,12 @@ class StudentRepository implements StudentRepositoryInterface
             }
             $name = time() . '_' . $sanitized . '.' . $ext;
 
-            // P0-7 fix: sanitize student_name to prevent path traversal
-            $safeStudentName = basename($request->student_name);
-            $file->storeAs('attachments/students/' . $safeStudentName, $name, 'upload_attachments');
+            // حلّ الطالب (tenant-scoped → يفشل مغلقاً إن لم يتبع مدرستك) لاشتقاق المسار
+            $student = Student::find($request->student_id);
+            if (!$student) {
+                throw new \Exception('طالب غير موجود أو لا يتبع مدرستك');
+            }
+            $file->storeAs('tenants/' . ($student->tenant_id ?? 0) . '/students/' . $student->id, $name, 'upload_attachments');
 
             // insert in image_table
             $images = new image();
@@ -208,19 +250,31 @@ class StudentRepository implements StudentRepositoryInterface
         return redirect()->route('Students.show', $request->student_id);
     }
 
-    public function Download_attachment($studentsname, $filename)
+    public function Download_attachment($studentId, $filename)
     {
-        // P0-6 fix: Path Traversal — sanitize filename parts with basename()
-        $studentsname = basename($studentsname);
+        // تنقية اسم الملف + منع traversal
         $filename = basename($filename);
-
-        // Block any remaining path components
-        if ($studentsname === '' || $filename === '' || strpos($studentsname, '/') !== false || strpos($studentsname, '\\') !== false) {
-            abort(400, 'Invalid file request');
+        if ($filename === '' || strpos($filename, '/') !== false || strpos($filename, '\\') !== false) {
+            abort(400, 'طلب ملف غير صالح');
         }
 
-        $relative = 'attachments/students/' . $studentsname . '/' . $filename;
+        // حلّ الطالب ضمن سياق المدرسة الحالية (global scope tenant) → fail-closed:
+        // طالب مدرسة أخرى يرجع null → 403.
+        $student = Student::find($studentId);
+        if (!$student) {
+            abort(403, 'غير مصرح لك بالوصول إلى هذا الملف');
+        }
 
+        // تحقق أن الملف مملوك فعلاً لهذا الطالب
+        $owns = image::where('imageable_id', $student->id)
+            ->where('imageable_type', 'App\Models\Student')
+            ->where('filename', $filename)
+            ->exists();
+        if (!$owns) {
+            abort(404, 'الملف غير موجود');
+        }
+
+        $relative = 'tenants/' . ($student->tenant_id ?? 0) . '/students/' . $student->id . '/' . $filename;
         if (!Storage::disk('upload_attachments')->exists($relative)) {
             abort(404, 'الملف غير موجود');
         }
@@ -233,11 +287,20 @@ class StudentRepository implements StudentRepositoryInterface
         DB::beginTransaction();
 
         try {
+        // حلّ الطالب ضمن سياق المدرسة (fail-closed) لاشتقاق مسار الحذف الآمن
+        $student = Student::find($request->student_id);
+        if (!$student) {
+            throw new \Exception('طالب غير موجود أو لا يتبع مدرستك');
+        }
         // Delete img in server disk
-        Storage::disk('upload_attachments')->delete('attachments/students/' . $request->student_name . '/' . $request->filename);
+        Storage::disk('upload_attachments')->delete('tenants/' . ($student->tenant_id ?? 0) . '/students/' . $student->id . '/' . basename($request->filename));
 
-        // Delete in data
-        image::where('id', $request->id)->where('filename', $request->filename)->delete();
+        // Delete in data (تحقق ملكية الملف لهذا الطالب)
+        image::where('id', $request->id)
+            ->where('filename', basename($request->filename))
+            ->where('imageable_id', $student->id)
+            ->where('imageable_type', 'App\Models\Student')
+            ->delete();
 
         DB::commit(); // insert data
 

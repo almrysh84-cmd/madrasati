@@ -26,7 +26,7 @@ class Section extends Model
 
     public $translatable = ['Name_Section'];
     protected $fillable = [
-        'tenant_id','Name_Section', 'Grade_id', 'Class_id'];
+        'Name_Section', 'Grade_id', 'Class_id'];
 
     protected $table = 'sections';
     public $timestamps = true;

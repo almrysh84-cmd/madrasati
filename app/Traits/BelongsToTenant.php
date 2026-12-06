@@ -22,67 +22,43 @@ trait BelongsToTenant
     public static function bootBelongsToTenant(): void
     {
         static::addGlobalScope('tenant', function (Builder $builder) {
-            $tenantId = static::resolveTenantId();
+            $ctx = app(\App\Services\TenantContext::class);
+            $tenantId = $ctx->id();
+
+            if ($ctx->isBypassed()) {
+                // وضع صريح لتعطيل الـscope (سكربتات صيانة/ترحيل عبر نماذج).
+                return;
+            }
             if ($tenantId !== null) {
                 $builder->where($builder->getModel()->getTable() . '.tenant_id', $tenantId);
+            } else {
+                // FAIL-CLOSED: بلا سياق tenant موثوق لا نُرجع أي صفوف من أي مدرسة.
+                // (سابقاً لم يُضاف where → تُرجع كل المدارس = تسريب.)
+                // الاستعلامات المركزية المصرّح بها (super_admin) تستخدم
+                // withoutGlobalScope('tenant') صراحةً فلا تتأثر.
+                $builder->whereRaw('1 = 0');
             }
         });
 
         // تعيين tenant_id تلقائياً عند إنشاء سجل جديد
         static::creating(function (Model $model) {
             if ($model->tenant_id === null) {
-                $model->tenant_id = static::resolveTenantId();
+                $ctx = app(\App\Services\TenantContext::class);
+                $model->tenant_id = $ctx->id();
             }
         });
     }
 
     /**
-     * يحلّ معرّف الـ tenant الحالي.
-     *
-     * المصادر بالترتيب:
-     *  1) $forcedTenantId (للـCLI/seeders/queue jobs).
-     *  2) session('tenant_id') — يضبطه وسيط SetCurrentTenant على كل طلب web قبل
-     *     تشغيل وسيط auth، لذا يتوفر قبل استرجاع المستخدم.
+     * يحلّ معرّف الـ tenant الحالي من سياق الطلب/المهمة (TenantContext singleton)
+     * الذي يضبطه وسيط SetCurrentTenant قبل auth، أو المهام/الاختبارات صراحةً.
      *
      * لا نستخدم Auth::guard()->user() هنا إطلاقاً: النماذج User/Teacher/Student/
      * My_Parent نفسها تستخدم هذا الـ trait، فاسترجاع المستخدم يُفعّل الـglobal scope
-     * الذي يستدعي resolveTenantId() الذي يستدعي Auth::user() الذي يسترجع المستخدم
-     * مجدداً → تكرار لانهائي → استنفاد الذاكرة (OOM fatal). (كان هذا سبب تعليق/قتل
-     * /dashboard وكل صفحة خلف auth.)
+     * الذي يستدعي resolveTenantId() مجدداً → تكرار لانهائي → استنفاد الذاكرة.
      */
     public static function resolveTenantId(): ?int
     {
-        // أولوية قصوى: قيمة مفروضة برمجياً (للـCLI/seeders/queue jobs).
-        if (static::$forcedTenantId !== null) {
-            return static::$forcedTenantId;
-        }
-
-        // CLI / queue بلا جلسة: أعِد null ليدع السكربت يضبط tenant_id صراحةً.
-        if (app()->runningInConsole()) {
-            return null;
-        }
-
-        // الطلب العادي: اقرأ من الجلسة (ضبطها SetCurrentTenant قبل auth).
-        try {
-            $session = session();
-            if ($session && $session->has('tenant_id')) {
-                return (int) $session->get('tenant_id');
-            }
-        } catch (\Throwable $e) {
-            // session() قد لا تكون متاحة في سياقات نادرة — تجاهل.
-        }
-
-        return null;
-    }
-
-    /**
-     * قيمة مفروضة للـtenant (تُستخدم في الـseeders/jobs بلا جلسة).
-     * اضبطها ثم استدعِ null لإلغائها.
-     */
-    protected static ?int $forcedTenantId = null;
-
-    public static function forceTenant(?int $id): void
-    {
-        static::$forcedTenantId = $id;
+        return app(\App\Services\TenantContext::class)->id();
     }
 }

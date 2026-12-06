@@ -21,7 +21,13 @@ use Illuminate\Support\Facades\Hash;
  */
 class UserController extends Controller
 {
-    private const ROLES = ['admin' => 'مدير مدرسة', 'super_admin' => 'مدير عام'];
+    // school_deputy: نائب مدير مدرسة — صلاحيات تشغيلية محدودة، مرتبط بمدرسة واحدة،
+    // لا يملك إدارة أدوار أعلى/إنشاء مدارس/إعدادات مركزية.
+    private const ROLES = [
+        'admin'          => 'مدير مدرسة',
+        'school_deputy'  => 'نائب مدير مدرسة',
+        'super_admin'    => 'مدير عام',
+    ];
 
     public function index(Request $request)
     {
@@ -52,23 +58,53 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'     => 'required|string|max:120',
-            'email'    => 'required|email|max:120|unique:users,email',
-            'password' => 'required|string|min:6|confirmed',
-            'role'     => 'required|in:admin,super_admin',
-            'tenant_id'=> 'nullable|exists:tenants,id',
+            'name'      => 'required|string|max:120',
+            'email'     => 'nullable|email|max:120|unique:users,email',
+            'password'  => 'nullable|string|min:6|max:128|confirmed',
+            'role'      => 'required|in:admin,school_deputy,super_admin',
+            'tenant_id' => 'nullable|exists:tenants,id',
         ]);
 
-        User::withoutGlobalScope('tenant')->create([
-            'name'       => $data['name'],
-            'email'      => $data['email'],
-            'password'   => Hash::make($data['password']),
-            'role'       => $data['role'],
-            'tenant_id'  => $data['role'] === 'super_admin' ? null : ($data['tenant_id'] ?? null),
-            'is_active'  => true,
-        ]);
+        // school_deputy و admin يجب ربطهما بمدرسة واحدة. super_admin بلا مدرسة.
+        $role = $data['role'];
+        $tenantId = $role === 'super_admin' ? null : ($data['tenant_id'] ?? null);
+        if (in_array($role, ['admin', 'school_deputy'], true) && !$tenantId) {
+            return back()->withErrors(['tenant_id' => 'يجب ربط مدير/نائب المدرسة بمدرسة واحدة.'])->withInput();
+        }
 
-        return redirect()->route('users.index')->with('message', 'تم إنشاء الحساب ومنح الدور بنجاح.');
+        // قاعدة 4 و 5: توليد اسم دخول + بريد اصطناعي + كلمة مرور مؤقتة عند الحاجة.
+        $identity = app(\App\Services\AccountIdentityService::class);
+        $email = $data['email'] ?? null;
+        $plain = $data['password'] ?? null;
+        $username = null;
+        $mustChange = false;
+        if ($tenantId && ($email === null || $plain === null)) {
+            [$username, $syntheticEmail] = $identity->generateForTenant($tenantId, 'user');
+            if ($email === null) { $email = $syntheticEmail; }
+            if ($plain === null) {
+                $plain = $identity->generateTempPassword();
+                $mustChange = true;
+            }
+        }
+
+        $user = User::withoutGlobalScope('tenant')->create([
+            'name'                 => $data['name'],
+            'email'                => $email,
+            'password'             => Hash::make($plain ?? 'changeme-now-please-change-this'),
+            'username'             => $username,
+            'must_change_password' => $mustChange,
+            'role'                 => $role,
+            'is_active'            => true,
+        ]);
+        // tenant_id محميّ (غير fillable) → نضبطه صراحةً لمنع تزوير المدرسة.
+        $user->tenant_id = $tenantId;
+        $user->save();
+
+        $msg = 'تم إنشاء الحساب ومنح الدور بنجاح.';
+        if ($username) {
+            $msg .= ' اسم الدخول: ' . $username . ' — كلمة المرور المؤقتة: ' . $plain;
+        }
+        return redirect()->route('users.index')->with('message', $msg);
     }
 
     public function edit(User $user)
@@ -81,8 +117,8 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name'      => 'required|string|max:120',
-            'email'     => 'required|email|max:120|unique:users,email,' . $user->id,
-            'role'      => 'required|in:admin,super_admin',
+            'email'     => 'nullable|email|max:120|unique:users,email,' . $user->id,
+            'role'      => 'required|in:admin,school_deputy,super_admin',
             'tenant_id' => 'nullable|exists:tenants,id',
         ]);
 
@@ -91,8 +127,20 @@ class UserController extends Controller
             return back()->with('message', 'لا يمكنك تخفيض صلاحية حسابك الحالي.');
         }
 
-        $data['tenant_id'] = $data['role'] === 'super_admin' ? null : ($data['tenant_id'] ?? null);
-        $user->withoutGlobalScope('tenant')->fill($data)->save();
+        $role = $data['role'];
+        $tenantId = $role === 'super_admin' ? null : ($data['tenant_id'] ?? null);
+        if (in_array($role, ['admin', 'school_deputy'], true) && !$tenantId) {
+            return back()->withErrors(['tenant_id' => 'يجب ربط مدير/نائب المدرسة بمدرسة واحدة.'])->withInput();
+        }
+
+        $user->withoutGlobalScope('tenant')->forceFill([
+            'name'  => $data['name'],
+            'email' => $data['email'],
+            'role'  => $role,
+        ])->save();
+        // tenant_id صراحةً (غير fillable)
+        $user->tenant_id = $tenantId;
+        $user->save();
 
         return redirect()->route('users.index')->with('message', 'تم تحديث الحساب والصلاحيات.');
     }

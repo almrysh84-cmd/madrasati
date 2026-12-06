@@ -52,7 +52,17 @@ class SchoolController extends Controller
             'admin_password' => 'nullable|string|min:6',
         ]);
 
+        // قاعدة 5 (slug): اشتقاق slug آمن + معالجة التصادم برسالة مفهومة.
         $slug = $data['slug'] ?? Str::slug($data['name']);
+        if ($slug === '') {
+            // اسم غير لاتيني → اشتقاق من timestamp قصير
+            $slug = 'school-' . substr(md5($data['name']), 0, 6);
+        }
+        $base = $slug; $i = 1;
+        while (Tenant::where('slug', $slug)->exists()) {
+            $i++;
+            $slug = $base . '-' . $i;
+        }
         $logoPath = null;
         if ($request->hasFile('logo')) {
             $logoPath = $request->file('logo')->store('schools', 'public');
@@ -71,23 +81,36 @@ class SchoolController extends Controller
             'settings' => ['tagline' => $data['tagline'] ?? 'نظام إدارة مدرسية متكامل'],
         ]);
 
-        // إنشاء حساب مدير للمدرسة إن طُلب
-        if (!empty($data['admin_email'])) {
-            \App\Models\User::create([
-                'name'       => $data['admin_name'] ?? 'مدير ' . $school->name,
-                'email'      => $data['admin_email'],
-                'password'   => Hash::make($data['admin_password'] ?? '12345678'),
-                'role'       => 'admin',
-                'tenant_id'  => $school->id,
-                'is_active'  => true,
-            ]);
+        // إنشاء حساب مدير للمدرسة: كلمة مرور مؤقتة عشوائية (لا افتراضي ثابت) +
+        // إجبار التغيير عند أول دخول + اسم دخول متسلسل. إن لم يُدخل بريد، نُولّد
+        // بريداً اصطناعياً .invalid.
+        $adminEmail = $data['admin_email'] ?? null;
+        $identity = app(\App\Services\AccountIdentityService::class);
+        $username = null; $plain = $data['admin_password'] ?? null; $mustChange = false;
+        if ($adminEmail === null || $plain === null) {
+            [$username, $syntheticEmail] = $identity->generateForTenant($school->id, 'user');
+            if ($adminEmail === null) { $adminEmail = $syntheticEmail; }
+            if ($plain === null) { $plain = $identity->generateTempPassword(); $mustChange = true; }
         }
+        $admin = \App\Models\User::withoutGlobalScope('tenant')->create([
+            'name'                 => $data['admin_name'] ?? 'مدير ' . $school->name,
+            'email'                => $adminEmail,
+            'password'             => Hash::make($plain),
+            'username'             => $username,
+            'must_change_password' => $mustChange,
+            'role'                 => 'admin',
+            'is_active'            => true,
+        ]);
+        // tenant_id محميّ (غير fillable) → ضبط صريح.
+        $admin->tenant_id = $school->id;
+        $admin->save();
 
+        $credMsg = $username ? (' اسم دخول المدير: ' . $username . ' — كلمة المرور المؤقتة: ' . $plain . ' (تُغيَّر عند أول دخول).') : '';
         // رابط المدرسة الخاص (يُعرض للمدير ليشاركه مع موظفي المدرسة)
         $schoolLink = url('/school/' . $school->slug);
 
         return redirect()->route('schools.index')
-            ->with('message', 'تم إنشاء المدرسة «' . $school->name . '» بنجاح. رابط المدرسة الخاص: ' . $schoolLink);
+            ->with('message', 'تم إنشاء المدرسة «' . $school->name . '» بنجاح. رابط المدرسة الخاص: ' . $schoolLink . $credMsg);
     }
 
     /** نموذج تعديل مدرسة. */
