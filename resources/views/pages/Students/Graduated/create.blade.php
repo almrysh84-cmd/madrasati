@@ -74,4 +74,5 @@
     @toastr_render
 
 
+@include('partials._cascade_selects')
 @endsection

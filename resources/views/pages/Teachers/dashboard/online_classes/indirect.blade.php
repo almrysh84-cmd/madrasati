@@ -136,4 +136,5 @@
 @toastr_js
 @toastr_render
 
+@include('partials._cascade_selects')
 @endsection
