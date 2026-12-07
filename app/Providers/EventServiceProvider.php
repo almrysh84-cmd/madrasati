@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
+use App\Events\TenantCreated;
+use App\Listeners\ApplyCurriculumOnTenantCreated;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Event;
 
@@ -17,6 +19,11 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         Registered::class => [
             SendEmailVerificationNotification::class,
+        ],
+        // Feature 14 — تطبيق القالب المنهجي (مراحل/صفوف/مواد) على المدرسة الجديدة
+        // تلقائياً عند إنشائها، فلا حاجة لإعداده يدوياً لكل مدرسة.
+        TenantCreated::class => [
+            ApplyCurriculumOnTenantCreated::class,
         ],
     ];
 

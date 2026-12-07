@@ -141,7 +141,17 @@ class TenantManager
         // 4) الجلسة
         if (session('tenant_id')) { return (int) session('tenant_id'); }
 
-        // 5) fallback أول مدرسة
+        // 5) الملاذ الأخير: المدرسة الافتراضية (مركز القيادة، slug='default').
+        // النطاق الرئيسي للموقع هو موقع هذه المدرسة افتراضياً، فبدونها يفشل دخول
+        // المعلم/ولي الأمر/الطالب عبر /login/{type} (لا يُحلّ tenant → fail-closed
+        // → مصادفة فاشلة). هذا الانعكاس محدد ومقصود نحو مدرسة 'default' المعروفة
+        // فقط، وليس "أول مدرسة عشوائية"، فلا يُسرب بيانات مدرسة أخرى.
+        $t = Tenant::where('is_active', true)->where('slug', 'default')->first();
+        if ($t) {
+            session(['tenant_id' => $t->id]);
+            return $t->id;
+        }
+
         return null;
     }
 }
