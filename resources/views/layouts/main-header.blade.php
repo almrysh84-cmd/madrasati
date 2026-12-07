@@ -10,6 +10,67 @@ header start-->
 
 
     </div>
+
+    @php
+        // تحديد الحارس النشط + روابط سريعة/ملف شخصي ذات فائدة لكل دور
+        // (بدل روابط القالب الميتة New Task / Add Orders / Projects ...).
+        // تُعرَّف هنا (أعلى الملف) لتكون متاحة لكل من التبويب الأيسر (البحث)
+        // والتبويب الأيمن (الروابط السريعة + قائمة المستخدم).
+        $activeGuard = 'web';
+        foreach (['student', 'teacher', 'parent', 'web'] as $g) {
+            if (auth($g)->check()) { $activeGuard = $g; break; }
+        }
+        $quickLinks = match ($activeGuard) {
+            'web' => [
+                ['route' => 'Students.create',     'icon' => 'ti-plus',         'color' => 'primary', 'label' => 'إضافة طالب'],
+                ['route' => 'Teachers.create',     'icon' => 'ti-user',         'color' => 'success', 'label' => 'إضافة معلم'],
+                ['route' => 'announcements.index', 'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
+                ['route' => 'analytics.dashboard', 'icon' => 'ti-bar-chart',   'color' => 'danger',  'label' => 'التقارير'],
+            ],
+            'teacher' => [
+                ['route' => 'grades.index',        'icon' => 'ti-write',        'color' => 'primary', 'label' => 'درجات الطلاب'],
+                ['route' => 'attendance.report',   'icon' => 'ti-calendar',     'color' => 'success', 'label' => 'كشف الحضور'],
+                ['route' => 'dashboard.teachers',  'icon' => 'ti-home',         'color' => 'warning', 'label' => 'لوحتي'],
+                ['route' => 'grades.report',       'icon' => 'ti-bar-chart',    'color' => 'danger',  'label' => 'التقارير'],
+            ],
+            'student' => [
+                ['route' => 'student.homework.index',    'icon' => 'ti-book',         'color' => 'primary', 'label' => 'واجباتي'],
+                ['route' => 'student.subjects.index',    'icon' => 'ti-folder',       'color' => 'success', 'label' => 'موادي'],
+                ['route' => 'student.announcements',     'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
+                ['route' => 'student.notifications.index','icon' => 'ti-bell',        'color' => 'danger',  'label' => 'إشعاراتي'],
+            ],
+            'parent' => [
+                ['route' => 'sons.index',                'icon' => 'ti-child',        'color' => 'primary', 'label' => 'أبنائي'],
+                ['route' => 'parent.messages.index',     'icon' => 'ti-email',        'color' => 'success', 'label' => 'الرسائل'],
+                ['route' => 'parent.announcements',      'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
+                ['route' => 'parent.notifications.index','icon' => 'ti-bell',         'color' => 'danger',  'label' => 'إشعاراتي'],
+            ],
+        };
+        $profileRoute = match ($activeGuard) {
+            'teacher' => 'profile.show',
+            'parent'  => 'profile.show.parent',
+            'student' => 'profile-student.index',
+            default   => 'notifications.preferences',
+        };
+        $notifRoute = match ($activeGuard) {
+            'student' => 'student.notifications.index',
+            'teacher' => 'teacher.notifications.index',
+            'parent'  => 'parent.notifications.index',
+            default   => 'notifications.index',
+        };
+        $announcementsRoute = match ($activeGuard) {
+            'student' => 'student.announcements',
+            'parent'  => 'parent.announcements',
+            default   => 'announcements.index',
+        };
+        $dashboardRoute = match ($activeGuard) {
+            'teacher' => 'dashboard.teachers',
+            'student' => 'dashboard.Students',
+            'parent'  => 'dashboard.parents',
+            default   => 'dashboard',
+        };
+    @endphp
+
     <!-- Top bar left -->
     <ul class="nav navbar-nav mr-auto">
         <li class="nav-item">
@@ -44,64 +105,6 @@ header start-->
     </ul>
     <!-- top bar right -->
     <ul class="nav navbar-nav ml-auto">
-
-        @php
-            // تحديد الحارس النشط + روابط سريعة/ملف شخصي ذات فائدة لكل دور
-            // (بدل روابط القالب الميتة New Task / Add Orders / Projects ...).
-            $activeGuard = 'web';
-            foreach (['student', 'teacher', 'parent', 'web'] as $g) {
-                if (auth($g)->check()) { $activeGuard = $g; break; }
-            }
-            $quickLinks = match ($activeGuard) {
-                'web' => [
-                    ['route' => 'Students.create',     'icon' => 'ti-plus',         'color' => 'primary', 'label' => 'إضافة طالب'],
-                    ['route' => 'Teachers.create',     'icon' => 'ti-user',         'color' => 'success', 'label' => 'إضافة معلم'],
-                    ['route' => 'announcements.index', 'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
-                    ['route' => 'analytics.dashboard', 'icon' => 'ti-bar-chart',   'color' => 'danger',  'label' => 'التقارير'],
-                ],
-                'teacher' => [
-                    ['route' => 'grades.index',        'icon' => 'ti-write',        'color' => 'primary', 'label' => 'درجات الطلاب'],
-                    ['route' => 'attendance.report',   'icon' => 'ti-calendar',     'color' => 'success', 'label' => 'كشف الحضور'],
-                    ['route' => 'dashboard.teachers',  'icon' => 'ti-home',         'color' => 'warning', 'label' => 'لوحتي'],
-                    ['route' => 'grades.report',       'icon' => 'ti-bar-chart',    'color' => 'danger',  'label' => 'التقارير'],
-                ],
-                'student' => [
-                    ['route' => 'student.homework.index',    'icon' => 'ti-book',         'color' => 'primary', 'label' => 'واجباتي'],
-                    ['route' => 'student.subjects.index',    'icon' => 'ti-folder',       'color' => 'success', 'label' => 'موادي'],
-                    ['route' => 'student.announcements',     'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
-                    ['route' => 'student.notifications.index','icon' => 'ti-bell',        'color' => 'danger',  'label' => 'إشعاراتي'],
-                ],
-                'parent' => [
-                    ['route' => 'sons.index',                'icon' => 'ti-child',        'color' => 'primary', 'label' => 'أبنائي'],
-                    ['route' => 'parent.messages.index',     'icon' => 'ti-email',        'color' => 'success', 'label' => 'الرسائل'],
-                    ['route' => 'parent.announcements',      'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
-                    ['route' => 'parent.notifications.index','icon' => 'ti-bell',         'color' => 'danger',  'label' => 'إشعاراتي'],
-                ],
-            };
-            $profileRoute = match ($activeGuard) {
-                'teacher' => 'profile.show',
-                'parent'  => 'profile.show.parent',
-                'student' => 'profile-student.index',
-                default   => 'notifications.preferences',
-            };
-            $notifRoute = match ($activeGuard) {
-                'student' => 'student.notifications.index',
-                'teacher' => 'teacher.notifications.index',
-                'parent'  => 'parent.notifications.index',
-                default   => 'notifications.index',
-            };
-            $announcementsRoute = match ($activeGuard) {
-                'student' => 'student.announcements',
-                'parent'  => 'parent.announcements',
-                default   => 'announcements.index',
-            };
-            $dashboardRoute = match ($activeGuard) {
-                'teacher' => 'dashboard.teachers',
-                'student' => 'dashboard.Students',
-                'parent'  => 'dashboard.parents',
-                default   => 'dashboard',
-            };
-        @endphp
 
         {{-- Feature 13: مبدّل المدارس (super_admin فقط) --}}
         @php $su = auth('web')->check() && (auth('web')->user()->role ?? '') === 'super_admin'; @endphp
