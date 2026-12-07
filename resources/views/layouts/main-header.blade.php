@@ -17,18 +17,91 @@ header start-->
                     class="zmdi zmdi-menu ti-align-right"></i></a>
         </li>
         <li class="nav-item">
+            @php
+                $searchRoute = match ($activeGuard) {
+                    'teacher' => 'grades.index',
+                    'student' => 'student.homework.index',
+                    'parent'  => 'sons.index',
+                    default   => 'Students.index',
+                };
+                $searchPlaceholder = match ($activeGuard) {
+                    'teacher' => 'بحث في الدرجات...',
+                    'student' => 'بحث في الواجبات...',
+                    'parent'  => 'بحث في الأبناء...',
+                    default   => 'بحث عن طالب...',
+                };
+            @endphp
             <div class="search">
                 <a class="search-btn not_click" href="javascript:void(0);"></a>
                 <div class="search-box not-click">
-                    <input type="text" class="not-click form-control" placeholder="Search" value=""
-                        name="search">
-                    <button class="search-button" type="submit"> <i class="fa fa-search not-click"></i></button>
+                    <form method="GET" action="{{ route($searchRoute) }}">
+                        <input type="text" class="not-click form-control" placeholder="{{ $searchPlaceholder }}" value="" name="search">
+                        <button class="search-button" type="submit"> <i class="fa fa-search not-click"></i></button>
+                    </form>
                 </div>
             </div>
         </li>
     </ul>
     <!-- top bar right -->
     <ul class="nav navbar-nav ml-auto">
+
+        @php
+            // تحديد الحارس النشط + روابط سريعة/ملف شخصي ذات فائدة لكل دور
+            // (بدل روابط القالب الميتة New Task / Add Orders / Projects ...).
+            $activeGuard = 'web';
+            foreach (['student', 'teacher', 'parent', 'web'] as $g) {
+                if (auth($g)->check()) { $activeGuard = $g; break; }
+            }
+            $quickLinks = match ($activeGuard) {
+                'web' => [
+                    ['route' => 'Students.create',     'icon' => 'ti-plus',         'color' => 'primary', 'label' => 'إضافة طالب'],
+                    ['route' => 'Teachers.create',     'icon' => 'ti-user',         'color' => 'success', 'label' => 'إضافة معلم'],
+                    ['route' => 'announcements.index', 'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
+                    ['route' => 'analytics.dashboard', 'icon' => 'ti-bar-chart',   'color' => 'danger',  'label' => 'التقارير'],
+                ],
+                'teacher' => [
+                    ['route' => 'grades.index',        'icon' => 'ti-write',        'color' => 'primary', 'label' => 'درجات الطلاب'],
+                    ['route' => 'attendance.report',   'icon' => 'ti-calendar',     'color' => 'success', 'label' => 'كشف الحضور'],
+                    ['route' => 'dashboard.teachers',  'icon' => 'ti-home',         'color' => 'warning', 'label' => 'لوحتي'],
+                    ['route' => 'grades.report',       'icon' => 'ti-bar-chart',    'color' => 'danger',  'label' => 'التقارير'],
+                ],
+                'student' => [
+                    ['route' => 'student.homework.index',    'icon' => 'ti-book',         'color' => 'primary', 'label' => 'واجباتي'],
+                    ['route' => 'student.subjects.index',    'icon' => 'ti-folder',       'color' => 'success', 'label' => 'موادي'],
+                    ['route' => 'student.announcements',     'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
+                    ['route' => 'student.notifications.index','icon' => 'ti-bell',        'color' => 'danger',  'label' => 'إشعاراتي'],
+                ],
+                'parent' => [
+                    ['route' => 'sons.index',                'icon' => 'ti-child',        'color' => 'primary', 'label' => 'أبنائي'],
+                    ['route' => 'parent.messages.index',     'icon' => 'ti-email',        'color' => 'success', 'label' => 'الرسائل'],
+                    ['route' => 'parent.announcements',      'icon' => 'ti-announcement', 'color' => 'warning', 'label' => 'الإعلانات'],
+                    ['route' => 'parent.notifications.index','icon' => 'ti-bell',         'color' => 'danger',  'label' => 'إشعاراتي'],
+                ],
+            };
+            $profileRoute = match ($activeGuard) {
+                'teacher' => 'profile.show',
+                'parent'  => 'profile.show.parent',
+                'student' => 'profile-student.index',
+                default   => 'notifications.preferences',
+            };
+            $notifRoute = match ($activeGuard) {
+                'student' => 'student.notifications.index',
+                'teacher' => 'teacher.notifications.index',
+                'parent'  => 'parent.notifications.index',
+                default   => 'notifications.index',
+            };
+            $announcementsRoute = match ($activeGuard) {
+                'student' => 'student.announcements',
+                'parent'  => 'parent.announcements',
+                default   => 'announcements.index',
+            };
+            $dashboardRoute = match ($activeGuard) {
+                'teacher' => 'dashboard.teachers',
+                'student' => 'dashboard.Students',
+                'parent'  => 'dashboard.parents',
+                default   => 'dashboard',
+            };
+        @endphp
 
         {{-- Feature 13: مبدّل المدارس (super_admin فقط) --}}
         @php $su = auth('web')->check() && (auth('web')->user()->role ?? '') === 'super_admin'; @endphp
@@ -136,24 +209,17 @@ header start-->
                 aria-expanded="true"> <i class=" ti-view-grid"></i> </a>
             <div class="dropdown-menu dropdown-menu-right dropdown-big">
                 <div class="dropdown-header">
-                    <strong>Quick Links</strong>
+                    <strong>{{ trans('Sidebar_trans.quick_links') ?? 'روابط سريعة' }}</strong>
                 </div>
                 <div class="dropdown-divider"></div>
                 <div class="nav-grid">
-                    <a href="#" class="nav-grid-item"><i class="ti-files text-primary"></i>
-                        <h5>New Task</h5>
-                    </a>
-                    <a href="#" class="nav-grid-item"><i class="ti-check-box text-success"></i>
-                        <h5>Assign Task</h5>
-                    </a>
-                </div>
-                <div class="nav-grid">
-                    <a href="#" class="nav-grid-item"><i class="ti-pencil-alt text-warning"></i>
-                        <h5>Add Orders</h5>
-                    </a>
-                    <a href="#" class="nav-grid-item"><i class="ti-truck text-danger "></i>
-                        <h5>New Orders</h5>
-                    </a>
+                    @foreach($quickLinks as $i => $ql)
+                        @php if ($i > 0 && $i % 2 === 0) { echo '</div><div class="nav-grid">'; } @endphp
+                        <a href="{{ route($ql['route']) }}" class="nav-grid-item">
+                            <i class="{{ $ql['icon'] }} text-{{ $ql['color'] }}"></i>
+                            <h5>{{ $ql['label'] }}</h5>
+                        </a>
+                    @endforeach
                 </div>
             </div>
         </li>
@@ -172,13 +238,15 @@ header start-->
                     </div>
                 </div>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item" href="#"><i class="text-secondary ti-reload"></i>Activity</a>
-                <a class="dropdown-item" href="#"><i class="text-success ti-email"></i>Messages</a>
-                <a class="dropdown-item" href="#"><i class="text-warning ti-user"></i>Profile</a>
-                <a class="dropdown-item" href="#"><i class="text-dark ti-layers-alt"></i>Projects <span
-                        class="badge badge-info">6</span> </a>
+                <a class="dropdown-item" href="{{ route($notifRoute) }}"><i class="text-secondary ti-bell"></i>الإشعارات</a>
+                <a class="dropdown-item" href="{{ route($announcementsRoute) }}"><i class="text-success ti-announcement"></i>الإعلانات</a>
+                <a class="dropdown-item" href="{{ route($profileRoute) }}"><i class="text-warning ti-user"></i>الملف الشخصي</a>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item" href="#"><i class="text-info ti-settings"></i>Settings</a>
+                @if($activeGuard === 'web')
+                    <a class="dropdown-item" href="{{ route('notifications.preferences') }}"><i class="text-info ti-settings"></i>الإعدادات</a>
+                @else
+                    <a class="dropdown-item" href="{{ route($dashboardRoute) }}"><i class="text-info ti-home"></i>لوحتي</a>
+                @endif
                 @if (auth('student')->check())
                     <form method="GET" action="{{ route('logout', 'student') }}">
                     @elseif(auth('teacher')->check())
@@ -198,6 +266,23 @@ header start-->
         </li>
     </ul>
 </nav>
+
+<script>
+// زر ملء الشاشة (fullscreen) — كان معطّلاً بلا معالج.
+document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('btnFullscreen');
+    if (!btn) return;
+    btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            var el = document.documentElement;
+            (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el);
+        } else {
+            (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+        }
+    });
+});
+</script>
 
 <!--=================================
 header End-->
