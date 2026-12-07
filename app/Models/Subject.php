@@ -15,7 +15,12 @@ class Subject extends Model
     public $translatable = ['name'];
 
     protected $fillable = [
-        'name', 'grade_id', 'classroom_id', 'term', 'teacher_id'];
+        'name', 'grade_id', 'classroom_id', 'section_id', 'term', 'is_active', 'teacher_id'];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'term'      => 'integer',
+    ];
 
 
     // جلب اسم المراحل الدراسية
@@ -31,10 +36,22 @@ class Subject extends Model
         return $this->belongsTo('App\Models\Classroom', 'classroom_id');
     }
 
+    // جلب القسم (علمي/أدبي) للمواد المرتبطة بقسم في الثانوية
+    public function section()
+    {
+        return $this->belongsTo('App\Models\Section', 'section_id');
+    }
+
     // جلب اسم المعلم
     public function teacher()
     {
         return $this->belongsTo('App\Models\Teacher', 'teacher_id');
+    }
+
+    // المواد المفعّلة فقط (للإسناد والرصد)
+    public function scopeActive($query)
+    {
+        return $query->where('is_active', true);
     }
 
     // جلب الواجبات المرتبطة بالمادة

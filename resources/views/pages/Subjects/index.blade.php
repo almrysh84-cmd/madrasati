@@ -39,12 +39,30 @@
                                     </select>
                                 </div>
                                 <div class="form-group ml-3 mb-2">
+                                    <label class="ml-2">القسم:</label>
+                                    <select name="section_id" class="form-control" onchange="this.form.submit()">
+                                        <option value="">— كل الأقسام —</option>
+                                        @foreach($sections as $sec)
+                                            <option value="{{ $sec->id }}"
+                                                @if((string)$section_id === (string)$sec->id) selected @endif>
+                                                {{ $sec->getTranslation('Name_Section', 'ar') }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="form-group ml-3 mb-2">
                                     <label class="ml-2">الفصل الدراسي:</label>
                                     <select name="term" class="form-control" onchange="this.form.submit()">
                                         <option value="">— كلا الفصلين —</option>
                                         <option value="1" @if($term === '1') selected @endif>الفصل الأول</option>
                                         <option value="2" @if($term === '2') selected @endif>الفصل الثاني</option>
                                     </select>
+                                </div>
+                                <div class="form-check ml-3 mb-2">
+                                    <input type="checkbox" name="show_inactive" value="1" id="show_inactive"
+                                        class="form-check-input" {{ $show_inactive ? 'checked' : '' }}
+                                        onchange="this.form.submit()">
+                                    <label class="form-check-label" for="show_inactive">إظهار المواد المعطّلة</label>
                                 </div>
                                 <button type="submit" class="btn btn-info btn-sm ml-3 mb-2">
                                     <i class="fas fa-search"></i> تصفية
@@ -95,7 +113,9 @@
                                 <th>اسم المادة</th>
                                 <th>المرحلة الدراسية</th>
                                 <th>الصف الدراسي</th>
+                                <th>القسم</th>
                                 <th>الفصل</th>
+                                <th>الحالة</th>
                                 <th>اسم المعلم</th>
                                 <th>العمليات</th>
                             </tr>
@@ -107,11 +127,19 @@
                                     <td>{{ $subject->name }}</td>
                                     <td>{{ $subject->grade ? $subject->grade->Name : "-" }}</td>
                                     <td>{{ $subject->classroom ? $subject->classroom->Name_Class : "-" }}</td>
+                                    <td>{{ $subject->section ? $subject->section->Name_Section : "—" }}</td>
                                     <td>
                                         @if($subject->term == 1)
                                             <span class="badge badge-primary">الفصل الأول</span>
                                         @else
                                             <span class="badge badge-success">الفصل الثاني</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if($subject->is_active)
+                                            <span class="badge badge-success">مفعّلة</span>
+                                        @else
+                                            <span class="badge badge-secondary">معطّلة</span>
                                         @endif
                                     </td>
                                     <td>{{ $subject->teacher ? $subject->teacher->name : "-" }}</td>
@@ -151,7 +179,7 @@
                                 </div>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-center text-muted py-4">
+                                    <td colspan="9" class="text-center text-muted py-4">
                                         <i class="fas fa-info-circle fa-2x mb-2"></i>
                                         <p>لا توجد مواد مطابقة للتصفية. اختر صفًا وفصلاً دراسيًا.</p>
                                     </td>

@@ -58,9 +58,27 @@
 
                                 <div class="form-group col">
                                     <label for="inputState">الصف الدراسي</label>
-                                    <select name="Class_id" class="custom-select"></select>
+                                    <select name="Class_id" class="custom-select">
+                                        <option selected disabled>{{ trans('Parent_trans.Choose') }}...</option>
+                                    </select>
                                 </div>
 
+                                <div class="form-group col">
+                                    <label for="section_id">القسم <small class="text-muted">(للثانوي علمي/أدبي؛ اتركه فارغاً للعام)</small></label>
+                                    <select name="section_id" class="custom-select">
+                                        <option value="" selected>— عام (بلا قسم) —</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col">
+                                    <label for="term">الفصل الدراسي</label>
+                                    <select name="term" class="custom-select">
+                                        <option value="1" selected>الفصل الأول</option>
+                                        <option value="2">الفصل الثاني</option>
+                                    </select>
+                                </div>
 
                                 <div class="form-group col">
                                     <label for="inputState">اسم المعلم</label>
@@ -70,6 +88,15 @@
                                             <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
                                         @endforeach
                                     </select>
+                                </div>
+
+                                <div class="form-group col d-flex align-items-center">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="is_active" value="1" id="is_active" checked>
+                                        <label class="form-check-label" for="is_active">
+                                            مادة مفعّلة <small class="text-muted">(المعطّلة لا تظهر في الإسناد/الرصد)</small>
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                             <button class="btn btn-success btn-sm nextBtn btn-lg pull-right" type="submit">حفظ
@@ -87,24 +114,32 @@
 @toastr_js
 @toastr_render
 <script>
+    var ph = "{{ trans('Parent_trans.Choose') }}";
     $(document).ready(function() {
+        // المرحلة → الصفوف
         $('select[name="Grade_id"]').on('change', function() {
             var Grade_id = $(this).val();
+            $('select[name="Class_id"]').empty().append('<option selected disabled>'+ph+'...</option>');
+            $('select[name="section_id"]').empty().append('<option value="" selected>— عام (بلا قسم) —</option>');
             if (Grade_id) {
-                $.ajax({
-                    url: "{{ URL::to('classes') }}/" + Grade_id,
-                    type: "GET",
-                    dataType: "json",
-                    success: function(data) {
-                        $('select[name="Class_id"]').empty();
-                        $.each(data, function(key, value) {
-                            $('select[name="Class_id"]').append('<option value="' +
-                                key + '">' + value + '</option>');
-                        });
-                    },
+                $.getJSON("{{ URL::to('classes') }}/" + Grade_id, function(data) {
+                    $.each(data, function(key, value) {
+                        $('select[name="Class_id"]').append('<option value="' + key + '">' + value + '</option>');
+                    });
                 });
-            } else {
-                console.log('AJAX load did not work');
+            }
+        });
+
+        // الصف → الأقسام (علمي/أدبي للثانوي)
+        $('select[name="Class_id"]').on('change', function() {
+            var cid = $(this).val();
+            $('select[name="section_id"]').empty().append('<option value="" selected>— عام (بلا قسم) —</option>');
+            if (cid) {
+                $.getJSON("{{ URL::to('Get_Sections') }}/" + cid, function(data) {
+                    $.each(data, function(key, value) {
+                        $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                    });
+                });
             }
         });
     });
