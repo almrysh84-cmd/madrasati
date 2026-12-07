@@ -79,5 +79,7 @@ class Kernel extends HttpKernel
         'localeViewPath'          => \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath::class,
         // Feature 4 — ضمان ملكية ولي الأمر للطالب
         'ensure.parent.owns.student' => \App\Http\Middleware\EnsureParentOwnsStudent::class,
+        // قصر القسم على مركز القيادة (المدرسة الافتراضية، slug='default') فقط.
+        'command.center' => \App\Http\Middleware\CommandCenter::class,
     ];
 }

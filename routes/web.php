@@ -268,7 +268,10 @@ Route::group(
         });
 
         //============================== المستخدمون والصلاحيات =====================
-        Route::group(['middleware' => ['role:super_admin']], function () {
+        // قصر القسم على مركز القيادة (المدرسة الافتراضية، slug='default') فقط:
+        // لا يظهر/يعمل إلا للمدير العام داخل المدرسة الافتراضية، فلا يستطيع مديرو
+        // المدارس الأخرى أو أي عضو رؤيته أو تشغيله.
+        Route::group(['middleware' => ['role:super_admin', 'command.center']], function () {
             Route::get('users', [\App\Http\Controllers\UserController::class, 'index'])->name('users.index');
             Route::get('users/create', [\App\Http\Controllers\UserController::class, 'create'])->name('users.create');
             Route::post('users', [\App\Http\Controllers\UserController::class, 'store'])->name('users.store');

@@ -9,10 +9,15 @@
             </a>
         </li>
         <li>
+            {{-- مركز القيادة فقط: زر "المستخدمون والصلاحيات" يظهر حصرياً داخل
+                 المدرسة الافتراضية (slug='default') للمدير العام. لا يراه مديرو
+                 المدارس الأخرى ولا أي عضو، والتحكم كامل من هنا فقط. --}}
+            @if ((auth('web')->user()->role ?? '') === 'super_admin' && optional(tenant())->slug === 'default')
             <a href="{{ route('users.index') }}">
                 <div class="pull-left"><i class="ti-user"></i><span class="right-nav-text">المستخدمون والصلاحيات</span></div>
                 <div class="clearfix"></div>
             </a>
+            @endif
         </li>
         @endif
         <!-- menu item Dashboard-->
