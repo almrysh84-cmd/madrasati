@@ -35,7 +35,10 @@ class StudentRepository implements StudentRepositoryInterface
         $data['Grades'] = Grade::all();
         $data['parents'] = My_Parent::all();
         $data['Genders'] = Gender::all();
-        $data['nationals'] = Nationalitie::all();
+        // الجنسيه: جعل اليمني الخيار الأول في القائمة (مبدئياً للمدارس اليمنية).
+        $data['nationals'] = Nationalitie::all()->sortBy(
+            fn($n) => !preg_match('/يمن|Yemeni/i', (string)($n->Name ?? ''))
+        );
         $data['bloods'] = Type_Blood::all();
         $Students =  Student::findOrFail($id);
         return view('pages.Students.edit', $data, compact('Students'));
@@ -81,7 +84,10 @@ class StudentRepository implements StudentRepositoryInterface
         $data['my_classes'] = Grade::all();
         $data['parents'] = My_Parent::all();
         $data['Genders'] = Gender::all();
-        $data['nationals'] = Nationalitie::all();
+        // الجنسيه: جعل اليمني الخيار الأول في القائمة (مبدئياً للمدارس اليمنية).
+        $data['nationals'] = Nationalitie::all()->sortBy(
+            fn($n) => !preg_match('/يمن|Yemeni/i', (string)($n->Name ?? ''))
+        );
         $data['bloods'] = Type_Blood::all();
         return view('pages.Students.add', $data);
     }

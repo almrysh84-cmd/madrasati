@@ -107,16 +107,14 @@ class LoginController extends Controller
      */
     protected function getRedirectPath($type)
     {
-        switch ($type) {
-            case 'student':
-                return RouteServiceProvider::STUDENT;
-            case 'teacher':
-                return RouteServiceProvider::TEACHER;
-            case 'parent':
-                return RouteServiceProvider::PARENT;
-            default:
-                return RouteServiceProvider::HOME;
-        }
+        // استخدام أسماء الراوتات (تُولّد الرابط المُحلَّل بالـlocale) بدل المسارات
+        // الخام التي كانت تُسبب HTTP 405 (الراوتات تحت prefix اللغة).
+        return match ($type) {
+            'student' => route('dashboard.Students'),
+            'teacher' => route('dashboard.teachers'),
+            'parent'  => route('dashboard.parents'),
+            default   => route('dashboard'),
+        };
     }
 
 

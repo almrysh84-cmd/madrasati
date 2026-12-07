@@ -33,7 +33,7 @@ Route::group(
             $data['count_students'] = \App\Models\Student::whereIn('section_id', $ids)->count();
 
             return view('pages.Teachers.dashboard.dashboard', $data);
-        });
+        })->name('dashboard.teachers');
 
         Route::group(['namespace' => 'App\Http\Controllers\Teachers\dashboard'], function () {
             //==============================students============================

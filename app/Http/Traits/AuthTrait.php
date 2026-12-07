@@ -25,17 +25,17 @@ trait AuthTrait
 
     public function redirect($request){
 
-        if($request->type == 'student'){
-            return redirect()->intended(RouteServiceProvider::STUDENT);
-        }
-        elseif ($request->type == 'parent'){
-            return redirect()->intended(RouteServiceProvider::PARENT);
-        }
-        elseif ($request->type == 'teacher'){
-            return redirect()->intended(RouteServiceProvider::TEACHER);
-        }
-        else{
-            return redirect()->intended(RouteServiceProvider::HOME);
-        }
+        // قاعدة 4: استخدام أسماء الراوتات (تُولّد الرابط المُحلَّل بالـlocale تلقائياً)
+        // بدل المسارات الخام (مثل '/student/dashboard') التي كانت تُسبب HTTP 405
+        // لأن الراوتات مُسجَّلة تحت prefix اللغة (ar/en) ولا تُطابق المسار الخام.
+        $fallbacks = [
+            'student' => 'dashboard.Students',
+            'parent'  => 'dashboard.parents',
+            'teacher' => 'dashboard.teachers',
+        ];
+        $type = $request->type;
+        $fallback = $fallbacks[$type] ?? 'dashboard';
+
+        return redirect()->intended(route($fallback));
     }
 }
