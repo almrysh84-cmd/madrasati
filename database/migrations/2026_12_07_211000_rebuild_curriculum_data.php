@@ -98,15 +98,9 @@ return new class extends Migration {
     {
         // 0) اسمح بـ grade_id فارغ للمواد المعطّلة في السجل (بلا صف محدد)، مع حفظ الـFK (nullOnDelete).
         if (Schema::hasColumn('subjects', 'grade_id')) {
-            try { Schema::table('subjects', function (Blueprint $t) { $t->dropForeign(['grade_id']); }); } catch (\Throwable $e) {}
-            Schema::table('subjects', function (Blueprint $t) {
-                $t->unsignedBigInteger('grade_id')->nullable()->change();
-            });
-            try {
-                Schema::table('subjects', function (Blueprint $t) {
-                    $t->foreign('grade_id')->references('id')->on('grades')->nullOnDelete();
-                });
-            } catch (\Throwable $e) {}
+            DB::statement('ALTER TABLE subjects DROP CONSTRAINT IF EXISTS subjects_grade_id_foreign');
+            DB::statement('ALTER TABLE subjects ALTER COLUMN grade_id DROP NOT NULL');
+            DB::statement('ALTER TABLE subjects ADD CONSTRAINT subjects_grade_id_foreign FOREIGN KEY (grade_id) REFERENCES grades(id) ON DELETE SET NULL');
         }
 
         // 1) تنظيف الصف المكرر (classroom 3 "الصف الأول الابتدائية") — لا طلاب ولا مواد فيه.
