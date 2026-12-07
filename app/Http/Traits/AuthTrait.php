@@ -3,6 +3,7 @@
 namespace App\Http\Traits;
 
 use App\Providers\RouteServiceProvider;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 trait AuthTrait
 {
@@ -25,17 +26,17 @@ trait AuthTrait
 
     public function redirect($request){
 
-        // قاعدة 4: استخدام أسماء الراوتات (تُولّد الرابط المُحلَّل بالـlocale تلقائياً)
-        // بدل المسارات الخام (مثل '/student/dashboard') التي كانت تُسبب HTTP 405
-        // لأن الراوتات مُسجَّلة تحت prefix اللغة (ar/en) ولا تُطابق المسار الخام.
-        $fallbacks = [
-            'student' => 'dashboard.Students',
-            'parent'  => 'dashboard.parents',
-            'teacher' => 'dashboard.teachers',
+        // إعادة التوجيه للوحة المناسبة برابط مُحلَّل باللغة (ar/en). نستخدم
+        // LaravelLocalization::getLocalizedURL لأن route() يُولّد المسار الخام
+        // (بدون prefix اللغة) في سياق POST /login، ما يُسبب HTTP 405 على اللوحة.
+        $locale = LaravelLocalization::getCurrentLocale() ?: 'ar';
+        $paths = [
+            'student' => '/student/dashboard',
+            'parent'  => '/parent/dashboard',
+            'teacher' => '/teacher/dashboard',
         ];
-        $type = $request->type;
-        $fallback = $fallbacks[$type] ?? 'dashboard';
+        $path = $paths[$request->type] ?? '/dashboard';
 
-        return redirect()->intended(route($fallback));
+        return redirect()->intended(LaravelLocalization::getLocalizedURL($locale, $path));
     }
 }

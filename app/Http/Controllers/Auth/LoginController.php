@@ -107,14 +107,16 @@ class LoginController extends Controller
      */
     protected function getRedirectPath($type)
     {
-        // استخدام أسماء الراوتات (تُولّد الرابط المُحلَّل بالـlocale) بدل المسارات
-        // الخام التي كانت تُسبب HTTP 405 (الراوتات تحت prefix اللغة).
-        return match ($type) {
-            'student' => route('dashboard.Students'),
-            'teacher' => route('dashboard.teachers'),
-            'parent'  => route('dashboard.parents'),
-            default   => route('dashboard'),
+        // رابط مُحلَّل باللغة (ar/en) عبر LaravelLocalization — route() يُولّد المسار
+        // الخام (بدون prefix اللغة) في سياق لا يكون فيه locale مضبوطاً → HTTP 405.
+        $locale = \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getCurrentLocale() ?: 'ar';
+        $path = match ($type) {
+            'student' => '/student/dashboard',
+            'teacher' => '/teacher/dashboard',
+            'parent'  => '/parent/dashboard',
+            default   => '/dashboard',
         };
+        return \Mcamara\LaravelLocalization\Facades\LaravelLocalization::getLocalizedURL($locale, $path);
     }
 
 
