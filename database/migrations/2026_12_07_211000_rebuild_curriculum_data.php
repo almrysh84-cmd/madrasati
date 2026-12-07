@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Subject;
 
 /**
@@ -94,6 +96,19 @@ return new class extends Migration {
 
     public function up(): void
     {
+        // 0) اسمح بـ grade_id فارغ للمواد المعطّلة في السجل (بلا صف محدد)، مع حفظ الـFK (nullOnDelete).
+        if (Schema::hasColumn('subjects', 'grade_id')) {
+            try { Schema::table('subjects', function (Blueprint $t) { $t->dropForeign(['grade_id']); }); } catch (\Throwable $e) {}
+            Schema::table('subjects', function (Blueprint $t) {
+                $t->unsignedBigInteger('grade_id')->nullable()->change();
+            });
+            try {
+                Schema::table('subjects', function (Blueprint $t) {
+                    $t->foreign('grade_id')->references('id')->on('grades')->nullOnDelete();
+                });
+            } catch (\Throwable $e) {}
+        }
+
         // 1) تنظيف الصف المكرر (classroom 3 "الصف الأول الابتدائية") — لا طلاب ولا مواد فيه.
         $dupSections = DB::table('sections')->where('Class_id', 3)->pluck('id');
         if ($dupSections->isNotEmpty()) {
