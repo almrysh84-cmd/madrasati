@@ -94,5 +94,74 @@ class AppServiceProvider extends ServiceProvider
             $user = \Illuminate\Support\Facades\Auth::guard('web')->user();
             return $user && $user->hasPermission($key);
         });
+
+        // ===== مُنسّق رؤوس استيراد Excel: عربية → مفاتيح إنجليزية =====
+        // قوالب الاستيراد تستخدم رؤوس عربية (مثل «البريد الإلكتروني *») لكن
+        // مستوردات StudentsImport/TeachersImport/ParentsImport تقرأ بمفاتيح
+        // إنجليزية (email، name_ar...). مُنسّق 'slug' الافتراضي يحذف العربية
+        // (Str::slug يبقي ASCII فقط) فيُنتج مفاتيح فارغة → فشل كل قواعد التحقق
+        // → آلاف الأخطاء. نسجّل مُنسّقاً يربط كل رأس عربي بمفتاحه الإنجليزي.
+        $this->registerExcelArabicHeadingFormatter();
+    }
+
+    /**
+     * تسجيل مُنسّق رؤوس Excel يربط الرؤوس العربية بالمفاتيح الإنجليزية
+     * التي تتوقعها مستوردات الطلاب/المعلمين/أولياء الأمور.
+     */
+    private function registerExcelArabicHeadingFormatter(): void
+    {
+        $map = [
+            // مشترك
+            'البريد الإلكتروني' => 'email',
+            'الاسم بالعربية'    => 'name_ar',
+            'الاسم بالإنجليزية'  => 'name_en',
+            'كلمة المرور'       => 'password',
+            'الجنس'             => 'gender',
+            // طلاب
+            'الجنسية'           => 'nationality',
+            'فصيلة الدم'        => 'blood_type',
+            'تاريخ الميلاد'      => 'date_birth',
+            'المرحلة'           => 'grade',
+            'الصف'              => 'classroom',
+            'الفصل'             => 'section',
+            'بريد ولي الأمر'    => 'parent_email',
+            'العام الدراسي'     => 'academic_year',
+            // معلمون
+            'التخصص'            => 'specialization',
+            'تاريخ التعيين'     => 'joining_date',
+            'العنوان'           => 'address',
+            // أولياء أمور — الأب
+            'اسم الأب'          => 'name_father',
+            'رقم هوية الأب'     => 'national_id_father',
+            'هاتف الأب'         => 'phone_father',
+            'مهنة الأب'         => 'job_father',
+            'جنسية الأب'        => 'nationality_father',
+            'فصيلة دم الأب'     => 'blood_type_father',
+            'ديانة الأب'        => 'religion_father',
+            'عنوان الأب'        => 'address_father',
+            // أولياء أمور — الأم
+            'اسم الأم'          => 'name_mother',
+            'رقم هوية الأم'     => 'national_id_mother',
+            'هاتف الأم'         => 'phone_mother',
+            'مهنة الأم'         => 'job_mother',
+            'جنسية الأم'        => 'nationality_mother',
+            'فصيلة دم الأم'     => 'blood_type_mother',
+            'ديانة الأم'        => 'religion_mother',
+        ];
+
+        \Maatwebsite\Excel\Imports\HeadingRowFormatter::extend('arabic_map', function ($value) use ($map) {
+            $v = trim((string)$value);
+            // أزل علامة الحقل الإلزامي « *» واللاحقة بين قوسين « (...)»
+            $v = preg_replace('/\s*\*+\s*/u', '', $v);
+            $v = preg_replace('/\s*\([^)]*\)\s*/u', '', $v);
+            $v = trim($v);
+            if (isset($map[$v])) {
+                return $map[$v];
+            }
+            // احتياط: slug للنص اللاتيني، أو القيمة المنظفة إن لم تكن لاتينية
+            $slug = \Illuminate\Support\Str::slug($v);
+            return $slug !== '' ? $slug : $v;
+        });
+        \Maatwebsite\Excel\Imports\HeadingRowFormatter::default('arabic_map');
     }
 }

@@ -37,20 +37,28 @@ class StudentsImport implements ToCollection, WithHeadingRow, WithValidation, Sk
      */
     public function collection(Collection $rows)
     {
+        $matcher = \App\Services\ArabicNameMatcher::class;
+
         foreach ($rows as $row) {
+            $email = trim($row['email'] ?? '');
+            // تخطّي الصفوف الفارغة أو صف الرؤوس المكرر (قيمة غير بريدية)
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
             // التحقق من وجود البريد الإلكتروني وتفادي التكرار
-            if (Student::where('email', $row['email'])->exists()) {
+            if (Student::where('email', $email)->exists()) {
                 continue;
             }
 
-            // مطابقة الحقول النصية بالمعرفات الرقمية
-            $gender = Gender::where('Name->ar', $row['gender'])->orWhere('Name->en', $row['gender'])->first();
-            $nationalitie = Nationalitie::where('Name->ar', $row['nationality'])->orWhere('Name->en', $row['nationality'])->first();
-            $blood = Type_Blood::where('Name', $row['blood_type'])->first();
-            $grade = Grade::where('Name->ar', $row['grade'])->orWhere('Name->en', $row['grade'])->first();
-            $classroom = Classroom::where('Name_Class->ar', $row['classroom'])->orWhere('Name_Class->en', $row['classroom'])->first();
-            $section = Section::where('Name_Section->ar', $row['section'])->orWhere('Name_Section->en', $row['section'])->first();
-            $parent = My_Parent::where('email', $row['parent_email'])->first();
+            // مطابقة الحقول النصية بالمعرفات الرقمية عبر المطابِق PHP-side
+            // (أعمدة Name مخزّنة JSON-string في varchar على Postgres ← Name->ar تفشل).
+            $gender       = $matcher::find(Gender::query(), 'Name', $row['gender'] ?? null);
+            $nationalitie = $matcher::find(Nationalitie::query(), 'Name', $row['nationality'] ?? null);
+            $blood        = $matcher::find(Type_Blood::query(), 'Name', $row['blood_type'] ?? null);
+            $grade        = $matcher::find(Grade::query(), 'Name', $row['grade'] ?? null);
+            $classroom    = $matcher::find(Classroom::query(), 'Name_Class', $row['classroom'] ?? null);
+            $section      = $matcher::find(Section::query(), 'Name_Section', $row['section'] ?? null);
+            $parent       = My_Parent::where('email', trim($row['parent_email'] ?? ''))->first();
 
             if (!$gender || !$nationalitie || !$blood || !$grade || !$classroom || !$section || !$parent) {
                 continue;
@@ -58,7 +66,7 @@ class StudentsImport implements ToCollection, WithHeadingRow, WithValidation, Sk
 
             Student::create([
                 'name' => ['ar' => $row['name_ar'], 'en' => $row['name_en'] ?? $row['name_ar']],
-                'email' => $row['email'],
+                'email' => $email,
                 'password' => Hash::make($row['password'] ?? '12345678'),
                 'gender_id' => $gender->id,
                 'nationalitie_id' => $nationalitie->id,
