@@ -13,7 +13,9 @@ class NotificationCenterController extends Controller
 {
     public function __construct()
     {
-        $this->middleware(['auth:any']);
+        // auth.any = alias مخصّص في Kernel.php يقبل أي guard (web/student/teacher/parent).
+        // ملاحظة: 'auth:any' (بنقطتين) كان يُحلّ كـguard اسمه 'any' غير معرّف → 500.
+        $this->middleware(['auth.any']);
     }
 
     public function index(Request $request)

@@ -73,11 +73,34 @@ class AttendanceRepository implements AttendanceRepositoryInterface
 
     public function update($request)
     {
-        // TODO: Implement update() method.
+        try {
+            $data = $request->validate([
+                'id'                => 'required|integer|exists:attendances,id',
+                'attendence_status' => 'required|boolean',
+                'attendence_date'   => 'nullable|date',
+            ]);
+            $rec = Attendance::findOrFail($data['id']);
+            $rec->update([
+                'attendence_status' => $data['attendence_status'],
+                'attendence_date'   => $data['attendence_date'] ?? $rec->attendence_date,
+            ]);
+            toastr()->success(trans('messages.Update'));
+            return redirect()->back();
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+        }
     }
 
     public function destroy($request)
     {
-        // TODO: Implement destroy() method.
+        try {
+            $id = $request instanceof \Illuminate\Http\Request ? $request->id : $request;
+            $rec = Attendance::findOrFail($id);
+            $rec->delete();
+            toastr()->success(trans('messages.delete'));
+            return redirect()->back();
+        } catch (\Exception $e) {
+            return redirect()->back()->withErrors(['error' => $e->getMessage()]);
+        }
     }
 }

@@ -37,18 +37,22 @@ class AttendanceController extends Controller
 
     public function edit($id)
     {
-        //
+        // إرجاع سجل الحضور JSON لأي تعديل عبر AJAX (Modal) — لا توجد صفحة edit مستقلة.
+        $rec = \App\Models\Attendance::findOrFail($id);
+        return response()->json($rec);
     }
 
 
     public function update(Request $request, $id)
     {
-        //
+        $request->merge(['id' => $id]);
+        return $this->Attendance->update($request);
     }
 
 
     public function destroy($id)
     {
-        //
+        request()->merge(['id' => $id]);
+        return $this->Attendance->destroy(request());
     }
 }

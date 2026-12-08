@@ -70,15 +70,17 @@ class AddParent extends Component
     //firstStepSubmit
     public function firstStepSubmit()
     {
+        // Parent_id (وليس id المكوّن) كي تُتجاهل صفة الأب نفسه عند التعديل؛
+        // في الإنشاء تكون null فلا يُتجاهل شيء (سلوك صحيح).
         $this->validate([
-            'Email' => 'required|unique:my__parents,email,' . $this->id,
+            'Email' => 'required|unique:my__parents,email,' . $this->Parent_id,
             'Password' => 'required',
             'Name_Father' => 'required',
             'Name_Father_en' => 'required',
             'Job_Father' => 'required',
             'Job_Father_en' => 'required',
-            'National_ID_Father' => 'required|min:10|max:10|unique:my__parents,National_ID_Father,' . $this->id,
-            'Passport_ID_Father' => 'required|min:10|max:10|unique:my__parents,Passport_ID_Father,' . $this->id,
+            'National_ID_Father' => 'required|min:10|max:10|unique:my__parents,National_ID_Father,' . $this->Parent_id,
+            'Passport_ID_Father' => 'required|min:10|max:10|unique:my__parents,Passport_ID_Father,' . $this->Parent_id,
             'Phone_Father' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|min:10',
             'Nationality_Father_id' => 'required',
             'Blood_Type_Father_id' => 'required',
@@ -95,8 +97,8 @@ class AddParent extends Component
         $this->validate([
             'Name_Mother' => 'required',
             'Name_Mother_en' => 'required',
-            'National_ID_Mother' => 'required|min:10|max:10|unique:my__parents,National_ID_Mother,' . $this->id,
-            'Passport_ID_Mother' => 'required|min:10|max:10|unique:my__parents,Passport_ID_Mother,' . $this->id,
+            'National_ID_Mother' => 'required|min:10|max:10|unique:my__parents,National_ID_Mother,' . $this->Parent_id,
+            'Passport_ID_Mother' => 'required|min:10|max:10|unique:my__parents,Passport_ID_Mother,' . $this->Parent_id,
             'Phone_Mother' => 'required|min:10',
             'Job_Mother' => 'required',
             'Job_Mother_en' => 'required',
@@ -197,7 +199,6 @@ class AddParent extends Component
     //firstStepSubmit
     public function firstStepSubmit_edit()
     {
-       // dd($this->id);
         $this->validate([
             'Email' => 'required|unique:my__parents,email,' . $this->Parent_id,
             'Password' => 'required',
@@ -252,10 +253,20 @@ class AddParent extends Component
             // does NOT start with "$2y$" (the bcrypt hash prefix).
             $updateData = [
                 'email' => $this->Email,
+                'Name_Father' => ['en' => $this->Name_Father_en, 'ar' => $this->Name_Father],
+                'National_ID_Father' => $this->National_ID_Father,
+                'Passport_ID_Father' => $this->Passport_ID_Father,
+                'Nationality_Father_id' => $this->Nationality_Father_id,
+                'Blood_Type_Father_id' => $this->Blood_Type_Father_id,
                 'Phone_Father' => $this->Phone_Father,
                 'Job_Father' => ['en' => $this->Job_Father_en, 'ar' => $this->Job_Father],
                 'Religion_Father_id' => $this->Religion_Father_id,
                 'Address_Father' => $this->Address_Father,
+                'Name_Mother' => ['en' => $this->Name_Mother_en, 'ar' => $this->Name_Mother],
+                'National_ID_Mother' => $this->National_ID_Mother,
+                'Passport_ID_Mother' => $this->Passport_ID_Mother,
+                'Nationality_Mother_id' => $this->Nationality_Mother_id,
+                'Blood_Type_Mother_id' => $this->Blood_Type_Mother_id,
                 'Phone_Mother' => $this->Phone_Mother,
                 'Job_Mother' => ['en' => $this->Job_Mother_en, 'ar' => $this->Job_Mother],
                 'Religion_Mother_id' => $this->Religion_Mother_id,
