@@ -13,6 +13,12 @@ class My_Parent extends Authenticatable
     use \App\Traits\BelongsToTenant;
     use HasFactory, HasTranslations, Notifiable;
 
+    // تطبيع البريد لحالة صغيرة عند الحفظ (Postgres حسّاس لحالة الأحرف في '=').
+    public function setEmailAttribute($value): void
+    {
+        $this->attributes['email'] = $value !== null ? mb_strtolower(trim($value), 'UTF-8') : $value;
+    }
+
     public $translatable  = ['Name_Father', 'Job_Father','Name_Mother','Job_Mother'];
 
     /**

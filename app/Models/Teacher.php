@@ -15,6 +15,12 @@ class Teacher extends Authenticatable
     use \App\Traits\BelongsToTenant;
     use HasFactory;
     use HasTranslations;
+
+    // تطبيع البريد لحالة صغيرة عند الحفظ (Postgres حسّاس لحالة الأحرف في '=').
+    public function setEmailAttribute($value): void
+    {
+        $this->attributes['email'] = $value !== null ? mb_strtolower(trim($value), 'UTF-8') : $value;
+    }
     use Notifiable;
     use LogsActivity;
 

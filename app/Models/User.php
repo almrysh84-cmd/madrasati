@@ -17,6 +17,13 @@ class User extends Authenticatable
     // استعلامات بيانات المدارس تمر عبر النماذج المُصفّاة (Student/Teacher/...).
     use HasApiTokens, HasFactory, Notifiable;
 
+    // تطبيع البريد لحالة صغيرة عند الحفظ، كي يطابق البحث في Postgres (الحسّاس
+    // لحالة الأحرف) مهما كانت حالة الإدخال. يمنع فشل دخول بسبب حالة الأحرف.
+    public function setEmailAttribute($value): void
+    {
+        $this->attributes['email'] = $value !== null ? mb_strtolower(trim($value), 'UTF-8') : $value;
+    }
+
     /**
      * The attributes that are mass assignable.
      *

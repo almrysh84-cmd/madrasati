@@ -60,41 +60,53 @@ class LoginController extends Controller
         // نحدد حقل المطابقة بحسب شكل القيمة.
         $login = trim($credentials['email']);
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-        $creds = [$field => $login, 'password' => $credentials['password']];
 
         $guard = $this->chekGuard($request);
 
-        // منع دخول حسابات الإدارة المتوقفة (is_active=false) + التحقق من انتماء
-        // المستخدم للمدرسة التي يحاول الدخول منها (session('tenant_id') يُضبط عند
-        // فتح /school/{slug}/login/{type}). يمنع مدير مدرسة من الدخول بمدرسة غير مدرسته.
-        if ($guard === 'web') {
-            $u = \App\Models\User::withoutGlobalScope('tenant')
-                ->where($field, $login)->first();
-            if ($u && !$u->is_active) {
+        // Postgres حسّاس لحالة الأحرف في المقارنة '='، فلو خُزّن البريد بأحرف كبيرة
+        // (مثل Almorish@gmail.com) ودخله المستخدم بأحرف صغيرة، فشل البحث → رسالة
+        // "كلمة المرور غير صحيحة" رغم صحتها. نحلّ المستخدم ببحث غير حساس للأحرف،
+        // ثم نتحقق من كلمة المرور ونسجّل الدخول يدوياً (يعمل لكل الـguards).
+        $models = [
+            'web'     => \App\Models\User::class,
+            'student' => \App\Models\Student::class,
+            'teacher' => \App\Models\Teacher::class,
+            'parent'  => \App\Models\My_Parent::class,
+        ];
+        $modelClass = $models[$guard] ?? \App\Models\User::class;
+
+        // الحقول المختلفة بين الـguards: الـweb له username+email، والباقي email فقط.
+        $loginCol = ($guard === 'web' && $field === 'username') ? 'username' : 'email';
+        $query = $modelClass::withoutGlobalScope('tenant')
+            ->whereRaw('LOWER(' . $loginCol . ') = ?', [mb_strtolower($login, 'UTF-8')]);
+        // الحسابات المرتبطة بكلمة المرور فقط (تجاهل السجلات الناقصة).
+        $u = $query->whereNotNull('password')->where('password', '!=', '')->first();
+
+        if ($guard === 'web' && $u) {
+            if (!$u->is_active) {
                 return redirect()->back()->with('message', 'هذا الحساب متوقف. تواصل مع المدير العام.');
             }
             $sessionTenant = session('tenant_id');
             // super_admin يجتاز (يدير كل المدارس). وإلا يلزم تطابق tenant_id.
-            if ($u && $u->role !== 'super_admin' && $sessionTenant !== null
+            if ($u->role !== 'super_admin' && $sessionTenant !== null
                 && (int) $u->tenant_id !== (int) $sessionTenant) {
                 return redirect()->back()->with('message', 'هذا الحساب لا ينتمي إلى هذه المدرسة.');
             }
         }
 
-        if (Auth::guard($guard)->attempt($creds)) {
+        if ($u && \Illuminate\Support\Facades\Hash::check($credentials['password'], $u->password)) {
+            Auth::guard($guard)->login($u, false);
             $request->session()->regenerate();
 
             // قاعدة 5: إجبار تغيير كلمة المرور المؤقتة عند أول دخول.
-            $user = Auth::guard($guard)->user();
-            if ($user && isset($user->must_change_password) && $user->must_change_password) {
+            if (isset($u->must_change_password) && $u->must_change_password) {
                 return redirect()->route('password.change.show');
             }
 
             return $this->redirect($request);
         }
-        else {
-            return redirect()->back()->with('message', 'اسم الدخول أو كلمة المرور غير صحيحة');
-        }
+
+        return redirect()->back()->with('message', 'اسم الدخول أو كلمة المرور غير صحيحة');
     }
 
     public function logout(Request $request, $type)
