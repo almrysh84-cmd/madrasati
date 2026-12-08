@@ -122,7 +122,7 @@ class SchoolController extends Controller
 
         $credMsg = $username ? (' اسم دخول المدير: ' . $username . ' — كلمة المرور المؤقتة: ' . $plain . ' (تُغيَّر عند أول دخول).') : '';
         // رابط المدرسة الخاص (يُعرض للمدير ليشاركه مع موظفي المدرسة)
-        $schoolLink = url('/school/' . $school->slug);
+        $schoolLink = url('/' . $school->slug);
 
         return redirect()->route('schools.index')
             ->with('message', 'تم إنشاء المدرسة «' . $school->name . '» بنجاح. رابط المدرسة الخاص: ' . $schoolLink . $credMsg);
@@ -192,7 +192,7 @@ class SchoolController extends Controller
         }
         // ثبّت سياق المدرسة في الجلسة صراحةً (يضمن عمل بقية الطلبات ضمنها).
         $this->tenants->switchTo($school->id);
-        $loginBase = url('/school/' . $school->slug . '/login');
+        $loginBase = url('/' . $school->slug . '/login');
         return view('pages.schools.landing', compact('school', 'loginBase'));
     }
 

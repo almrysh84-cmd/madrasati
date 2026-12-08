@@ -102,12 +102,15 @@ class LoginController extends Controller
         // Map 'admin' to 'web' guard since there is no separate admin guard.
         $guard = ($type === 'admin') ? 'web' : $type;
 
-        // التقط رابط المدرسة التي كان فيها المستخدم قبل الخروج، لنُعده إليها
-        // (لا إلى الصفحة المركزية) — يحافظ على استقلال روابط المدارس.
+        // التقط رابط المدرسة التي كان فيها المستخدم فعلياً قبل الخروج، لنُعده إليها
+        // (لا إلى لوحة القيادة المركزية) — يحافظ على استقلال روابط المدارس.
+        // نعتمد session('tenant_id') لأنها تعكس المدرسة التي دخلها/بدّل إليها
+        // (حتى لو كان super_admin أصلُه في 'default')، ونسقط إلى tenant المستخدم.
         $user = Auth::guard($guard)->user();
+        $tenantId = session('tenant_id') ?: ($user->tenant_id ?? null);
         $slug = null;
-        if ($user && isset($user->tenant_id)) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
+        if ($tenantId) {
+            $tenant = \App\Models\Tenant::find($tenantId);
             $slug = $tenant?->slug;
         }
 
@@ -115,9 +118,9 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        // إن كانت له مدرسة محددة (غير الافتراضية)، عُده لصفحة دخولها.
+        // إن كانت له مدرسة محددة (غير الافتراضية)، عُده لصفحتها بالرابط المختصر.
         if ($slug && $slug !== 'default') {
-            return redirect('/school/' . $slug);
+            return redirect('/' . $slug);
         }
         return redirect('/');
     }

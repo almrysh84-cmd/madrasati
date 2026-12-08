@@ -41,11 +41,17 @@ Route::group(['namespace' => 'App\Http\Controllers\Auth'], function () {
 });
 
 //============================== المدارس: روابط عامة خاصة بكل مدرسة =====================
-// مسار عام (بلا auth) لكل مدرسة: /school/{slug} يعرض صفحة المدرسة + أزرار الدخول،
-// و /school/{slug}/login/{type} يفتح نموذج الدخول ضمن سياق تلك المدرسة فقط.
-// TenantManager.slugFromPath() يحلّ الـtenant من المسار ويضبط session('tenant_id').
-Route::get('/school/{slug}', [\App\Http\Controllers\SchoolController::class, 'landing'])->name('schools.landing');
-Route::get('/school/{slug}/login/{type}', [\App\Http\Controllers\SchoolController::class, 'loginForm'])->name('schools.login');
+// مسار عام (بلا auth) لكل مدرسة: الروابط المختصرة /{slug} و /{slug}/login/{type}
+// تحمل اسم المدرسة فقط (دون /school/). الإصدارات القديمة /school/{slug}... تُعيد
+// التوجيه للنمط المختصر للحفاظ على التوافق الخلفي. TenantManager.slugFromPath()
+// لا يطابق النمط المختصر، لكن landing()/loginForm() تضبطان session('tenant_id').
+Route::get('/{slug}/login/{type}', [\App\Http\Controllers\SchoolController::class, 'loginForm'])
+    ->where('slug', '[a-z0-9][a-z0-9-]*')
+    ->name('schools.login');
+Route::get('/school/{slug}', fn (string $slug) => redirect('/' . $slug, 301))
+    ->where('slug', '[a-z0-9][a-z0-9-]*');
+Route::get('/school/{slug}/login/{type}', fn (string $slug, string $type) => redirect('/' . $slug . '/login/' . $type, 301))
+    ->where('slug', '[a-z0-9][a-z0-9-]*');
 
 
 //==============================Translate all pages============================
