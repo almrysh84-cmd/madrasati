@@ -29,6 +29,22 @@ class UserController extends Controller
         'super_admin'    => 'مدير عام',
     ];
 
+    /** مفاتيح الصلاحيات القابلة للتحديد لكل مدير/مستخدم (super_admin يتجاوزها). */
+    public const PERMISSIONS = [
+        'students'      => 'إدارة الطلاب',
+        'teachers'      => 'إدارة المعلمين',
+        'parents'       => 'إدارة أولياء الأمور',
+        'subjects'      => 'إدارة المواد',
+        'grades'        => 'إدارة الصفوف والفصول',
+        'fees'          => 'إدارة الرسوم',
+        'quizzes'       => 'إدارة الاختبارات',
+        'attendance'    => 'إدارة الحضور',
+        'library'       => 'إدارة المكتبة',
+        'announcements' => 'إدارة الإعلانات',
+        'settings'      => 'إدارة الإعدادات',
+        'reports'       => 'التقارير والإحصائيات',
+    ];
+
     public function index(Request $request)
     {
         $q = User::withoutGlobalScope('tenant')->with('tenant')->latest();
@@ -52,17 +68,19 @@ class UserController extends Controller
     public function create()
     {
         $schools = Tenant::orderBy('name')->pluck('name', 'id');
-        return view('pages.users.create', compact('schools') + ['roles' => self::ROLES]);
+        return view('pages.users.create', compact('schools') + ['roles' => self::ROLES, 'permissions' => self::PERMISSIONS]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'      => 'required|string|max:120',
-            'email'     => 'nullable|email|max:120|unique:users,email',
-            'password'  => 'nullable|string|min:6|max:128|confirmed',
-            'role'      => 'required|in:admin,school_deputy,super_admin',
-            'tenant_id' => 'nullable|exists:tenants,id',
+            'name'        => 'required|string|max:120',
+            'email'       => 'nullable|email|max:120|unique:users,email',
+            'password'    => 'nullable|string|min:6|max:128|confirmed',
+            'role'        => 'required|in:admin,school_deputy,super_admin',
+            'tenant_id'   => 'nullable|exists:tenants,id',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'in:' . implode(',', array_keys(self::PERMISSIONS)),
         ]);
 
         // school_deputy و admin يجب ربطهما بمدرسة واحدة. super_admin بلا مدرسة.
@@ -95,6 +113,7 @@ class UserController extends Controller
             'must_change_password' => $mustChange,
             'role'                 => $role,
             'is_active'            => true,
+            'permissions'          => $role === 'super_admin' ? null : ($data['permissions'] ?? null),
         ]);
         // tenant_id محميّ (غير fillable) → نضبطه صراحةً لمنع تزوير المدرسة.
         $user->tenant_id = $tenantId;
@@ -110,16 +129,18 @@ class UserController extends Controller
     public function edit(User $user)
     {
         $schools = Tenant::orderBy('name')->pluck('name', 'id');
-        return view('pages.users.edit', compact('user', 'schools') + ['roles' => self::ROLES]);
+        return view('pages.users.edit', compact('user', 'schools') + ['roles' => self::ROLES, 'permissions' => self::PERMISSIONS]);
     }
 
     public function update(Request $request, User $user)
     {
         $data = $request->validate([
-            'name'      => 'required|string|max:120',
-            'email'     => 'nullable|email|max:120|unique:users,email,' . $user->id,
-            'role'      => 'required|in:admin,school_deputy,super_admin',
-            'tenant_id' => 'nullable|exists:tenants,id',
+            'name'        => 'required|string|max:120',
+            'email'       => 'nullable|email|max:120|unique:users,email,' . $user->id,
+            'role'        => 'required|in:admin,school_deputy,super_admin',
+            'tenant_id'   => 'nullable|exists:tenants,id',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'in:' . implode(',', array_keys(self::PERMISSIONS)),
         ]);
 
         // منع demote النفس (super_admin يُسقط صلاحيته عن نفسه بالخطأ)
@@ -134,9 +155,10 @@ class UserController extends Controller
         }
 
         $user->withoutGlobalScope('tenant')->forceFill([
-            'name'  => $data['name'],
-            'email' => $data['email'],
-            'role'  => $role,
+            'name'        => $data['name'],
+            'email'       => $data['email'],
+            'role'        => $role,
+            'permissions' => $role === 'super_admin' ? null : ($data['permissions'] ?? null),
         ])->save();
         // tenant_id صراحةً (غير fillable)
         $user->tenant_id = $tenantId;

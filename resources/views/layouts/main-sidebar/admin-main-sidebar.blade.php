@@ -32,6 +32,7 @@
         <li class="mt-10 mb-10 text-muted pl-4 font-medium menu-title">{{trans('main_trans.Programname')}} </li>
 
         <!-- Grades-->
+        @perm('grades')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Grades-menu">
                 <div class="pull-left"><i class="fas fa-school"></i><span
@@ -44,7 +45,9 @@
 
             </ul>
         </li>
+        @endperm
         <!-- classes-->
+        @perm('grades')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#classes-menu">
                 <div class="pull-left"><i class="fa fa-building"></i><span
@@ -56,9 +59,11 @@
                 <li><a href="{{route('Classrooms.index')}}">{{trans('main_trans.List_classes')}}</a></li>
             </ul>
         </li>
+        @endperm
 
 
         <!-- sections-->
+        @perm('grades')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#sections-menu">
                 <div class="pull-left"><i class="fas fa-chalkboard"></i></i><span
@@ -70,9 +75,11 @@
                 <li><a href="{{route('Sections.index')}}">{{trans('main_trans.List_sections')}}</a></li>
             </ul>
         </li>
+        @endperm
 
 
         <!-- students-->
+        @perm('students')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#students-menu"><i class="fas fa-user-graduate"></i>{{trans('main_trans.students')}}<div class="pull-right"><i class="ti-plus"></i></div><div class="clearfix"></div></a>
             <ul id="students-menu" class="collapse">
@@ -103,10 +110,12 @@
                 </li>
             </ul>
         </li>
+        @endperm
 
 
 
         <!-- Teachers-->
+        @perm('teachers')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Teachers-menu">
                 <div class="pull-left"><i class="fas fa-chalkboard-teacher"></i></i><span
@@ -118,9 +127,11 @@
                 <li> <a href="{{route('Teachers.index')}}">{{trans('main_trans.List_Teachers')}}</a> </li>
             </ul>
         </li>
+        @endperm
 
 
         <!-- Parents-->
+        @perm('parents')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Parents-menu">
                 <div class="pull-left"><i class="fas fa-user-tie"></i><span
@@ -133,8 +144,10 @@
                 <li> <a href="{{ route('admin.parents.index') }}"><i class="fas fa-link"></i> ربط الأبناء بولي الأمر</a> </li>
             </ul>
         </li>
+        @endperm
 
         <!-- Accounts-->
+        @perm('fees')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Accounts-menu">
                 <div class="pull-left"><i class="fas fa-money-bill-wave-alt"></i><span
@@ -150,8 +163,10 @@
                 <li> <a href="{{route('Payment_students.index')}}">سندت الصرف</a> </li>
             </ul>
         </li>
+        @endperm
 
         <!-- Attendance-->
+        @perm('attendance')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Attendance-icon">
                 <div class="pull-left"><i class="fas fa-calendar-alt"></i><span class="right-nav-text">{{trans('main_trans.Attendance')}}</span></div>
@@ -162,8 +177,10 @@
                 <li> <a href="{{route('Attendance.index')}}">قائمة الطلاب</a> </li>
             </ul>
         </li>
+        @endperm
 
         <!-- Subjects-->
+        @perm('subjects')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Subjects">
                 <div class="pull-left"><i class="fas fa-book-open"></i><span class="right-nav-text">المواد الدراسية</span></div>
@@ -174,8 +191,10 @@
                 <li> <a href="{{route('subjects.index')}}">قائمة المواد</a> </li>
             </ul>
         </li>
+        @endperm
 
         <!-- Quizzes-->
+        @perm('quizzes')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Exams-icon">
                 <div class="pull-left"><i class="fas fa-book-open"></i><span class="right-nav-text">الاختبارات</span></div>
@@ -187,9 +206,11 @@
                 <li> <a href="{{route('Questions.index')}}">قائمة الاسئلة</a> </li>
             </ul>
         </li>
+        @endperm
 
 
         <!-- library-->
+        @perm('library')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#library-icon">
                 <div class="pull-left"><i class="fas fa-book"></i><span class="right-nav-text">{{trans('main_trans.library')}}</span></div>
@@ -200,6 +221,7 @@
                 <li> <a href="{{route('library.index')}}">قائمة الكتب</a> </li>
             </ul>
         </li>
+        @endperm
 
 
         <!-- Online classes-->
@@ -216,6 +238,7 @@
 
 
         <!-- Reports & Tools (Excel + PDF) -->
+        @perm('reports')
         <li>
             <a href="javascript:void(0);" data-toggle="collapse" data-target="#Reports-icon">
                 <div class="pull-left"><i class="fas fa-file-export"></i><span class="right-nav-text">التقارير والأدوات</span></div>
@@ -229,6 +252,7 @@
                 <li> <a href="{{route('backup.index')}}"><i class="fas fa-database"></i> النسخ الاحتياطي</a> </li>
             </ul>
         </li>
+        @endperm
 
         <!-- Notifications -->
         <li>
@@ -236,9 +260,11 @@
         </li>
 
         <!-- Announcements -->
+        @perm('announcements')
         <li>
             <a href="{{route('announcements.index')}}"><i class="fas fa-bullhorn"></i><span class="right-nav-text">لوحة الإعلانات </span></a>
         </li>
+        @endperm
 
         <!-- WhatsApp Integration -->
         <li>
@@ -246,9 +272,11 @@
         </li>
 
         <!-- Settings-->
+        @perm('settings')
         <li>
             <a href="{{route('settings.index')}}"><i class="fas fa-cogs"></i><span class="right-nav-text">{{trans('main_trans.Settings')}} </span></a>
         </li>
+        @endperm
 
         <!-- الميزات المتقدمة (Feature 1-12) -->
         <li>

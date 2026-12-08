@@ -30,6 +30,7 @@ class User extends Authenticatable
         'must_change_password',
         'role',
         'is_active',
+        'permissions',
     ];
 
     // tenant_id محميّ (غير fillable) لمنع تزوير مدرسة المستخدم عبر mass assignment.
@@ -38,7 +39,24 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'is_active' => 'boolean',
+        'permissions' => 'array',
     ];
+
+    /**
+     * فحص صلاحية: super_admin يجتاز دائماً؛ null = صلاحيات كاملة (توافق الحسابات
+     * الحالية)؛ وإلا يلزم أن يكون المفتاح ضمن permissions.
+     */
+    public function hasPermission(string $key): bool
+    {
+        if (($this->role ?? 'admin') === 'super_admin') {
+            return true;
+        }
+        $perms = $this->permissions;
+        if ($perms === null || $perms === []) {
+            return true; // لم تُحدّد صلاحيات → وصول كامل (افتراضي).
+        }
+        return in_array($key, $perms, true);
+    }
 
     /**
      * The attributes that should be hidden for serialization.

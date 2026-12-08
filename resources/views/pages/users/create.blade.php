@@ -31,6 +31,26 @@
                             </select>
                         </div>
                     </div>
+                    <div id="permissions-field" class="form-group">
+                        <label><i class="fas fa-shield-alt text-info"></i> الصلاحيات التفصيلية</label>
+                        <p class="text-muted small">حدد الوحدات التي يصل إليها هذا المستخدم. فارغ = صلاحيات كاملة (افتراضي). مدير العام (super_admin) يتجاوز هذا الفحص.</p>
+                        <div class="row">
+                            @php $selPerms = old('permissions', array_keys($permissions)); @endphp
+                            @foreach($permissions as $key=>$label)
+                                <div class="col-md-4 col-sm-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="permissions[]" value="{{ $key }}" id="perm_{{ $key }}" class="form-check-input"
+                                            @if(in_array($key, $selPerms ?? [])) checked @endif>
+                                        <label for="perm_{{ $key }}" class="form-check-label">{{ $label }}</label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-link btn-sm" onclick="document.querySelectorAll('#permissions-field input[type=checkbox]').forEach(c=>c.checked=true);">تحديد الكل</button>
+                            <button type="button" class="btn btn-link btn-sm" onclick="document.querySelectorAll('#permissions-field input[type=checkbox]').forEach(c=>c.checked=false);">إلغاء الكل</button>
+                        </div>
+                    </div>
                     <div class="text-left">
                         <a href="{{ route('users.index') }}" class="btn btn-secondary">إلغاء</a>
                         <button class="btn btn-success"><i class="fa fa-save"></i> حفظ ومنح الصلاحية</button>
@@ -41,9 +61,11 @@
     </div>
 </div>
 <script>
-// إخفاء حقل المدرسة عند اختيار مدير عام (له كل المدارس)
+// إخفاء حقل المدرسة + الصلاحيات عند اختيار مدير عام (له كل المدارس وكل الصلاحيات)
 document.getElementById('role').addEventListener('change', function(){
-    document.getElementById('school-field').style.display = (this.value === 'super_admin') ? 'none' : 'block';
+    var su = (this.value === 'super_admin');
+    document.getElementById('school-field').style.display = su ? 'none' : 'block';
+    document.getElementById('permissions-field').style.display = su ? 'none' : 'block';
 });
 </script>
 @endsection

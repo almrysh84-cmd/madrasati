@@ -87,5 +87,12 @@ class AppServiceProvider extends ServiceProvider
         Blade::directive('toastr_render', function ($expression) {
             return '';
         });
+
+        // توجيه الصلاحيات: @perm('students') ... @endperm — يعرض المحتوى فقط إن كان
+        // المستخدم الحالي (web guard) يملك الصلاحية. super_admin/null يجتاز دائماً.
+        Blade::if('perm', function ($key) {
+            $user = \Illuminate\Support\Facades\Auth::guard('web')->user();
+            return $user && $user->hasPermission($key);
+        });
     }
 }

@@ -22,7 +22,17 @@ class ApplyCurriculumOnTenantCreated
 
     public function handle(TenantCreated $event): void
     {
-        $this->applier->apply($event->tenant);
+        // البيانات التشغيلية (grades/classrooms/sections/subjects) — سريعة (bulk) +
+        // هي ما تستخدمه نماذج الطلاب/المعلمين فعلياً.
         $this->operationalApplier->apply($event->tenant);
+
+        // القالب المنهجي المركزي (curriculum_*) — بطيء + غير مستخدم في التدفق التشغيلي.
+        // نؤجّله/نتجاوزه عند الإنشاء لتفادي timeout على serverless؛ يمكن تطبيقه لاحقاً
+        // يدوياً من لوحة المناهج إن لزم.
+        try {
+            $this->applier->apply($event->tenant);
+        } catch (\Throwable $e) {
+            logger()->error('Curriculum template apply failed for tenant ' . $event->tenant->id . ': ' . $e->getMessage());
+        }
     }
 }

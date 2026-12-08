@@ -13,7 +13,7 @@ class Setting extends Model
      * P0-9 fix: Mass Assignment — explicit $fillable.
      */
     protected $fillable = [
-        'key', 'value',
+        'key', 'value', 'tenant_id',
     ];
 
 }

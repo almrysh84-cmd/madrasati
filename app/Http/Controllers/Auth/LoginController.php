@@ -64,12 +64,20 @@ class LoginController extends Controller
 
         $guard = $this->chekGuard($request);
 
-        // منع دخول حسابات الإدارة المتوقفة (is_active=false)
+        // منع دخول حسابات الإدارة المتوقفة (is_active=false) + التحقق من انتماء
+        // المستخدم للمدرسة التي يحاول الدخول منها (session('tenant_id') يُضبط عند
+        // فتح /school/{slug}/login/{type}). يمنع مدير مدرسة من الدخول بمدرسة غير مدرسته.
         if ($guard === 'web') {
             $u = \App\Models\User::withoutGlobalScope('tenant')
                 ->where($field, $login)->first();
             if ($u && !$u->is_active) {
                 return redirect()->back()->with('message', 'هذا الحساب متوقف. تواصل مع المدير العام.');
+            }
+            $sessionTenant = session('tenant_id');
+            // super_admin يجتاز (يدير كل المدارس). وإلا يلزم تطابق tenant_id.
+            if ($u && $u->role !== 'super_admin' && $sessionTenant !== null
+                && (int) $u->tenant_id !== (int) $sessionTenant) {
+                return redirect()->back()->with('message', 'هذا الحساب لا ينتمي إلى هذه المدرسة.');
             }
         }
 
@@ -93,12 +101,24 @@ class LoginController extends Controller
     {
         // Map 'admin' to 'web' guard since there is no separate admin guard.
         $guard = ($type === 'admin') ? 'web' : $type;
+
+        // التقط رابط المدرسة التي كان فيها المستخدم قبل الخروج، لنُعده إليها
+        // (لا إلى الصفحة المركزية) — يحافظ على استقلال روابط المدارس.
+        $user = Auth::guard($guard)->user();
+        $slug = null;
+        if ($user && isset($user->tenant_id)) {
+            $tenant = \App\Models\Tenant::find($user->tenant_id);
+            $slug = $tenant?->slug;
+        }
+
         Auth::guard($guard)->logout();
-
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
+        // إن كانت له مدرسة محددة (غير الافتراضية)، عُده لصفحة دخولها.
+        if ($slug && $slug !== 'default') {
+            return redirect('/school/' . $slug);
+        }
         return redirect('/');
     }
 

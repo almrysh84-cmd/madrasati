@@ -29,6 +29,32 @@
                             </select>
                         </div>
                     </div>
+                    <div id="permissions-field" class="form-group">
+                        <label><i class="fas fa-shield-alt text-info"></i> الصلاحيات التفصيلية</label>
+                        <p class="text-muted small">حدد الوحدات التي يصل إليها هذا المستخدم. فارغ = صلاحيات كاملة (افتراضي). مدير العام (super_admin) يتجاوز هذا الفحص.</p>
+                        <div class="row">
+                            @php
+                                $userPerms = old('permissions', $user->permissions ?? []);
+                                // null = صلاحيات كاملة → علّم الكل افتراضياً للعرض.
+                                if (!is_array($userPerms) && $user->permissions === null) {
+                                    $userPerms = array_keys($permissions);
+                                }
+                            @endphp
+                            @foreach($permissions as $key=>$label)
+                                <div class="col-md-4 col-sm-6">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="permissions[]" value="{{ $key }}" id="perm_{{ $key }}" class="form-check-input"
+                                            @if(in_array($key, $userPerms ?? [])) checked @endif>
+                                        <label for="perm_{{ $key }}" class="form-check-label">{{ $label }}</label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-link btn-sm" onclick="document.querySelectorAll('#permissions-field input[type=checkbox]').forEach(c=>c.checked=true);">تحديد الكل</button>
+                            <button type="button" class="btn btn-link btn-sm" onclick="document.querySelectorAll('#permissions-field input[type=checkbox]').forEach(c=>c.checked=false);">إلغاء الكل</button>
+                        </div>
+                    </div>
                     <div class="text-left">
                         <a href="{{ route('users.index') }}" class="btn btn-secondary">إلغاء</a>
                         <button class="btn btn-success"><i class="fa fa-save"></i> حفظ التغييرات</button>
@@ -51,10 +77,15 @@
 </div>
 <script>
 document.getElementById('role').addEventListener('change', function(){
-    document.getElementById('school-field').style.display = (this.value === 'super_admin') ? 'none' : 'block';
+    var su = (this.value === 'super_admin');
+    document.getElementById('school-field').style.display = su ? 'none' : 'block';
+    document.getElementById('permissions-field').style.display = su ? 'none' : 'block';
 });
 window.addEventListener('DOMContentLoaded', function(){
-    if(document.getElementById('role').value === 'super_admin'){ document.getElementById('school-field').style.display='none'; }
+    if(document.getElementById('role').value === 'super_admin'){
+        document.getElementById('school-field').style.display='none';
+        document.getElementById('permissions-field').style.display='none';
+    }
 });
 </script>
 @endsection

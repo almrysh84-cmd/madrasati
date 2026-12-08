@@ -120,6 +120,25 @@
                                 @enderror
                             </div>
 
+                            {{-- ===== فلتر المرحلة/الصف لتضييق قوائم الأقسام والمواد ===== --}}
+                            <div class="form-row">
+                                <div class="form-group col">
+                                    <label for="filter_grade"><i class="fas fa-filter text-info"></i> المرحلة (فلتر)</label>
+                                    <select id="filter_grade" class="custom-select">
+                                        <option value="">— كل المراحل —</option>
+                                        @foreach(\App\Models\Grade::orderBy('id')->get() as $g)
+                                            <option value="{{ $g->id }}">{{ $g->getTranslation('Name','ar') }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="form-group col">
+                                    <label for="filter_classroom"><i class="fas fa-filter text-info"></i> الصف (فلتر)</label>
+                                    <select id="filter_classroom" class="custom-select">
+                                        <option value="">— كل الصفوف —</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             {{-- ===== تحديد الفصول/الأقسام التي يدرسها المعلم ===== --}}
                             <div class="form-group">
                                 <label style="font-weight: bold; font-size: 16px;">
@@ -145,7 +164,9 @@
                                                 </h6>
                                                 <div class="row">
                                                     @foreach($sections as $section)
-                                                        <div class="col-md-4 col-sm-6 mb-2">
+                                                        <div class="col-md-4 col-sm-6 mb-2 tc-section"
+                                                             data-grade="{{ $section->Grade_id }}"
+                                                             data-classroom="{{ $section->Class_id }}">
                                                             <div class="form-check">
                                                                 <input type="checkbox"
                                                                        name="sections[]"
@@ -192,7 +213,9 @@
                                                 </h6>
                                                 <div class="row">
                                                     @foreach($subjects as $subject)
-                                                        <div class="col-md-6 col-sm-12 mb-2">
+                                                        <div class="col-md-6 col-sm-12 mb-2 tc-subject"
+                                                             data-grade="{{ $subject->grade_id }}"
+                                                             data-classroom="{{ $subject->classroom_id }}">
                                                             <div class="form-check">
                                                                 <input type="checkbox"
                                                                        name="subjects[]"
@@ -236,4 +259,36 @@
 @section('js')
     @toastr_js
     @toastr_render
+    <script>
+    $(function () {
+        var $grade = $('#filter_grade');
+        var $class = $('#filter_classroom');
+        var urlClasses = "{{ URL::to('Get_classrooms') }}";
+
+        // فلترة حسب المرحلة: يملأ قائمة الصفوف + يخفي الأقسام/المواد خارج المرحلة.
+        function applyFilter() {
+            var g = $grade.val();
+            var c = $class.val();
+            $('.tc-section, .tc-subject').each(function () {
+                var okG = !g || $(this).data('grade') == g;
+                var okC = !c || $(this).data('classroom') == c;
+                $(this).toggle(okG && okC);
+            });
+            // أخفِ عناوين المجموعات الخالية.
+            $('.tc-section, .tc-subject').each(function(){});
+        }
+
+        $grade.on('change', function () {
+            var g = $(this).val();
+            $class.empty().append('<option value="">— كل الصفوف —</option>');
+            if (g) {
+                $.getJSON(urlClasses + '/' + g, function (data) {
+                    $.each(data, function (k, v) { $class.append('<option value="'+k+'">'+v+'</option>'); });
+                });
+            }
+            applyFilter();
+        });
+        $class.on('change', applyFilter);
+    });
+    </script>
 @endsection

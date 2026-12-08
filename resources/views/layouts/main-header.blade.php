@@ -106,23 +106,31 @@ header start-->
     <!-- top bar right -->
     <ul class="nav navbar-nav ml-auto">
 
-        {{-- Feature 13: مبدّل المدارس (super_admin فقط) --}}
+        {{-- مبدّل/عرض المدارس: super_admin يتنقل بين المدارس؛ غيره يرى مدرسته فقط. --}}
         @php $su = auth('web')->check() && (auth('web')->user()->role ?? '') === 'super_admin'; @endphp
-        @if($su)
+        @if(auth('web')->check())
             <div class="btn-group mb-1 ml-2">
-                <button type="button" class="btn btn-info btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    <i class="fa fa-school"></i>
-                    {{ optional(tenant())->name ?? 'بدون مدرسة' }}
-                </button>
-                <div class="dropdown-menu">
-                    @foreach(\App\Models\Tenant::where('is_active', true)->orderBy('name')->get() as $t)
-                        <a class="dropdown-item {{ optional(tenant())->id === $t->id ? 'active' : '' }}" href="{{ route('schools.switch', $t) }}">
-                            <i class="fa fa-building"></i> {{ $t->name }}
-                        </a>
-                    @endforeach
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="{{ route('schools.index') }}"><i class="fa fa-cog"></i> إدارة المدارس</a>
-                </div>
+                @if($su)
+                    <button type="button" class="btn btn-info btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <i class="fa fa-school"></i>
+                        {{ optional(tenant())->name ?? 'بدون مدرسة' }}
+                    </button>
+                    <div class="dropdown-menu">
+                        @foreach(\App\Models\Tenant::where('is_active', true)->orderBy('name')->get() as $t)
+                            <a class="dropdown-item {{ optional(tenant())->id === $t->id ? 'active' : '' }}" href="{{ route('schools.switch', $t) }}">
+                                <i class="fa fa-building"></i> {{ $t->name }}
+                            </a>
+                        @endforeach
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{{ route('schools.index') }}"><i class="fa fa-cog"></i> إدارة المدارس</a>
+                    </div>
+                @else
+                    {{-- مدير المدرسة: اسم مدرسته فقط (ثابت، لا تنقّل). --}}
+                    <span class="btn btn-light btn-sm" style="cursor: default;">
+                        <i class="fa fa-school"></i>
+                        {{ optional(tenant())->name ?? 'بدون مدرسة' }}
+                    </span>
+                @endif
             </div>
         @endif
 

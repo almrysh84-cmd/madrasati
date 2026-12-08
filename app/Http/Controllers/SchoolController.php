@@ -70,8 +70,7 @@ class SchoolController extends Controller
             $logoPath = $request->file('logo')->store('schools', 'public');
         }
 
-        // Feature 14: إنشاء المدرسة + حساب المدير + تطبيق القالب المنهجي ضمن معاملة
-        // واحدة. أي فشل (في القالب أو غيره) → rollback كامل، لا مدرسة بإعداد ناقص.
+        // Feature 14: إنشاء المدرسة + حساب المدير ضمن معاملة واحدة (سريعة).
         [$school, $username, $plain] = DB::transaction(function () use ($data, $slug, $logoPath) {
             $school = Tenant::create([
                 'name'    => $data['name'],
@@ -85,9 +84,6 @@ class SchoolController extends Controller
                 'is_active' => true,
                 'settings' => ['tagline' => $data['tagline'] ?? 'نظام إدارة مدرسية متكامل'],
             ]);
-
-            // تطبيق القالب المنهجي (عام/فصلان/مراحل/صفوف/مواد/مقررات) — متزامن ضمن المعاملة.
-            event(new TenantCreated($school));
 
             // إنشاء حساب مدير للمدرسة: كلمة مرور مؤقتة عشوائية (لا افتراضي ثابت) +
             // إجبار التغيير عند أول دخول + اسم دخول متسلسل. إن لم يُدخل بريد، نُولّد
@@ -115,6 +111,14 @@ class SchoolController extends Controller
 
             return [$school, $username, $plain];
         });
+
+        // تطبيق القالب المنهجي بعد commit (خارج المعاملة) + try/catch:
+        // لا يُفشل إنشاء المدرسة إن تعطّر التطبيق (المدرسة + المدير محفوظان بالفعل).
+        try {
+            event(new TenantCreated($school));
+        } catch (\Throwable $e) {
+            logger()->error('ApplyCurriculum failed for tenant ' . $school->id . ': ' . $e->getMessage());
+        }
 
         $credMsg = $username ? (' اسم دخول المدير: ' . $username . ' — كلمة المرور المؤقتة: ' . $plain . ' (تُغيَّر عند أول دخول).') : '';
         // رابط المدرسة الخاص (يُعرض للمدير ليشاركه مع موظفي المدرسة)
