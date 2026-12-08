@@ -236,8 +236,10 @@ Route::group(
             Route::get('excel', 'ExcelController@index')->name('excel.index');
             Route::post('excel/import/students', 'ExcelController@importStudents')->name('excel.importStudents');
             Route::post('excel/import/teachers', 'ExcelController@importTeachers')->name('excel.importTeachers');
+            Route::post('excel/import/parents', 'ExcelController@importParents')->name('excel.importParents');
             Route::post('excel/import/grades', 'ExcelController@importGrades')->name('excel.importGrades');
             Route::post('excel/import/attendance', 'ExcelController@importAttendance')->name('excel.importAttendance');
+            Route::get('excel/template/{type}', 'ExcelController@downloadTemplate')->name('excel.template');
             Route::get('excel/export/students', 'ExcelController@exportStudents')->name('excel.exportStudents');
             Route::get('excel/export/teachers', 'ExcelController@exportTeachers')->name('excel.exportTeachers');
             Route::get('excel/export/grades', 'ExcelController@exportGrades')->name('excel.exportGrades');

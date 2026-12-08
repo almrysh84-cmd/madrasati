@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Imports\StudentsImport;
 use App\Imports\TeachersImport;
+use App\Imports\ParentsImport;
 use App\Imports\GradesImport;
 use App\Imports\AttendanceImport;
 use App\Exports\StudentsExport;
@@ -64,6 +65,24 @@ class ExcelRepository implements ExcelRepositoryInterface
         }
 
         return $this->buildResponse($failures, $errors, 'teachers_errors');
+    }
+
+    /**
+     * استيراد أولياء الأمور من ملف Excel
+     */
+    public function importParents($request)
+    {
+        $import = new ParentsImport();
+        Excel::import($import, $request->file('file'));
+
+        $failures = $import->failures();
+        $errors = $import->errors();
+
+        if (count($failures) > 0 || count($errors) > 0) {
+            $this->storeErrors($failures, $errors, 'parents_errors');
+        }
+
+        return $this->buildResponse($failures, $errors, 'parents_errors');
     }
 
     /**

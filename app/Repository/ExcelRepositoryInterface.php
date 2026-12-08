@@ -19,6 +19,9 @@ interface ExcelRepositoryInterface
     // استيراد المعلمين
     public function importTeachers($request);
 
+    // استيراد أولياء الأمور
+    public function importParents($request);
+
     // استيراد المراحل الدراسية
     public function importGrades($request);
 

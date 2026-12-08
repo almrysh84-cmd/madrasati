@@ -52,6 +52,9 @@
                             <i class="fas fa-file-import"></i> {{ trans('Excel_trans.import') }}
                         </button>
                     </form>
+                    <a href="{{ route('excel.template', ['type' => 'students']) }}" class="btn btn-outline-secondary btn-sm w-100 mb-1">
+                        <i class="fas fa-download"></i> تنزيل قالب فارغ
+                    </a>
                     <a href="{{ route('excel.exportStudents') }}" class="btn btn-info btn-sm w-100 text-white">
                         <i class="fas fa-file-export"></i> {{ trans('Excel_trans.export') }}
                     </a>
@@ -78,8 +81,37 @@
                             <i class="fas fa-file-import"></i> {{ trans('Excel_trans.import') }}
                         </button>
                     </form>
+                    <a href="{{ route('excel.template', ['type' => 'teachers']) }}" class="btn btn-outline-secondary btn-sm w-100 mb-1">
+                        <i class="fas fa-download"></i> تنزيل قالب فارغ
+                    </a>
                     <a href="{{ route('excel.exportTeachers') }}" class="btn btn-info btn-sm w-100 text-white">
                         <i class="fas fa-file-export"></i> {{ trans('Excel_trans.export') }}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- بطاقة أولياء الأمور -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card card-statistics">
+                <div class="card-header">
+                    <div class="card-heading">
+                        <h4 class="mb-0"><i class="fas fa-people-roof text-info"></i> أولياء الأمور</h4>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form action="{{ route('excel.importParents') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+                        <div class="form-group mb-2">
+                            <label>{{ trans('Excel_trans.select_file') }}</label>
+                            <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-sm w-100 mb-1">
+                            <i class="fas fa-file-import"></i> استيراد
+                        </button>
+                    </form>
+                    <a href="{{ route('excel.template', ['type' => 'parents']) }}" class="btn btn-outline-secondary btn-sm w-100 mb-1">
+                        <i class="fas fa-download"></i> تنزيل قالب فارغ
                     </a>
                 </div>
             </div>
@@ -157,6 +189,10 @@
                             <h5>{{ trans('Excel_trans.teachers_format') }}</h5>
                             <ul>
                                 <li>name_ar, name_en, email, password, gender, specialization, joining_date, address</li>
+                            </ul>
+                            <h5>صيغة أولياء الأمور</h5>
+                            <ul>
+                                <li>email, password, Name_Father, National_ID_Father, Phone_Father, Job_Father, Nationality_Father, Blood_Type_Father, Religion_Father, Address_Father, Name_Mother, National_ID_Mother, Phone_Mother, Job_Mother, Nationality_Mother, Blood_Type_Mother, Religion_Mother</li>
                             </ul>
                         </div>
                         <div class="col-md-6">

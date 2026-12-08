@@ -31,6 +31,25 @@ class ExcelController extends Controller
     }
 
     /**
+     * تنزيل قالب Excel فارغ (students/teachers/parents).
+     */
+    public function downloadTemplate($type)
+    {
+        $map = [
+            'students' => 'students_template.xlsx',
+            'teachers' => 'teachers_template.xlsx',
+            'parents'  => 'parents_template.xlsx',
+        ];
+        $file = $map[$type] ?? null;
+        if (!$file) { abort(404); }
+        $path = public_path('templates/' . $file);
+        if (!file_exists($path)) { abort(404, 'القالب غير موجود.'); }
+        return response()->download($path, $file, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /**
      * استيراد الطلاب
      */
     public function importStudents(ImportExcelRequest $request)
@@ -44,6 +63,14 @@ class ExcelController extends Controller
     public function importTeachers(ImportExcelRequest $request)
     {
         return $this->excelRepository->importTeachers($request);
+    }
+
+    /**
+     * استيراد أولياء الأمور
+     */
+    public function importParents(ImportExcelRequest $request)
+    {
+        return $this->excelRepository->importParents($request);
     }
 
     /**
