@@ -32,21 +32,28 @@ class TeachersImport implements ToCollection, WithHeadingRow, WithValidation, Sk
      */
     public function collection(Collection $rows)
     {
+        $matcher = \App\Services\ArabicNameMatcher::class;
+
         foreach ($rows as $row) {
+            $email = trim($row['email'] ?? '');
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
             // تفادي تكرار البريد الإلكتروني
-            if (Teacher::where('email', $row['email'])->exists()) {
+            if (Teacher::where('email', $email)->exists()) {
                 continue;
             }
 
-            $gender = Gender::where('Name->ar', $row['gender'])->orWhere('Name->en', $row['gender'])->first();
-            $specialization = Specialization::where('Name->ar', $row['specialization'])->orWhere('Name->en', $row['specialization'])->first();
+            // مطابقة PHP-side (أعمدة Name JSON-string في varchar على Postgres).
+            $gender = $matcher::find(Gender::query(), 'Name', $row['gender'] ?? null);
+            $specialization = $matcher::find(Specialization::query(), 'Name', $row['specialization'] ?? null);
 
             if (!$gender || !$specialization) {
                 continue;
             }
 
             Teacher::create([
-                'email' => $row['email'],
+                'email' => $email,
                 'password' => Hash::make($row['password'] ?? '12345678'),
                 'name' => ['ar' => $row['name_ar'], 'en' => $row['name_en'] ?? $row['name_ar']],
                 'Specialization_id' => $specialization->id,

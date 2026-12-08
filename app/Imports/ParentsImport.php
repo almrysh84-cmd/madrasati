@@ -29,11 +29,16 @@ class ParentsImport implements ToCollection, WithHeadingRow, WithValidation, Ski
     {
         foreach ($rows as $row) {
             $email = trim($row['email'] ?? '');
-            if ($email === '' || My_Parent::where('email', $email)->exists()) {
+            // تخطّي الصفوف الفارغة أو صف الرؤوس المكرر
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+            if (My_Parent::where('email', $email)->exists()) {
                 continue;
             }
 
-            // مطابقة القيم النصية بالمعرفات الرقمية (الأب + الأم).
+            // مطابقة القيم النصية بالمعرفات الرقمية (الأب + الأم) عبر المطابِق PHP-side
+            // (أعمدة Name مخزّنة JSON-string في varchar على Postgres ← Name->ar تفشل).
             $natF = $this->matchNationality($row['nationality_father'] ?? null);
             $natM = $this->matchNationality($row['nationality_mother'] ?? null);
             $bloodF = $this->matchBlood($row['blood_type_father'] ?? null);
@@ -41,44 +46,54 @@ class ParentsImport implements ToCollection, WithHeadingRow, WithValidation, Ski
             $relF = $this->matchReligion($row['religion_father'] ?? null);
             $relM = $this->matchReligion($row['religion_mother'] ?? null);
 
+            // كل أعمدة *_id و Passport_ID_* في my__parents NOT NULL ← إن فشل أي
+            // تطابق، تخطَّى الصف بدل أن يُفشل الاستيراد كله بـNOT NULL violation.
+            if (!$natF || !$natM || !$bloodF || !$bloodM || !$relF || !$relM) {
+                continue;
+            }
+
+            // Passport_ID غير موجود في القالب ← نستخدم National_ID احتياطاً (NOT NULL).
+            $passF = $row['national_id_father'] ?? '';
+            $passM = $row['national_id_mother'] ?? '';
+
             My_Parent::create([
                 'email'               => $email,
                 'password'            => Hash::make($row['password'] ?? '12345678'),
                 'Name_Father'         => $row['name_father'] ?? '',
                 'National_ID_Father'  => $row['national_id_father'] ?? '',
+                'Passport_ID_Father'  => $passF,
                 'Phone_Father'        => $row['phone_father'] ?? '',
                 'Job_Father'          => $row['job_father'] ?? '',
-                'Nationality_Father_id' => $natF?->id,
-                'Blood_Type_Father_id'  => $bloodF?->id,
-                'Religion_Father_id'    => $relF?->id,
+                'Nationality_Father_id' => $natF->id,
+                'Blood_Type_Father_id'  => $bloodF->id,
+                'Religion_Father_id'    => $relF->id,
                 'Address_Father'      => $row['address_father'] ?? '',
                 'Name_Mother'         => $row['name_mother'] ?? '',
                 'National_ID_Mother'  => $row['national_id_mother'] ?? '',
+                'Passport_ID_Mother'  => $passM,
                 'Phone_Mother'        => $row['phone_mother'] ?? '',
                 'Job_Mother'          => $row['job_mother'] ?? '',
-                'Nationality_Mother_id' => $natM?->id,
-                'Blood_Type_Mother_id'  => $bloodM?->id,
-                'Religion_Mother_id'    => $relM?->id,
+                'Nationality_Mother_id' => $natM->id,
+                'Blood_Type_Mother_id'  => $bloodM->id,
+                'Religion_Mother_id'    => $relM->id,
+                'Address_Mother'      => $row['address_mother'] ?? ($row['address_father'] ?? ''),
             ]);
         }
     }
 
     private function matchNationality($name)
     {
-        if (!$name) return null;
-        return Nationalitie::where('Name->ar', $name)->orWhere('Name->en', $name)->first();
+        return \App\Services\ArabicNameMatcher::find(Nationalitie::query(), 'Name', $name);
     }
 
     private function matchBlood($name)
     {
-        if (!$name) return null;
-        return Type_Blood::where('Name', $name)->first();
+        return \App\Services\ArabicNameMatcher::find(Type_Blood::query(), 'Name', $name);
     }
 
     private function matchReligion($name)
     {
-        if (!$name) return null;
-        return Religion::where('Name->ar', $name)->orWhere('Name->en', $name)->first();
+        return \App\Services\ArabicNameMatcher::find(Religion::query(), 'Name', $name);
     }
 
     public function rules(): array
