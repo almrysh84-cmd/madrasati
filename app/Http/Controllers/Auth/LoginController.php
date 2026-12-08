@@ -38,6 +38,16 @@ class LoginController extends Controller
             return redirect()->intended($this->getRedirectPath($type));
         }
 
+        // النطاق الرئيسي (= الوكالة/المركز): اربط سياق الدخول بالمدرسة الافتراضية
+        // (slug='default') دائماً، حتى لا تبقى جلسة عالقة بمدرسة أخرى (مثلاً دخول
+        // سابق لرابط مدرسة فرعية) فيُسجَّل super_admin في مدرسة خطأ. روابط المدارس
+        // الفرعية /{slug}/login/{type} تضبط سياقها بنفسها عبر SchoolController.
+        $agency = \App\Models\Tenant::where('is_active', true)->where('slug', 'default')->first();
+        if ($agency) {
+            session(['tenant_id' => $agency->id]);
+            app(\App\Services\TenantContext::class)->set($agency->id);
+        }
+
         return view('auth.login', compact('type'));
     }
 
