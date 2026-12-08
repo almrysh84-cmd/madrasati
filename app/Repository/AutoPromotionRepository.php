@@ -21,9 +21,9 @@ class AutoPromotionRepository implements AutoPromotionRepositoryInterface
     public function index()
     {
         $criteria = [
-            'min_average'         => config('promotion.min_average', env('PROMOTION_MIN_AVERAGE', 50)),
-            'max_failed_subjects' => config('promotion.max_failed_subjects', env('PROMOTION_MAX_FAILED_SUBJECTS', 0)),
-            'auto_notify_parents' => config('promotion.auto_notify_parents', env('PROMOTION_AUTO_NOTIFY_PARENTS', true)),
+            'min_average'         => config('promotion.min_average', config('promotion.min_average', 50)),
+            'max_failed_subjects' => config('promotion.max_failed_subjects', config('promotion.max_failed_subjects', 0)),
+            'auto_notify_parents' => config('promotion.auto_notify_parents', config('promotion.auto_notify_parents', true)),
         ];
 
         $grades = Grade::all();
@@ -53,8 +53,8 @@ class AutoPromotionRepository implements AutoPromotionRepositoryInterface
      */
     public function findCandidates($request)
     {
-        $minAverage = (float) ($request->min_average ?? env('PROMOTION_MIN_AVERAGE', 50));
-        $maxFailedSubjects = (int) ($request->max_failed_subjects ?? env('PROMOTION_MAX_FAILED_SUBJECTS', 0));
+        $minAverage = (float) ($request->min_average ?? config('promotion.min_average', 50));
+        $maxFailedSubjects = (int) ($request->max_failed_subjects ?? config('promotion.max_failed_subjects', 0));
         $academicYear = $request->academic_year ?? date('Y') . '/' . (date('Y') + 1);
 
         // جلب الطلاب حسب المرحلة/الصف/القسم المحدد
@@ -141,8 +141,8 @@ class AutoPromotionRepository implements AutoPromotionRepositoryInterface
     {
         DB::beginTransaction();
         try {
-            $minAverage = (float) ($request->min_average ?? env('PROMOTION_MIN_AVERAGE', 50));
-            $maxFailedSubjects = (int) ($request->max_failed_subjects ?? env('PROMOTION_MAX_FAILED_SUBJECTS', 0));
+            $minAverage = (float) ($request->min_average ?? config('promotion.min_average', 50));
+            $maxFailedSubjects = (int) ($request->max_failed_subjects ?? config('promotion.max_failed_subjects', 0));
             $academicYear = $request->academic_year ?? date('Y') . '/' . (date('Y') + 1);
             $academicYearNew = $request->academic_year_new ?? (date('Y') + 1) . '/' . (date('Y') + 2);
 
@@ -251,7 +251,7 @@ class AutoPromotionRepository implements AutoPromotionRepositoryInterface
             ]);
 
             // إشعار ولي الأمر بالترقية
-            if (env('PROMOTION_AUTO_NOTIFY_PARENTS', true) && $log->student && $log->student->myparent) {
+            if (config('promotion.auto_notify_parents', true) && $log->student && $log->student->myparent) {
                 $log->student->myparent->notify(new PromotionNotification($log, 'approved'));
             }
 
@@ -283,7 +283,7 @@ class AutoPromotionRepository implements AutoPromotionRepositoryInterface
             ]);
 
             // إشعار ولي الأمر بالرفض
-            if (env('PROMOTION_AUTO_NOTIFY_PARENTS', true) && $log->student && $log->student->myparent) {
+            if (config('promotion.auto_notify_parents', true) && $log->student && $log->student->myparent) {
                 $log->student->myparent->notify(new PromotionNotification($log, 'rejected'));
             }
 
@@ -311,7 +311,7 @@ class AutoPromotionRepository implements AutoPromotionRepositoryInterface
                     'reviewed_at'  => now(),
                 ]);
 
-                if (env('PROMOTION_AUTO_NOTIFY_PARENTS', true) && $log->student && $log->student->myparent) {
+                if (config('promotion.auto_notify_parents', true) && $log->student && $log->student->myparent) {
                     $log->student->myparent->notify(new PromotionNotification($log, 'approved'));
                 }
                 $count++;

@@ -57,4 +57,19 @@ class DashboardController extends Controller
         $events = \App\Models\Event::select('id', 'title', 'start')->get();
         return response()->json($events);
     }
+
+    /**
+     * صفحة التحليلات الشاملة (إحصاءات/حضور/مالية/مواد).
+     * نُقلت من كلوجر المسار لتسهيل route:cache.
+     */
+    public function analytics(\App\Services\AnalyticsService $analytics)
+    {
+        $stats = $analytics->dashboardStats();
+        $studentsByGrade = $analytics->studentsByGrade();
+        $attendanceTrend = $analytics->attendanceTrend(30);
+        $topStudents = $analytics->topStudents(10);
+        $financial = $analytics->financialReport();
+        $subjectAverages = $analytics->subjectAverages();
+        return view('pages.admin.analytics', compact('stats', 'studentsByGrade', 'attendanceTrend', 'topStudents', 'financial', 'subjectAverages'));
+    }
 }

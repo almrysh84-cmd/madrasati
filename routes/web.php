@@ -19,9 +19,7 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 // Health check — مسار مضاد للرصاص لفحص الصحة: يُرجع 200 دون أي DB/جلسة/tenant.
 // يُسجَّل أولاً (قبل /) كي يُطابق فحص الصحة فوراً ويضمن بقاء النشر live.
-Route::get('/health', function () {
-    return response('ok', 200)->header('Content-Type', 'text/plain');
-});
+Route::get('/health', \App\Http\Controllers\HealthController::class);
 
 Route::get('/', 'App\Http\Controllers\HomeController@index')->name('selection');
 
@@ -122,7 +120,7 @@ Route::group(
 
         //==============================Feature 14: خطة المنهج============================
         // شاشات Livewire مقيّدة بـtenant_id (global scope) + صلاحيات في الخادم.
-        Route::get('/curriculum', fn () => view('pages.curriculum.index'))->name('curriculum.index');
+        Route::view('/curriculum', 'pages.curriculum.index')->name('curriculum.index');
         Route::get('/curriculum/years', \App\Livewire\ManageAcademicYears::class)->name('curriculum.years');
         Route::get('/curriculum/subjects', \App\Livewire\ManageSubjects::class)->name('curriculum.subjects');
         Route::get('/curriculum/items', \App\Livewire\ManageCurriculumItems::class)->name('curriculum.items');
@@ -221,15 +219,7 @@ Route::group(
         });
 
         // ==================== لوحة التحليلات المتقدمة (Analytics Dashboard) ====================
-        Route::get('/analytics', function (\App\Services\AnalyticsService $analytics) {
-            $stats = $analytics->dashboardStats();
-            $studentsByGrade = $analytics->studentsByGrade();
-            $attendanceTrend = $analytics->attendanceTrend(30);
-            $topStudents = $analytics->topStudents(10);
-            $financial = $analytics->financialReport();
-            $subjectAverages = $analytics->subjectAverages();
-            return view('pages.admin.analytics', compact('stats', 'studentsByGrade', 'attendanceTrend', 'topStudents', 'financial', 'subjectAverages'));
-        })->name('analytics.dashboard');
+        Route::get('/analytics', [\App\Http\Controllers\Dashboard\DashboardController::class, 'analytics'])->name('analytics.dashboard');
 
         //==============================Excel استيراد وتصدير============================
         Route::group(['namespace' => 'App\Http\Controllers\Excel'], function () {
@@ -285,3 +275,11 @@ Route::group(
         });
     }
 );
+
+// ==================== المسار المختصر للبوابة: /{slug} ====================
+// يُسجَّل أخيراً (بعد كل المسارات الصريحة) كي يفوز أي مسار معرّف (login/dashboard/
+// admin/...) ولا يلتقطه. يحوّل /tawfeek إلى بوابة المدرسة بدل /school/tawfeek.
+// يحافظ على regex ضيق (حروف صغيرة/أرقام/واصلة)؛ المدرسة غير الموجودة → 404.
+Route::get('/{slug}', [\App\Http\Controllers\SchoolController::class, 'landing'])
+    ->where('slug', '[a-z0-9][a-z0-9-]*')
+    ->name('schools.short');
