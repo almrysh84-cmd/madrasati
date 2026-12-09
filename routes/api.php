@@ -72,7 +72,7 @@ Route::prefix('v1')->middleware(['throttle:60,1'])->group(function () {
                 'to'         => 'nullable|date|after_or_equal:from',
             ]);
 
-            $query = \App\Models\Attendance::with(['student', 'subject']);
+            $query = \App\Models\Attendance::with(['students', 'subject']);
 
             if ($request->student_id) $query->where('student_id', $request->student_id);
             if ($request->from) $query->where('attendence_date', '>=', $request->from);
