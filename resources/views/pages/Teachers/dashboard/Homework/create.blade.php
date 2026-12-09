@@ -144,8 +144,9 @@
 
                                     <div class="col">
                                         <div class="form-group">
-                                            <label for="section_id">{{trans('Students_trans.section')}} : </label>
+                                            <label for="section_id">{{trans('Students_trans.section')}} : <span style="font-size:smaller;color:#6c757d">(اختياري)</span></label>
                                             <select class="custom-select mr-sm-2" name="section_id" id="section_id">
+                                                <option value="">— بدون قسم —</option>
                                             </select>
                                         </div>
                                     </div>
@@ -217,10 +218,12 @@
                         type: "GET",
                         dataType: "json",
                         success: function (data) {
-                            $('select[name="section_id"]').empty();
+                            var $sel = $('select[name="section_id"]');
+                            $sel.empty();
+                            $sel.append('<option value="">— بدون قسم —</option>');
                             $.each(data, function (key, value) {
                                 if (allowed(allowedSectionIds, key)) {
-                                    $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                    $sel.append('<option value="' + key + '">' + value + '</option>');
                                 }
                             });
                         },

@@ -77,7 +77,7 @@ class HomeworkRepository implements HomeworkRepositoryInterface
             $homework->subject_id = $request->subject_id;
             $homework->grade_id = $request->Grade_id;
             $homework->classroom_id = $request->Classroom_id;
-            $homework->section_id = $request->section_id;
+            $homework->section_id = ($request->section_id === '' || $request->section_id === null) ? null : (int) $request->section_id;
             $homework->teacher_id = auth()->user()->id;
 
             // رفع الملف للنوعين file و image

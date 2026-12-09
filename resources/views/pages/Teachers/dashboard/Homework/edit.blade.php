@@ -203,9 +203,11 @@
                         type: "GET",
                         dataType: "json",
                         success: function (data) {
-                            $('select[name="section_id"]').empty();
+                            var $sel = $('select[name="section_id"]');
+                            $sel.empty();
+                            $sel.append('<option value="">— بدون قسم —</option>');
                             $.each(data, function (key, value) {
-                                $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                $sel.append('<option value="' + key + '">' + value + '</option>');
                             });
                         },
                     });
