@@ -154,7 +154,10 @@ class UserController extends Controller
             return back()->withErrors(['tenant_id' => 'يجب ربط مدير/نائب المدرسة بمدرسة واحدة.'])->withInput();
         }
 
-        $user->withoutGlobalScope('tenant')->forceFill([
+        // User لا يستخدم BelongsToTenant (لا scope باسم 'tenant' عليه)، لذا
+        // withoutGlobalScope('tenant') يُرجع Builder لا الموديل، وforceFill غير معرّفة
+        // على Builder → BadMethodCallException (500). نستدعي forceFill على الموديل مباشرة.
+        $user->forceFill([
             'name'        => $data['name'],
             'email'       => $data['email'],
             'role'        => $role,

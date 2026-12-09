@@ -30,13 +30,31 @@ class HomeworkRepository implements HomeworkRepositoryInterface
 
     /**
      * عرض نموذج إضافة واجب جديد
-     * المواد المتاحة = مواد المعلم فقط
+     * المواد المتاحة = مواد المعلم فقط.
+     * المراحل/الصفوف/الأقسام المتاحة = أقسام المعلم المُسندة إليه فقط (teacher_section)
+     * كي لا يستهدف قسمًا لا يُدرّسه فيختفي الواجب عن طلابه.
      */
     public function create()
     {
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
-        $grades = Grade::all();
-        return view('pages.Teachers.dashboard.Homework.create', compact('subjects', 'grades'));
+
+        $ctxId = app(\App\Services\TenantContext::class)->id();
+        $sectionIds = DB::table('teacher_section')
+            ->where('teacher_id', auth()->user()->id)
+            ->where(function ($q) use ($ctxId) {
+                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
+            })
+            ->pluck('section_id');
+
+        $sections = \App\Models\Section::with(['grade', 'classroom'])->whereIn('id', $sectionIds)->get();
+        $allowedGradeIds = $sections->pluck('Grade_id')->unique()->values()->all();
+        $allowedClassroomIds = $sections->pluck('Class_id')->unique()->values()->all();
+        $allowedSectionIds = $sections->pluck('id')->all();
+        $grades = Grade::whereIn('id', $allowedGradeIds)->get();
+
+        return view('pages.Teachers.dashboard.Homework.create', compact(
+            'subjects', 'grades', 'allowedClassroomIds', 'allowedSectionIds'
+        ));
     }
 
     /**

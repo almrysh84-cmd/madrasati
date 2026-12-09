@@ -32,6 +32,9 @@ class Message extends Model
         if ($this->sender_type === 'parent') {
             return $this->belongsTo(My_Parent::class, 'sender_id');
         }
+        if ($this->sender_type === 'student') {
+            return $this->belongsTo(Student::class, 'sender_id');
+        }
         return $this->belongsTo(Teacher::class, 'sender_id');
     }
 
@@ -42,6 +45,9 @@ class Message extends Model
     {
         if ($this->receiver_type === 'parent') {
             return $this->belongsTo(My_Parent::class, 'receiver_id');
+        }
+        if ($this->receiver_type === 'student') {
+            return $this->belongsTo(Student::class, 'receiver_id');
         }
         return $this->belongsTo(Teacher::class, 'receiver_id');
     }

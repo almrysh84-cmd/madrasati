@@ -88,6 +88,11 @@ Route::group(
             Route::get('teacher_messages/{parentId}', [\App\Http\Controllers\Teachers\dashboard\TeacherMessagesController::class, 'show'])->name('teacher.messages.show');
             Route::post('teacher_messages/{parentId}', [\App\Http\Controllers\Teachers\dashboard\TeacherMessagesController::class, 'store'])->name('teacher.messages.store');
 
+            // ==================== الرسائل مع الطلاب (student ↔ teacher) ====================
+            Route::get('student_messages', [\App\Http\Controllers\Teachers\dashboard\TeacherMessagesController::class, 'studentIndex'])->name('teacher.student_messages.index');
+            Route::get('student_messages/{studentId}', [\App\Http\Controllers\Teachers\dashboard\TeacherMessagesController::class, 'studentShow'])->name('teacher.student_messages.show');
+            Route::post('student_messages/{studentId}', [\App\Http\Controllers\Teachers\dashboard\TeacherMessagesController::class, 'studentStore'])->name('teacher.student_messages.store');
+
             // ==================== Quiz Builder المتقدم ====================
             Route::get('quiz_builder/{quizId}', function ($quizId) {
                 $quiz = \App\Models\Quizze::findOrFail($quizId);

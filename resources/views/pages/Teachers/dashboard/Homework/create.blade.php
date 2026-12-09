@@ -165,6 +165,11 @@
     @toastr_render
     <script>
         $(document).ready(function () {
+            // المعرّفات المسموحة للمعلم (من أقسامه المسندة) لفلترة نتائج AJAX
+            var allowedClassroomIds = @json($allowedClassroomIds ?? []);
+            var allowedSectionIds   = @json($allowedSectionIds   ?? []);
+            function allowed(set, id) { return !set.length || set.indexOf(parseInt(id)) !== -1; }
+
             // إظهار/إخفاء حقل رفع الملف حسب نوع الواجب
             $('select[name="type"]').on('change', function () {
                 var type = $(this).val();
@@ -177,7 +182,7 @@
                 }
             });
 
-            // AJAX: تحميل الصفوف عند اختيار المرحلة
+            // AJAX: تحميل الصفوف عند اختيار المرحلة (مقيّدة بصفوف المعلم فقط)
             $('select[name="Grade_id"]').on('change', function () {
                 var Grade_id = $(this).val();
                 if (Grade_id) {
@@ -188,7 +193,9 @@
                         success: function (data) {
                             $('select[name="Classroom_id"]').empty();
                             $.each(data, function (key, value) {
-                                $('select[name="Classroom_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                if (allowed(allowedClassroomIds, key)) {
+                                    $('select[name="Classroom_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                }
                             });
                         },
                     });
@@ -197,7 +204,7 @@
                 }
             });
 
-            // AJAX: تحميل الأقسام عند اختيار الصف
+            // AJAX: تحميل الأقسام عند اختيار الصف (مقيّدة بأقسام المعلم فقط)
             $('select[name="Classroom_id"]').on('change', function () {
                 var Classroom_id = $(this).val();
                 if (Classroom_id) {
@@ -208,7 +215,9 @@
                         success: function (data) {
                             $('select[name="section_id"]').empty();
                             $.each(data, function (key, value) {
-                                $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                if (allowed(allowedSectionIds, key)) {
+                                    $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                }
                             });
                         },
                     });

@@ -99,6 +99,12 @@
                     class="right-nav-text">رسائل أولياء الأمور</span></a>
         </li>
 
+        <!-- الرسائل (محادثة مع الطلاب) -->
+        <li>
+            <a href="{{route('teacher.student_messages.index')}}"><i class="fas fa-user-graduate"></i><span
+                    class="right-nav-text">رسائل الطلاب</span></a>
+        </li>
+
         <!-- لوحة الإعلانات (عرض الإعلانات الواردة من الإدارة) -->
         <li>
             <a href="{{route('teacher.announcements')}}"><i class="fas fa-info-circle"></i><span

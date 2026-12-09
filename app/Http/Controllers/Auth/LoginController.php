@@ -96,11 +96,18 @@ class LoginController extends Controller
             if (!$u->is_active) {
                 return redirect()->back()->with('message', 'هذا الحساب متوقف. تواصل مع المدير العام.');
             }
-            $sessionTenant = session('tenant_id');
-            // super_admin يجتاز (يدير كل المدارس). وإلا يلزم تطابق tenant_id.
-            if ($u->role !== 'super_admin' && $sessionTenant !== null
-                && (int) $u->tenant_id !== (int) $sessionTenant) {
-                return redirect()->back()->with('message', 'هذا الحساب لا ينتمي إلى هذه المدرسة.');
+            // اربط سياق الجلسة بمدرسة المستخدم نفسها دائماً — المستخدم هو المرجع
+            // لمدرسته. سابقاً كان يُرفض الدخول إذا خالفت session('tenant_id') مدرسة
+            // المستخدم، لكن تبويبات الدخول العامة /login/{type} كانت تُصفّر الجلسة
+            // إلى المدرسة الافتراضية فيُجمَّد دخول مديري/مستخدمي المدارس الفرعية
+            // (رسالة «هذا الحساب لا ينتمي إلى هذه المدرسة»). الآن نضبط الجلسة على
+            // مدرسة المستخدم، فيدخل مدرسته أياً كان رابط الدخول المستخدم.
+            if ($u->role !== 'super_admin') {
+                if ($u->tenant_id === null) {
+                    return redirect()->back()->with('message', 'هذا الحساب غير مرتبط بمدرسة. تواصل مع المدير العام.');
+                }
+                session(['tenant_id' => $u->tenant_id]);
+                app(\App\Services\TenantContext::class)->set($u->tenant_id);
             }
         }
 

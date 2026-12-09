@@ -6,6 +6,12 @@
     $schoolTag  = is_array($school?->settings) ? ($school->settings['tagline'] ?? null) : null;
     $schoolTag  = $schoolTag ?? 'نظام إدارة مدارس متكامل';
 
+    // أساس روابط تبديل نوع المستخدم: إن كنا في صفحة دخول مدرسة فرعية (slug≠default)
+    // احفظ slug كي لا تُصفَّر الجلسة إلى الافتراضية عند تبديل التبويب. وإلا فالرابط العام.
+    $loginBase = ($school && $school->slug && $school->slug !== 'default')
+        ? '/' . $school->slug . '/login'
+        : '/login';
+
     // تخصيص حسب نوع المستخدم
     $cfg = [
         'student' => ['title' => 'مرحباً أيها الطالب', 'sub' => 'سجّل دخولك لتصل إلى دروسك وواجباتك ودرجاتك', 'icon' => 'fa-graduation-cap', 'color' => '#6d28d9', 'color2' => '#9333ea', 'accent' => '#ede9fe'],
@@ -169,16 +175,16 @@
 
             {{-- أزرار تبديل نوع المستخدم --}}
             <div class="roles">
-                <a href="{{ route('login.show', ['type' => 'student']) }}" class="{{ $type === 'student' ? 'active' : '' }}">
+                <a href="{{ $loginBase }}/student" class="{{ $type === 'student' ? 'active' : '' }}">
                     <i class="fa-solid fa-graduation-cap"></i><span>طالب</span>
                 </a>
-                <a href="{{ route('login.show', ['type' => 'teacher']) }}" class="{{ $type === 'teacher' ? 'active' : '' }}">
+                <a href="{{ $loginBase }}/teacher" class="{{ $type === 'teacher' ? 'active' : '' }}">
                     <i class="fa-solid fa-chalkboard-user"></i><span>معلم</span>
                 </a>
-                <a href="{{ route('login.show', ['type' => 'parent']) }}" class="{{ $type === 'parent' ? 'active' : '' }}">
+                <a href="{{ $loginBase }}/parent" class="{{ $type === 'parent' ? 'active' : '' }}">
                     <i class="fa-solid fa-people-roof"></i><span>ولي أمر</span>
                 </a>
-                <a href="{{ route('login.show', ['type' => 'admin']) }}" class="{{ $type === 'admin' ? 'active' : '' }}">
+                <a href="{{ $loginBase }}/admin" class="{{ $type === 'admin' ? 'active' : '' }}">
                     <i class="fa-solid fa-user-shield"></i><span>إدارة</span>
                 </a>
             </div>
