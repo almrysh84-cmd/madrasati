@@ -16,6 +16,16 @@
                     var checkbox = document.getElementById('drop-remove');
                     var data = @this.events;
                     var calendar = new Calendar(calendarEl, {
+                        direction: 'rtl',
+                        headerToolbar: {
+                            left: 'prev,next today',
+                            center: 'title',
+                            right: 'dayGridMonth,dayGridWeek,listWeek'
+                        },
+                        buttonText: { today: 'اليوم', month: 'شهر', week: 'أسبوع', list: 'قائمة', day: 'يوم' },
+                        dayMaxEvents: true,
+                        height: 'auto',
+                        eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: true },
                         events: JSON.parse(data),
                     });
                     calendar.render();

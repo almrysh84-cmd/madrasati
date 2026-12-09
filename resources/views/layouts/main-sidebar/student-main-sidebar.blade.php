@@ -31,6 +31,24 @@
                     class="right-nav-text">واجباتي</span></a>
         </li>
 
+        <!-- درجاتي -->
+        <li>
+            <a href="{{ route('student.grades') }}"><i class="fas fa-award"></i><span
+                    class="right-nav-text">درجاتي</span></a>
+        </li>
+
+        <!-- إنجازاتي -->
+        <li>
+            <a href="{{ route('student.achievements') }}"><i class="fas fa-trophy"></i><span
+                    class="right-nav-text">إنجازاتي</span></a>
+        </li>
+
+        <!-- مساعدة -->
+        <li>
+            <a href="{{ route('student.help') }}"><i class="fas fa-question-circle"></i><span
+                    class="right-nav-text">المساعدة</span></a>
+        </li>
+
         <!-- Settings-->
         <li>
             <a href="{{route('profile-student.index')}}"><i class="fas fa-id-card-alt"></i><span

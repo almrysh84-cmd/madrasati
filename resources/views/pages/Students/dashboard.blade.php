@@ -36,6 +36,16 @@
                 $sectionId = $stu->section_id;
                 $today = \Carbon\Carbon::today();
 
+                // ---- الحصة القادمة (online_class للصف القادمة زمنياً) ----
+                $nextClass = \App\Models\online_class::where('Grade_id', $gradeId)
+                    ->where('Classroom_id', $classroomId)
+                    ->where('start_at', '>=', now())
+                    ->orderBy('start_at', 'asc')->first();
+
+                // ---- تسليمات الطالب (لتمييز حالة كل واجب: جديد/مكتمل/بانتظار مراجعة) ----
+                $mySubmissions = \App\Models\HomeworkSubmission::where('student_id', $stu->id)
+                    ->get()->keyBy('homework_id');
+
                 // ---- Stats (one query each, cached) ----
                 $pendingHomework = \App\Models\Homework::where('grade_id', $gradeId)
                     ->where('classroom_id', $classroomId)->where('section_id', $sectionId)->count();
@@ -49,14 +59,18 @@
                 $hwTasks = \App\Models\Homework::where('grade_id', $gradeId)
                     ->where('classroom_id', $classroomId)->where('section_id', $sectionId)
                     ->with('subject')->orderBy('due_date', 'asc')->limit(8)->get()
-                    ->map(function($h) {
+                    ->map(function($h) use ($mySubmissions) {
+                        $sub = $mySubmissions->get($h->id);
+                        $status = $sub ? $sub->status : 'new';
                         return (object)[
                             'kind' => 'hw',
                             'title' => $h->getTranslation('title','ar'),
                             'subject' => $h->subject ? $h->subject->getTranslation('name','ar') : '',
                             'due' => $h->due_date,
-                            'url' => '/en/my_homework',
+                            'url' => '/en/my_homework/' . $h->id,
                             'icon' => 'fa-tasks',
+                            'status' => $status,
+                            'btnLabel' => $sub ? 'أكمل / راجع' : 'ابدأ',
                         ];
                     });
                 $takenIds = \App\Models\Degree::where('student_id', $stu->id)->pluck('quizze_id')->unique();
@@ -111,6 +125,26 @@
                 <i class="fas fa-graduation-cap stu-hero-icon"></i>
             </div>
 
+            {{-- ===== الحصة القادمة ===== --}}
+            @if($nextClass)
+                <div class="stu-next-class mb-3">
+                    <span class="stu-nc-ic"><i class="fas fa-chalkboard-teacher"></i></span>
+                    <div style="flex:1; min-width:180px">
+                        <div class="stu-nc-title">{{ $nextClass->topic }}</div>
+                        <div class="stu-nc-meta">
+                            <i class="fas fa-user-tie"></i> {{ $nextClass->created_by }}
+                            · <i class="fas fa-clock"></i> {{ \Carbon\Carbon::parse($nextClass->start_at)->format('Y/m/d - h:i A') }}
+                            · {{ $nextClass->duration }} دقيقة
+                        </div>
+                    </div>
+                    @if($nextClass->join_url)
+                        <a href="{{ $nextClass->join_url }}" target="_blank" rel="noopener" class="stu-btn stu-btn-primary" style="background:#fff;color:#3b5bdb">
+                            <i class="fas fa-video"></i> انضمام
+                        </a>
+                    @endif
+                </div>
+            @endif
+
             {{-- ===== Quick actions (one tap to main sections) ===== --}}
             <div class="stu-quickactions">
                 <a href="{{ route('student.subjects.index') }}" class="stu-qa stu-qa-primary">
@@ -159,7 +193,15 @@
             <div class="stu-card">
                 <h5 class="stu-section-title"><i class="fas fa-list-check"></i> مهام اليوم — ابدأ من هنا</h5>
                 @if($tasks->isEmpty())
-                    <div class="stu-empty">🎉 لا توجد مهام معلّقة حالياً — أحسنت! راجع جدولك الأسبوعي بالأسفل.</div>
+                    <div class="stu-empty">
+                        <i class="fas fa-circle-check" style="font-size:2rem;color:#28a745"></i>
+                        <h5>لا توجد مهام معلّقة اليوم — أحسنت!</h5>
+                        <p>استغلّ وقتك لمراجعة دروسك أو الاطلاع على جدولك.</p>
+                        <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap">
+                            <a href="{{ route('student.subjects.index') }}" class="stu-btn stu-btn-primary">تصفّح موادي</a>
+                            <a href="{{ route('student.help') }}" class="stu-btn stu-btn-link">دليل الاستخدام</a>
+                        </div>
+                    </div>
                 @else
                     <ul class="stu-tasks">
                         @foreach($tasks as $t)
@@ -179,11 +221,17 @@
                                     <div class="stu-task-meta">
                                         {{ $t->subject ?: 'عام' }}
                                         @if($t->kind === 'exam' && !empty($t->duration)) · {{ $t->duration }} دقيقة @endif
+                                        @if($t->kind === 'hw')
+                                            @if($t->status === 'graded') · <span class="stu-badge success">تم التقييم</span>
+                                            @elseif($t->status === 'needs_review') · <span class="stu-badge warning">بانتظار المراجعة</span>
+                                            @elseif($t->status === 'submitted') · <span class="stu-badge info">تم التسليم</span>
+                                            @endif
+                                        @endif
                                     </div>
                                 </div>
                                 <span class="stu-due {{ $dueClass }}">{{ $dueText }}</span>
                                 <a href="{{ url($t->url) }}" class="stu-task-go stu-btn-primary">
-                                    {{ $t->kind === 'exam' ? 'ابدأ' : 'فتح' }}
+                                    {{ $t->btnLabel ?? ($t->kind === 'exam' ? 'ابدأ' : 'فتح') }}
                                 </a>
                             </li>
                         @endforeach

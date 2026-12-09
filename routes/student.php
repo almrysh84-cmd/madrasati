@@ -49,6 +49,12 @@ Route::group(
             //  يتحقق من صف/فصل/قسم الطالب ويصحح الأسئلة الموضوعية آلياً)
             Route::get('take_quiz/{quizId}', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'show'])->name('student.take_quiz');
             Route::post('take_quiz/{quizId}/submit', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'submit'])->name('student.take_quiz.submit');
+
+            // ==================== صفحات إثرائية (درجاتي/إنجازاتي/مساعدة) ====================
+            Route::get('student_grades', [\App\Http\Controllers\Students\dashboard\StudentDashboardController::class, 'grades'])->name('student.grades');
+            Route::get('student_achievements', [\App\Http\Controllers\Students\dashboard\StudentDashboardController::class, 'achievements'])->name('student.achievements');
+            Route::get('student_help', [\App\Http\Controllers\Students\dashboard\StudentDashboardController::class, 'help'])->name('student.help');
+            Route::get('student_library_download/{filename}', [\App\Http\Controllers\Students\dashboard\StudentDashboardController::class, 'libraryDownload'])->name('student.library.download');
         });
 
         // ==================== لوحة الإعلانات (Announcements Board) ====================

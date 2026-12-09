@@ -301,3 +301,67 @@
   .student-scope .stu-quickactions { grid-template-columns: repeat(2, 1fr); }
   .student-scope .stu-two-col { grid-template-columns: 1fr; }
 }
+
+/* ===== درجاتي / إنجازاتي / مساعدة (إضافات) ===== */
+.student-scope .stu-grades-list { display:flex; flex-direction:column; gap:12px; }
+.student-scope .stu-grade-card { border:1px solid #e3e6f0; border-radius:12px; padding:12px 14px; background:#fff; border-right:4px solid #adb5bd; }
+.student-scope .stu-gc-success { border-right-color:#28a745; }
+.student-scope .stu-gc-warning { border-right-color:#ffc107; }
+.student-scope .stu-gc-info    { border-right-color:#17a2b8; }
+.student-scope .stu-gc-danger  { border-right-color:#dc3545; }
+.student-scope .stu-gc-head { display:flex; justify-content:space-between; gap:6px; margin-bottom:6px; flex-wrap:wrap; }
+.student-scope .stu-gc-title { font-size:1.05rem; font-weight:700; }
+.student-scope .stu-gc-subject { color:#6c757d; font-size:.9rem; margin-bottom:6px; }
+.student-scope .stu-gc-foot { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+.student-scope .stu-gc-score { font-size:1.15rem; }
+.student-scope .stu-gc-date { font-size:.85rem; }
+.student-scope .stu-gc-feedback { margin-top:8px; background:#f8f9fc; border-radius:8px; padding:8px 10px; font-size:.9rem; color:#495057; }
+
+.student-scope .stu-badges-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+.student-scope .stu-badge-card { border:1px dashed #cbd3da; border-radius:14px; padding:14px 10px; text-align:center; background:#fafbff; }
+.student-scope .stu-badge-card.unlocked { border:1px solid #28a745; background:#eaf6ee; }
+.student-scope .stu-badge-card.locked { opacity:.85; filter:grayscale(.4); }
+.student-scope .stu-badge-ic { font-size:1.8rem; color:#adb5bd; margin-bottom:6px; }
+.student-scope .stu-badge-card.unlocked .stu-badge-ic { color:#28a745; }
+.student-scope .stu-badge-name { font-weight:700; font-size:.95rem; }
+.student-scope .stu-badge-desc { color:#6c757d; font-size:.8rem; margin:4px 0; min-height:2.4em; }
+.student-scope .stu-badge.unlocked-pill { background:#28a745; color:#fff; padding:2px 8px; border-radius:20px; font-size:.75rem; }
+
+.student-scope .stu-week-goal { background:#eef4ff; border-radius:12px; padding:12px 14px; }
+.student-scope .stu-prog-bar.mini { height:6px; margin:6px 0; }
+
+.student-scope .stu-review-suggest { background:#fff8e1; border-right:4px solid #ffc107; border-radius:10px; padding:12px 14px; margin-top:16px; }
+
+.student-scope .stu-help-list { display:flex; flex-direction:column; gap:14px; }
+.student-scope .stu-help-item { display:flex; gap:12px; align-items:flex-start; }
+.student-scope .stu-help-num { flex:0 0 32px; width:32px; height:32px; border-radius:50%; background:#3b5bdb; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
+.student-scope .stu-help-item h6 { margin-bottom:4px; }
+.student-scope .stu-help-item p { font-size:.92rem; color:#495057; margin-bottom:6px; }
+.student-scope .stu-btn-link { background:none; border:none; color:#3b5bdb; padding:0; font-size:.9rem; cursor:pointer; }
+.student-scope .stu-btn-link:hover { text-decoration:underline; }
+
+/* بطاقة الحصة القادمة */
+.student-scope .stu-next-class { display:flex; align-items:center; gap:14px; background:linear-gradient(135deg,#3b5bdb,#5c7cfa); color:#fff; border-radius:14px; padding:14px 16px; flex-wrap:wrap; }
+.student-scope .stu-next-class .stu-nc-ic { font-size:1.6rem; }
+.student-scope .stu-next-class .stu-nc-title { font-weight:700; font-size:1.1rem; }
+.student-scope .stu-next-class .stu-nc-meta { font-size:.9rem; opacity:.95; }
+
+/* تبويبات المادة */
+.student-scope .stu-tabs { display:flex; gap:4px; flex-wrap:wrap; border-bottom:2px solid #e3e6f0; margin-bottom:14px; }
+.student-scope .stu-tab { padding:8px 14px; cursor:pointer; border:none; background:none; font-family:'Cairo',sans-serif; color:#6c757d; border-bottom:2px solid transparent; margin-bottom:-2px; font-size:.95rem; }
+.student-scope .stu-tab.active { color:#3b5bdb; border-bottom-color:#3b5bdb; font-weight:700; }
+.student-scope .stu-tab-pane { display:none; }
+.student-scope .stu-tab-pane.active { display:block; }
+
+/* فلتر حالة الواجبات */
+.student-scope .stu-filter-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.student-scope .stu-filter-tab { padding:6px 14px; border-radius:20px; border:1px solid #cbd3da; background:#fff; color:#495057; text-decoration:none; font-size:.88rem; }
+.student-scope .stu-filter-tab.active { background:#3b5bdb; color:#fff; border-color:#3b5bdb; }
+
+/* بطاقات واجبات للموبايل */
+.student-scope .stu-hw-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+.student-scope .stu-hw-card { border:1px solid #e3e6f0; border-radius:12px; padding:12px 14px; background:#fff; border-right:4px solid #17a2b8; }
+.student-scope .stu-hw-card.stu-hw-done { border-right-color:#28a745; }
+.student-scope .stu-hw-card.stu-hw-late { border-right-color:#dc3545; }
+.student-scope .stu-hw-card.stu-hw-review { border-right-color:#ffc107; }
+.student-scope .stu-hw-card h6 { margin-bottom:6px; }

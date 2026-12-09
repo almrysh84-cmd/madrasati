@@ -31,6 +31,20 @@
             </a>
         </div>
 
+        {{-- ===== بحث سريع ===== --}}
+        <form method="get" action="{{ url('/en/student_subjects') }}" class="d-flex align-items-center mb-3" style="gap:8px; max-width:360px">
+            <input type="hidden" name="term" value="{{ $term }}">
+            <div class="input-group">
+                <input type="search" name="q" value="{{ $q }}" class="form-control form-control-sm" placeholder="ابحث باسم المادة أو المعلم...">
+                <div class="input-group-append">
+                    <button class="btn btn-sm btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+            @if($q !== '')
+                <a href="{{ url('/en/student_subjects?term='.$term) }}" class="btn btn-sm btn-link">إلغاء</a>
+            @endif
+        </form>
+
         <h5 class="stu-section-title" style="font-size:.98rem;">
             @if($term == 1)
                 <i class="fas fa-calendar-alt"></i> مواد الفصل الأول ({{ $subjects->count() }})

@@ -15,9 +15,10 @@ class StudentHomeworkController extends Controller
      * عرض قائمة الواجبات الخاصة بالطالب المسجّل دخوله
      * بناءً على مرحلته/صفه/قسمه.
      */
-    public function index()
+    public function index(Request $request)
     {
         $student = auth()->user();
+        $statusFilter = (string) $request->get('status', 'all');
 
         // جلب الواجبات الخاصة بصف الطالب (مرحلة + صف). لا نُفلتر بالقسم لأن
         // section_id لدى بعض الطلاب قد يكون خاطئاً في البيانات المستوردة،
@@ -29,7 +30,41 @@ class StudentHomeworkController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('pages.Students.dashboard.homework_index', compact('homeworks'));
+        // تسليمات الطالب لتمييز حالة كل واجب
+        $subs = HomeworkSubmission::where('student_id', $student->id)
+            ->get()->keyBy('homework_id');
+
+        $counts = ['all'=>0,'new'=>0,'inprogress'=>0,'submitted'=>0,'returned'=>0,'late'=>0];
+        foreach ($homeworks as $hw) {
+            $sub = $subs->get($hw->id);
+            $isLate = $hw->due_date && \Carbon\Carbon::parse($hw->due_date)->lt(now()) && !$sub;
+            if ($sub) {
+                $hw->student_status = $sub->status; // submitted/graded/needs_review
+            } else {
+                $hw->student_status = $isLate ? 'late' : 'new';
+            }
+            $counts['all']++;
+            if ($hw->student_status === 'needs_review') $counts['returned']++;
+            elseif ($hw->student_status === 'graded') $counts['submitted']++;
+            elseif ($hw->student_status === 'submitted') $counts['inprogress']++;
+            elseif ($hw->student_status === 'late') $counts['late']++;
+            else $counts['new']++;
+        }
+
+        // فلترة حسب الحالة المطلوبة
+        if ($statusFilter !== 'all') {
+            $map = [
+                'new'        => ['new'],
+                'inprogress' => ['submitted'],
+                'submitted'  => ['graded'],
+                'returned'   => ['needs_review'],
+                'late'       => ['late'],
+            ];
+            $keep = $map[$statusFilter] ?? [];
+            $homeworks = $homeworks->filter(fn($h) => in_array($h->student_status, $keep))->values();
+        }
+
+        return view('pages.Students.dashboard.homework_index', compact('homeworks', 'statusFilter', 'counts'));
     }
 
     /**

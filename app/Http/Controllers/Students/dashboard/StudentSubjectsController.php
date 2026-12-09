@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Students\dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\Homework;
+use App\Models\Library;
+use App\Models\online_class;
 use App\Models\Quizze;
 use App\Models\Student;
 use App\Models\Subject;
@@ -22,6 +24,7 @@ class StudentSubjectsController extends Controller
     {
         $student = auth()->user();
         $term = $request->get('term', 1); // افتراضي: الترم الأول
+        $q = trim((string) $request->get('q', ''));
 
         // جلب المواد المرتبطة بصف الطالب + الترم المحدد (eager-load العلاقات)
         $subjects = Subject::with(['teacher', 'grade', 'classroom'])
@@ -30,6 +33,15 @@ class StudentSubjectsController extends Controller
             ->where('term', $term)
             ->orderBy('id')
             ->get();
+
+        // بحث نصي بسيط (الاسم مخزّن varchar JSON، لذا نُفلتر في PHP)
+        if ($q !== '') {
+            $subjects = $subjects->filter(function ($s) use ($q) {
+                $name = $s->getTranslation('name', 'ar');
+                return mb_stripos($name, $q) !== false
+                    || ($s->teacher && mb_stripos($s->teacher->getTranslation('name', 'ar'), $q) !== false);
+            })->values();
+        }
 
         // إحصائيات مجمّعة (3 استعلامات إجمالية بدلاً من 3 لكل مادة — يُلغي N+1)
         $subjectIds = $subjects->pluck('id');
@@ -65,7 +77,7 @@ class StudentSubjectsController extends Controller
             $subject->exams_taken = $subjDegrees->count();
         }
 
-        return view('pages.Students.dashboard.subjects_index', compact('subjects', 'term'));
+        return view('pages.Students.dashboard.subjects_index', compact('subjects', 'term', 'q'));
     }
 
     /**
@@ -121,9 +133,18 @@ class StudentSubjectsController extends Controller
         $presentCount = $attendanceRecords->where('attendence_status', 1)->count();
         $absentCount = $attendanceRecords->where('attendence_status', 0)->count();
 
+        // الدروس (الحصص الإلكترونية) + الملفات لمستوى الصف (لا يوجد subject_id في الجدولين)
+        $lessons = online_class::where('Grade_id', $student->Grade_id)
+            ->where('Classroom_id', $student->Classroom_id)
+            ->orderBy('start_at', 'desc')->take(15)->get();
+        $files = Library::where('Grade_id', $student->Grade_id)
+            ->where('Classroom_id', $student->Classroom_id)
+            ->orderByDesc('id')->take(20)->get();
+
         return view('pages.Students.dashboard.subjects_show', compact(
             'subject', 'homeworks', 'quizzes', 'degrees',
-            'attendanceRecords', 'presentCount', 'absentCount'
+            'attendanceRecords', 'presentCount', 'absentCount',
+            'lessons', 'files'
         ));
     }
 
