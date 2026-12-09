@@ -35,6 +35,7 @@ Route::group(
             // ==================== واجبات الطالب (Student Homework) ====================
             Route::get('my_homework', [\App\Http\Controllers\Students\dashboard\StudentHomeworkController::class, 'index'])->name('student.homework.index');
             Route::get('my_homework/{id}', [\App\Http\Controllers\Students\dashboard\StudentHomeworkController::class, 'show'])->name('student.homework.show');
+            Route::post('my_homework/{id}/submit', [\App\Http\Controllers\Students\dashboard\StudentHomeworkController::class, 'submit'])->name('student.homework.submit');
             Route::get('student_homework_download/{filename}', [\App\Http\Controllers\Students\dashboard\StudentHomeworkController::class, 'download'])->name('student.homework.download');
 
             // ==================== المواد الدراسية (Student Subjects) ====================

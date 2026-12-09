@@ -55,12 +55,19 @@
                         <form action="{{ route('student.take_quiz.submit', $quiz->id) }}" method="post">
                             @csrf
                             @php
-                                // فصل خيارات السؤال (المخزنة نصاً مفصولاً بـ " - ")
+                                // خيارات السؤال: true_false → صح/خطأ، وإلا options_json
+                                // إن وُجد، وإلا من الحقل answers مفصولة بـ" - ".
                                 $optionsOf = function ($question) {
                                     if ($question->question_type === 'true_false') {
                                         return ['صح', 'خطأ'];
                                     }
+                                    if (!empty($question->options_json) && is_array($question->options_json)) {
+                                        return array_values($question->options_json);
+                                    }
                                     return array_values(array_filter(array_map('trim', explode(' - ', (string) $question->answers))));
+                                };
+                                $isChoice = function ($t) {
+                                    return in_array($t, ['mcq_single', 'mcq_multiple', 'true_false'], true);
                                 };
                             @endphp
                             @foreach($quiz->questions as $question)
@@ -70,7 +77,7 @@
                                             {{ $loop->iteration }}. {{ $question->title }}
                                             <span class="badge badge-info float-left">{{ $question->score }} درجة</span>
                                         </h5>
-                                        @if(in_array($question->question_type, ['mcq', 'true_false']))
+                                        @if($isChoice($question->question_type))
                                             @foreach($optionsOf($question) as $option)
                                                 <div class="form-check mb-2">
                                                     <label class="form-check-label"

@@ -33,4 +33,13 @@ interface HomeworkRepositoryInterface
 
     // تنزيل ملف الواجب
     public function download($filename);
+
+    // عرض تسليمات الطلاب لواجب
+    public function submissions($id);
+
+    // تقييم تسليم يدوياً
+    public function gradeSubmission($request, $id);
+
+    // تنزيل ملف إجابة طالب
+    public function downloadSubmission($id);
 }

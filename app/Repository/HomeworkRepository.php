@@ -6,6 +6,7 @@ use App\Http\Traits\AttachFilesTrait;
 use App\Models\Grade;
 use App\Models\Homework;
 use App\Models\HomeworkQuestion;
+use App\Models\HomeworkSubmission;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Notifications\HomeworkCreatedNotification;
@@ -72,7 +73,7 @@ class HomeworkRepository implements HomeworkRepositoryInterface
             $homework->description = ['ar' => $request->description_ar, 'en' => $request->description_en];
             $homework->type = $request->type;
             $homework->due_date = $request->due_date;
-            $homework->score = $request->score;
+            $homework->score = ($request->score === '' || $request->score === null) ? null : (int) $request->score;
             $homework->subject_id = $request->subject_id;
             $homework->grade_id = $request->Grade_id;
             $homework->classroom_id = $request->Classroom_id;
@@ -173,7 +174,7 @@ class HomeworkRepository implements HomeworkRepositoryInterface
             $homework->description = ['ar' => $request->description_ar, 'en' => $request->description_en];
             $homework->type = $request->type;
             $homework->due_date = $request->due_date;
-            $homework->score = $request->score;
+            $homework->score = ($request->score === '' || $request->score === null) ? null : (int) $request->score;
             $homework->subject_id = $request->subject_id;
             $homework->grade_id = $request->Grade_id;
             $homework->classroom_id = $request->Classroom_id;
@@ -241,9 +242,39 @@ class HomeworkRepository implements HomeworkRepositoryInterface
             $question = new HomeworkQuestion();
             $question->homework_id = $request->homework_id;
             $question->title = $request->title;
-            $question->answers = $request->answers;
-            $question->right_answer = $request->right_answer;
-            $question->score = $request->score;
+
+            // نوع السؤال + الخيارات + الإجابة الصحيحة (للتصحيح التفاعلي الآلي)
+            $type = $request->input('question_type', 'mcq_single');
+            $question->question_type = in_array($type, ['mcq_single', 'true_false', 'essay']) ? $type : 'mcq_single';
+
+            if ($question->question_type === 'true_false') {
+                $options = ['صح', 'خطأ'];
+                $correct = $request->input('right_answer', 'صح');
+                $question->options_json = $options;
+                $question->correct_answers_json = [$correct];
+                $question->answers = implode(' - ', $options);
+                $question->right_answer = $correct;
+            } elseif ($question->question_type === 'mcq_single') {
+                // الخيارات تأتي نصاً (سطر لكل خيار) أو مفصولة بـ" - "
+                $raw = str_replace(["\r\n", "\r"], "\n", (string) $request->input('answers', ''));
+                $options = array_values(array_filter(array_map('trim', explode("\n", $raw)), fn ($v) => $v !== ''));
+                if (count($options) < 2) {
+                    // توافق مع الإدخال القديم (فصل بـ - )
+                    $options = array_values(array_filter(array_map('trim', explode(' - ', (string) $request->input('answers', '')))));
+                }
+                $correct = trim((string) $request->input('right_answer', ''));
+                $question->options_json = $options;
+                $question->correct_answers_json = $correct !== '' ? [$correct] : null;
+                $question->answers = implode(' - ', $options);
+                $question->right_answer = $correct;
+            } else { // essay
+                $question->options_json = null;
+                $question->correct_answers_json = null;
+                $question->answers = null;
+                $question->right_answer = null;
+            }
+
+            $question->score = $request->input('score', 5);
             $question->save();
 
             toastr()->success(trans('messages.success'));
@@ -289,5 +320,71 @@ class HomeworkRepository implements HomeworkRepositoryInterface
         }
 
         return \Illuminate\Support\Facades\Storage::disk('upload_attachments')->download($relative);
+    }
+
+    /**
+     * عرض تسليمات الطلاب لواجب معيّن (للمعلم).
+     */
+    public function submissions($id)
+    {
+        $homework = Homework::with(['subject', 'submissions.student'])->findOrFail($id);
+
+        if ($homework->teacher_id != auth()->user()->id) {
+            toastr()->error('لا تملك صلاحية عرض تسليمات هذا الواجب');
+            return redirect()->route('homework.index');
+        }
+
+        $submissions = $homework->submissions()->orderByDesc('submitted_at')->get();
+        return view('pages.Teachers.dashboard.Homework.submissions', compact('homework', 'submissions'));
+    }
+
+    /**
+     * تقييم تسليم يدوياً (للأسئلة المقالية / الملفات المرفوعة).
+     */
+    public function gradeSubmission($request, $id)
+    {
+        try {
+            $submission = HomeworkSubmission::findOrFail($id);
+            if ($submission->homework->teacher_id != auth()->user()->id) {
+                abort(403, 'غير مصرح لك بتقييم هذا التسليم');
+            }
+
+            $request->validate([
+                'score' => 'nullable|numeric|min:0',
+                'teacher_feedback' => 'nullable|string|max:2000',
+            ]);
+
+            $maxScore = $submission->homework->score ?? $submission->max_score;
+            $submission->score = $request->input('score');
+            $submission->max_score = $maxScore;
+            $submission->teacher_feedback = $request->input('teacher_feedback');
+            $submission->status = 'graded';
+            $submission->graded_at = now();
+            $submission->save();
+
+            toastr()->success('تم حفظ التقييم');
+            return redirect()->back();
+        } catch (\Exception $e) {
+            return redirect()->back()->with(['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * تنزيل ملف إجابة طالب (للتسليمات من نوع file/image).
+     */
+    public function downloadSubmission($id)
+    {
+        $submission = HomeworkSubmission::findOrFail($id);
+        if ($submission->homework->teacher_id != auth()->user()->id) {
+            abort(403, 'غير مصرح');
+        }
+        if (!$submission->file_path) {
+            abort(404, 'لا يوجد ملف لهذا التسليم');
+        }
+        $disk = \Illuminate\Support\Facades\Storage::disk('upload_attachments');
+        if (!$disk->exists($submission->file_path)) {
+            abort(404, 'الملف غير موجود');
+        }
+        return $disk->download($submission->file_path);
     }
 }

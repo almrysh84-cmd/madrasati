@@ -132,40 +132,66 @@
                                 @csrf
                                 <input type="hidden" name="homework_id" value="{{$homework->id}}">
                                 <div class="form-row">
-                                    <div class="col">
+                                    <div class="col-md-8">
                                         <label for="title">السؤال</label>
                                         <input type="text" name="title" class="form-control" required>
                                     </div>
-                                </div>
-                                <br>
-                                <div class="form-row">
-                                    <div class="col">
-                                        <label for="answers">الإجابات <span style="color: red; font-size: smaller">يجب فصل بعلامة - بين الإجابات</span></label>
-                                        <textarea name="answers" class="form-control" rows="3"></textarea>
+                                    <div class="col-md-4">
+                                        <label for="question_type">نوع السؤال</label>
+                                        <select class="custom-select" name="question_type" id="question_type" onchange="toggleQuestionFields()">
+                                            <option value="mcq_single">اختيار من متعدد</option>
+                                            <option value="true_false">صح / خطأ</option>
+                                            <option value="essay">مقالي</option>
+                                        </select>
                                     </div>
                                 </div>
                                 <br>
-                                <div class="form-row">
+                                <div class="form-row" id="options_row">
                                     <div class="col">
-                                        <label for="right_answer">الإجابة الصحيحة</label>
+                                        <label for="answers">الخيارات <span style="color: red; font-size: smaller">(خيار في كل سطر — للاختيار من متعدد)</span></label>
+                                        <textarea name="answers" id="answers" class="form-control" rows="4" placeholder="الخيار الأول&#10;الخيار الثاني&#10;الخيار الثالث"></textarea>
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="form-row" id="correct_row">
+                                    <div class="col">
+                                        <label for="right_answer">الإجابة الصحيحة <span style="color: red; font-size: smaller">(اكتب نص الخيار الصحيح كما هو، أو "صح"/"خطأ")</span></label>
                                         <input type="text" name="right_answer" class="form-control">
                                     </div>
                                     <div class="col">
-                                        <label for="score">الدرجة</label>
-                                        <select class="custom-select mr-sm-2" name="score">
-                                            <option value="5">5</option>
-                                            <option value="10">10</option>
-                                            <option value="15">15</option>
-                                            <option value="20">20</option>
-                                        </select>
+                                        <label for="score">درجة السؤال</label>
+                                        <input type="number" name="score" class="form-control" value="5" min="0" step="0.5">
                                     </div>
                                 </div>
                                 <br>
                                 <button class="btn btn-success btn-sm nextBtn btn-lg pull-right" type="submit">حفظ السؤال</button>
                             </form>
+                            <script>
+                                function toggleQuestionFields() {
+                                    var t = document.getElementById('question_type').value;
+                                    var opts = document.getElementById('options_row');
+                                    var corr = document.getElementById('correct_row');
+                                    if (t === 'essay') {
+                                        opts.style.display = 'none';
+                                        corr.style.display = 'none';
+                                    } else if (t === 'true_false') {
+                                        opts.style.display = 'none';
+                                        corr.style.display = '';
+                                    } else { // mcq_single
+                                        opts.style.display = '';
+                                        corr.style.display = '';
+                                    }
+                                }
+                            </script>
                         </div>
                     </div>
                     @endif
+
+                    {{-- رابط لعرض تسليمات الطلاب --}}
+                    <hr>
+                    <a href="{{ route('homework.submissions', $homework->id) }}" class="btn btn-info btn-sm">
+                        <i class="fas fa-inbox"></i> عرض تسليمات الطلاب
+                    </a>
 
                 </div>
             </div>

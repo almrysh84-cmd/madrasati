@@ -60,6 +60,9 @@ Route::group(
             Route::resource('homework', 'HomeworkController');
             Route::post('homework_question', 'HomeworkController@storeQuestion')->name('homework.question.store');
             Route::get('homework_question/{id}', 'HomeworkController@destroyQuestion')->name('homework.question.destroy');
+            Route::get('homework/{id}/submissions', 'HomeworkController@submissions')->name('homework.submissions');
+            Route::post('homework_submission/{id}/grade', 'HomeworkController@gradeSubmission')->name('homework.submission.grade');
+            Route::get('homework_submission/{id}/download', 'HomeworkController@downloadSubmission')->name('homework.submission.download');
             Route::get('homework_download/{filename}', 'HomeworkController@download')->name('homework.download');
 
             // ==================== التقديرات (Student Grades) ====================

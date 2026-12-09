@@ -60,4 +60,16 @@ class Homework extends Model
     {
         return $this->hasMany('App\Models\HomeworkQuestion', 'homework_id');
     }
+
+    // تسليمات الطلاب لهذا الواجب
+    public function submissions()
+    {
+        return $this->hasMany('App\Models\HomeworkSubmission', 'homework_id');
+    }
+
+    /** هل الواجب مقيّم بدرجة؟ (score فارغ/صفر = غير مقيّم) */
+    public function getIsGradedAttribute(): bool
+    {
+        return $this->score !== null && (int) $this->score > 0;
+    }
 }

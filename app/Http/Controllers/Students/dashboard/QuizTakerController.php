@@ -61,7 +61,7 @@ class QuizTakerController extends Controller
             $answer = trim((string) $request->input('answer_' . $question->id, ''));
             $maxScore += (float) $question->score;
 
-            if ($question->question_type === 'manual') {
+            if ($question->question_type === 'essay') {
                 // الأسئلة المقالية تحتاج تصحيحاً يدوياً من المعلم
                 if ($answer !== '') {
                     $needsManual = true;
@@ -73,8 +73,13 @@ class QuizTakerController extends Controller
                 continue; // سؤال متروك = صفر
             }
 
-            // مقارنة غير حساسة لحالة الأحرف (مطابقة لنمط الاختيار من متعدد)
-            $isCorrect = mb_strtolower($answer, 'UTF-8') === mb_strtolower(trim((string) $question->right_answer), 'UTF-8');
+            // الإجابات الصحيحة: من correct_answers_json إن وُجد، وإلا right_answer
+            $correctRaw = is_array($question->correct_answers_json) && !empty($question->correct_answers_json)
+                ? $question->correct_answers_json
+                : [trim((string) $question->right_answer)];
+            $correct = array_map(fn ($c) => mb_strtolower(trim((string) $c), 'UTF-8'), $correctRaw);
+
+            $isCorrect = in_array(mb_strtolower($answer, 'UTF-8'), $correct, true);
             if ($isCorrect) {
                 $total += (float) $question->score;
             }

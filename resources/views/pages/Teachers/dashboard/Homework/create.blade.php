@@ -91,13 +91,13 @@
 
                                     <div class="col">
                                         <div class="form-group">
-                                            <label for="score">الدرجة : <span class="text-danger">*</span></label>
-                                            <select class="custom-select mr-sm-2" name="score" required>
-                                                <option selected disabled>حدد الدرجة...</option>
+                                            <label for="score">الدرجة :</label>
+                                            <select class="custom-select mr-sm-2" name="score">
+                                                <option value="">غير مقيّن بدرجة</option>
                                                 <option value="5">5</option>
                                                 <option value="10">10</option>
                                                 <option value="15">15</option>
-                                                <option value="20">20</option>
+                                                <option value="20" selected>20</option>
                                                 <option value="25">25</option>
                                                 <option value="50">50</option>
                                                 <option value="100">100</option>

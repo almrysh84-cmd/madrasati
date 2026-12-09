@@ -68,4 +68,22 @@ class HomeworkController extends Controller
     {
         return $this->homework->download($filename);
     }
+
+    // عرض تسليمات الطلاب لواجب معيّن
+    public function submissions($id)
+    {
+        return $this->homework->submissions($id);
+    }
+
+    // تقييم تسليم يدوياً (للأسئلة المقالية / الملفات المرفوعة)
+    public function gradeSubmission(Request $request, $id)
+    {
+        return $this->homework->gradeSubmission($request, $id);
+    }
+
+    // تنزيل ملف إجابة الطالب
+    public function downloadSubmission($id)
+    {
+        return $this->homework->downloadSubmission($id);
+    }
 }
