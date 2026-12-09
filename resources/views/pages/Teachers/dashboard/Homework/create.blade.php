@@ -182,8 +182,11 @@
                 }
             });
 
-            // AJAX: تحميل الصفوف عند اختيار المرحلة (مقيّدة بصفوف المعلم فقط)
-            $('select[name="Grade_id"]').on('change', function () {
+            // AJAX: تحميل الصفوف عند اختيار المرحلة (مقيّدة بصفوف المعلم فقط).
+            // stopImmediatePropagation يمنع معالج footer-scripts العام غير المفلتر
+            // من ملء القائمة بكامل صفوف المدرسة فوق نتائجنا المفلترة.
+            $('select[name="Grade_id"]').on('change', function (e) {
+                e.stopImmediatePropagation();
                 var Grade_id = $(this).val();
                 if (Grade_id) {
                     $.ajax({
@@ -205,7 +208,8 @@
             });
 
             // AJAX: تحميل الأقسام عند اختيار الصف (مقيّدة بأقسام المعلم فقط)
-            $('select[name="Classroom_id"]').on('change', function () {
+            $('select[name="Classroom_id"]').on('change', function (e) {
+                e.stopImmediatePropagation();
                 var Classroom_id = $(this).val();
                 if (Classroom_id) {
                     $.ajax({

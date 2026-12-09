@@ -48,6 +48,49 @@ class ChildrenController extends Controller
         return view('pages.parents.Attendance.index', compact('students'));
     }
 
+    /**
+     * واجبات الأبناء — نفس منطق صفحة الطالب (تطابق صف+فصل+قسم)
+     */
+    public function homework()
+    {
+        $students = Student::with(['grade', 'classroom', 'section'])
+            ->where('parent_id', auth()->user()->id)->get();
+
+        $homeworkByStudent = [];
+        foreach ($students as $student) {
+            $homeworkByStudent[$student->id] = \App\Models\Homework::with(['subject', 'teacher'])
+                ->where('grade_id', $student->Grade_id)
+                ->where('classroom_id', $student->Classroom_id)
+                ->where('section_id', $student->section_id)
+                ->orderBy('due_date', 'asc')
+                ->orderBy('created_at', 'desc')
+                ->get();
+        }
+
+        return view('pages.parents.homework', compact('students', 'homeworkByStudent'));
+    }
+
+    /**
+     * اختبارات الأبناء — نفس منطق صفحة الطالب (تطابق صف+فصل+قسم)
+     */
+    public function quizzes()
+    {
+        $students = Student::with(['grade', 'classroom', 'section'])
+            ->where('parent_id', auth()->user()->id)->get();
+
+        $quizzesByStudent = [];
+        foreach ($students as $student) {
+            $quizzesByStudent[$student->id] = \App\Models\Quizze::with(['subject', 'teacher'])
+                ->where('grade_id', $student->Grade_id)
+                ->where('classroom_id', $student->Classroom_id)
+                ->where('section_id', $student->section_id)
+                ->orderBy('id', 'desc')
+                ->get();
+        }
+
+        return view('pages.parents.quizzes', compact('students', 'quizzesByStudent'));
+    }
+
     public function attendanceSearch(Request $request)
     {
         $request->validate([

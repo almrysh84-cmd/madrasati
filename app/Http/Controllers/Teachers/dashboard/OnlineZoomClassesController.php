@@ -91,9 +91,21 @@ class OnlineZoomClassesController extends Controller
 
             $info = online_class::find($id);
 
+            // حماية: معرّف غير موجود (كان يتسبب في null-deref 500) أو حصة غير مملوكة
+            // لهذا المعلم (كان يمكن لأي معلم حذف حصة زميله)
+            if (!$info) {
+                toastr()->error('الحصة غير موجودة');
+                return redirect()->route('online_zoom_classes.index');
+            }
+            if ($info->created_by !== auth()->user()->email) {
+                abort(403, 'غير مصرح لك بحذف هذه الحصة');
+            }
+
             if ($info->integration == true) {
                 $meeting = Zoom::meeting()->find($request->meeting_id);
-                $meeting->delete();
+                if ($meeting) {
+                    $meeting->delete();
+                }
                 online_class::destroy($id);
             } else {
 

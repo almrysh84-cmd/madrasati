@@ -108,7 +108,16 @@
     @toastr_render
     <script>
         $(document).ready(function () {
-            $('select[name="Grade_id"]').on('change', function () {
+            // المعرّفات المسموحة للمعلم (من أقسامه المسندة) لفلترة نتائج AJAX
+            var allowedClassroomIds = @json($allowedClassroomIds ?? []);
+            var allowedSectionIds   = @json($allowedSectionIds   ?? []);
+            function allowed(set, id) { return !set.length || set.indexOf(parseInt(id)) !== -1; }
+
+            // AJAX: الصفوف عند تغيير المرحلة (مقيّدة بصفوف المعلم فقط).
+            // stopImmediatePropagation يمنع معالج footer-scripts العام غير المفلتر
+            // (كان السكربت السابق هنا يملأ select[name="Class_id"] غير الموجود أصلاً).
+            $('select[name="Grade_id"]').on('change', function (e) {
+                e.stopImmediatePropagation();
                 var Grade_id = $(this).val();
                 if (Grade_id) {
                     $.ajax({
@@ -116,14 +125,35 @@
                         type: "GET",
                         dataType: "json",
                         success: function (data) {
-                            $('select[name="Class_id"]').empty();
+                            $('select[name="Classroom_id"]').empty();
                             $.each(data, function (key, value) {
-                                $('select[name="Class_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                if (allowed(allowedClassroomIds, key)) {
+                                    $('select[name="Classroom_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                }
                             });
                         },
                     });
-                } else {
-                    console.log('AJAX load did not work');
+                }
+            });
+
+            // AJAX: الأقسام عند تغيير الصف (مقيّدة بأقسام المعلم فقط)
+            $('select[name="Classroom_id"]').on('change', function (e) {
+                e.stopImmediatePropagation();
+                var Classroom_id = $(this).val();
+                if (Classroom_id) {
+                    $.ajax({
+                        url: "{{ URL::to('Get_Sections') }}/" + Classroom_id,
+                        type: "GET",
+                        dataType: "json",
+                        success: function (data) {
+                            $('select[name="section_id"]').empty();
+                            $.each(data, function (key, value) {
+                                if (allowed(allowedSectionIds, key)) {
+                                    $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                }
+                            });
+                        },
+                    });
                 }
             });
         });

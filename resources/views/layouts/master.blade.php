@@ -41,7 +41,21 @@
                     </div>
                     <div class="col-sm-6">
                         <ol class="breadcrumb pt-0 pr-0 float-left float-sm-right ">
-                            <li class="breadcrumb-item"><a href="{{ url('/dashboard') }}"
+                            @php
+                                // عزل المدارس: رابط لوحة التحكم في الـbreadcrumb يتبع
+                                // دور المستخدم — لا /dashboard الإداري للجميع.
+                                $bcGuard = 'web';
+                                foreach (['student', 'teacher', 'parent', 'web'] as $g) {
+                                    if (auth($g)->check()) { $bcGuard = $g; break; }
+                                }
+                                $bcUrl = match ($bcGuard) {
+                                    'teacher' => route('dashboard.teachers'),
+                                    'student' => route('dashboard.Students'),
+                                    'parent'  => route('dashboard.parents'),
+                                    default   => url('/dashboard'),
+                                };
+                            @endphp
+                            <li class="breadcrumb-item"><a href="{{ $bcUrl }}"
                                     class="default-color">{{ trans('main_trans.Dashboard') }}</a></li>
                             <li class="breadcrumb-item active">@yield('PageTitle')</li>
                         </ol>

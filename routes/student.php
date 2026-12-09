@@ -44,10 +44,10 @@ Route::group(
             Route::post('student_subjects/{subjectId}/messages', [\App\Http\Controllers\Students\dashboard\StudentSubjectsController::class, 'sendMessage'])->name('student.subjects.sendMessage');
 
             // ==================== أداء الاختبار المتقدم (Quiz Taker) ====================
-            Route::get('take_quiz/{quizId}', function ($quizId) {
-                $quiz = \App\Models\Quizze::with('questions')->findOrFail($quizId);
-                return view('pages.Students.dashboard.quiz_taker_page', compact('quiz'));
-            })->name('student.take_quiz');
+            // (كان مكون Livewire quiz-taker مفقوداً → 500؛ الآن controller كامل
+            //  يتحقق من صف/فصل/قسم الطالب ويصحح الأسئلة الموضوعية آلياً)
+            Route::get('take_quiz/{quizId}', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'show'])->name('student.take_quiz');
+            Route::post('take_quiz/{quizId}/submit', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'submit'])->name('student.take_quiz.submit');
         });
 
         // ==================== لوحة الإعلانات (Announcements Board) ====================

@@ -109,7 +109,7 @@ class StudentController extends Controller
     public function attendanceReport()
     {
 
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
+        $ids = $this->mySectionIds();
         $students = Student::whereIn('section_id', $ids)->get();
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
         return view('pages.Teachers.dashboard.students.attendance_report', compact('students', 'subjects'));
@@ -128,7 +128,7 @@ class StudentController extends Controller
         ]);
 
 
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
+        $ids = $this->mySectionIds();
         $students = Student::whereIn('section_id', $ids)->get();
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
 

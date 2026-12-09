@@ -64,12 +64,16 @@ class QuestionBankRepository implements QuestionBankRepositoryInterface
     {
         DB::beginTransaction();
         try {
+            // تحقق أن المادة ضمن مدرسة المعلم (exists العادي في FormRequest يتجاوز
+            // عزل الـtenant فيمكن نظرياً إرفاق سؤال بمادة مدرسة أخرى)
+            $subject = \App\Models\Subject::findOrFail($request->subject_id);
+
             $question = new QuestionBank();
             $question->question = ['ar' => $request->question_ar, 'en' => $request->question_en ?? $request->question_ar];
             $question->type = $request->type;
             $question->level = $request->level;
             $question->score = $request->score;
-            $question->subject_id = $request->subject_id;
+            $question->subject_id = $subject->id;
             $question->grade_id = $request->Grade_id;
             $question->created_by = auth()->user()->id;
             $question->is_shared = $request->has('is_shared') ? true : false;

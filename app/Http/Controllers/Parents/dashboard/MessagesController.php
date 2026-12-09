@@ -29,9 +29,13 @@ class MessagesController extends Controller
         $childIds = $children->pluck('id');
         $childSectionIds = $children->pluck('section_id');
 
-        // المعلمون عبر subjects
+        // المعلمون عبر subjects — مع فلتر tenant (DB::table يتجاوز عزل الموديلات)
+        $ctxId = app(\App\Services\TenantContext::class)->id();
         $teacherIdsFromSubjects = DB::table('subjects')
             ->whereIn('subjects.classroom_id', $children->pluck('Classroom_id'))
+            ->where(function ($q) use ($ctxId) {
+                $q->where('subjects.tenant_id', $ctxId)->orWhereNull('subjects.tenant_id');
+            })
             ->pluck('teacher_id')
             ->unique();
 
@@ -97,11 +101,15 @@ class MessagesController extends Controller
      */
     public function store(Request $request, $teacherId)
     {
+        // الملكية: الطالب المرفق كسياق للرسالة يجب أن يكون ابناً لهذا ولي الأمر
+        // (exists العادي يتجاوز عزل المدرسة فيمكن تمرير معرّف طالب مدرسة أخرى → 500)
+        $myChildrenIds = Student::where('parent_id', auth()->user()->id)->pluck('id')->all();
         $request->validate([
             'body'        => 'required|string|max:2000',
-            'student_id'  => 'nullable|exists:students,id',
+            'student_id'  => 'nullable|in:' . implode(',', $myChildrenIds),
         ], [
-            'body.required' => 'يرجى كتابة نص الرسالة',
+            'body.required'  => 'يرجى كتابة نص الرسالة',
+            'student_id.in'  => 'الطالب المحدد ليس من أبنائك',
         ]);
 
         $parentId = auth()->user()->id;
@@ -121,7 +129,7 @@ class MessagesController extends Controller
             ? Student::find($request->student_id)->getTranslation('name', 'ar')
             : null;
         $parentName = auth()->user()->getTranslation('Name_Father', 'ar');
-        $conversationUrl = '/en/teacher_messages/' . $parentId;
+        $conversationUrl = '/' . app()->getLocale() . '/teacher_messages/' . $parentId;
 
         $teacher->notify(new NewMessageNotification(
             $parentName,

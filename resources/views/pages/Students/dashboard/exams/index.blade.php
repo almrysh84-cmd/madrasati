@@ -60,7 +60,7 @@
                                         <small class="text-muted">/ {{ $quizze->questions->sum('score') }}</small>
                                     @endif
                                 @else
-                                    <a href="{{ url('/en/take_quiz/' . $quizze->id) }}" class="stu-btn stu-btn-outline">
+                                    <a href="{{ route('student.take_quiz', $quizze->id) }}" class="stu-btn stu-btn-outline">
                                         <i class="fas fa-pen"></i> أداء الاختبار
                                     </a>
                                 @endif

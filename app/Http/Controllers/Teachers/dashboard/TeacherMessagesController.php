@@ -52,12 +52,14 @@ class TeacherMessagesController extends Controller
         $teacherId = auth()->user()->id;
         $parent = My_Parent::findOrFail($parentId);
 
-        $messages = Message::where(function ($q) use ($parentId, $teacherId) {
-            $q->where('sender_type', 'parent')->where('sender_id', $parentId)
-              ->where('receiver_type', 'teacher')->where('receiver_id', $teacherId);
-        })->orWhere(function ($q) use ($parentId, $teacherId) {
-            $q->where('sender_type', 'teacher')->where('sender_id', $teacherId)
-              ->where('receiver_type', 'parent')->where('receiver_id', $parentId);
+        $messages = Message::where(function ($outer) use ($parentId, $teacherId) {
+            $outer->where(function ($q) use ($parentId, $teacherId) {
+                $q->where('sender_type', 'parent')->where('sender_id', $parentId)
+                  ->where('receiver_type', 'teacher')->where('receiver_id', $teacherId);
+            })->orWhere(function ($q) use ($parentId, $teacherId) {
+                $q->where('sender_type', 'teacher')->where('sender_id', $teacherId)
+                  ->where('receiver_type', 'parent')->where('receiver_id', $parentId);
+            });
         })->orderBy('created_at', 'asc')->get();
 
         // تحديد رسائل ولي الأمر كمقروءة
@@ -96,7 +98,7 @@ class TeacherMessagesController extends Controller
 
         // إرسال إشعار لولي الأمر
         $teacherName = auth()->user()->getTranslation('name', 'ar');
-        $conversationUrl = '/en/parent_messages/' . $teacherId;
+        $conversationUrl = '/' . app()->getLocale() . '/parent_messages/' . $teacherId;
 
         $parent->notify(new NewMessageNotification(
             $teacherName,
@@ -149,12 +151,14 @@ class TeacherMessagesController extends Controller
         $teacherId = auth()->user()->id;
         $student = Student::findOrFail($studentId);
 
-        $messages = Message::where(function ($q) use ($studentId, $teacherId) {
-            $q->where('sender_type', 'student')->where('sender_id', $studentId)
-              ->where('receiver_type', 'teacher')->where('receiver_id', $teacherId);
-        })->orWhere(function ($q) use ($studentId, $teacherId) {
-            $q->where('sender_type', 'teacher')->where('sender_id', $teacherId)
-              ->where('receiver_type', 'student')->where('receiver_id', $studentId);
+        $messages = Message::where(function ($outer) use ($studentId, $teacherId) {
+            $outer->where(function ($q) use ($studentId, $teacherId) {
+                $q->where('sender_type', 'student')->where('sender_id', $studentId)
+                  ->where('receiver_type', 'teacher')->where('receiver_id', $teacherId);
+            })->orWhere(function ($q) use ($studentId, $teacherId) {
+                $q->where('sender_type', 'teacher')->where('sender_id', $teacherId)
+                  ->where('receiver_type', 'student')->where('receiver_id', $studentId);
+            });
         })->orderBy('created_at', 'asc')->get();
 
         // تحديد رسائل الطالب كمقروءة

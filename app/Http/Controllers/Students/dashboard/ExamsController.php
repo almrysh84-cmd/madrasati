@@ -35,8 +35,9 @@ class ExamsController extends Controller
 
     public function show($quizze_id)
     {
-        $student_id = Auth::user()->id;
-        return view('pages.Students.dashboard.exams.show', compact('quizze_id', 'student_id'));
+        // كان هذا المسار يعرض قالباً بمكون Livewire مفقود (show-question) → 500.
+        // الآن يُحوَّل إلى صفحة أداء الاختبار الحقيقية (QuizTakerController).
+        return redirect()->route('student.take_quiz', $quizze_id);
     }
 
 

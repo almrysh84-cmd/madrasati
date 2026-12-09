@@ -190,6 +190,25 @@ class SchoolController extends Controller
         if (!$school) {
             abort(404, 'المدرسة غير موجودة أو غير مفعّلة.');
         }
+
+        // عزل المدارس: مستخدم مسجّل دخوله لا يتجول في صفحات مدارس أخرى.
+        // طالب/معلم/ولي أمر يُعاد للوحته دائماً؛ ومدير مدرسة (غير super_admin)
+        // يُعاد للوحته أيضاً مهما كان slug المطلوب. super_admin فقط يُسمح له
+        // بزيارة أي مدرسة (يديرها كلها) ويتابع التبديل كما هو.
+        foreach ([
+            'teacher' => 'dashboard.teachers',
+            'student' => 'dashboard.Students',
+            'parent'  => 'dashboard.parents',
+        ] as $guard => $routeName) {
+            if (\Illuminate\Support\Facades\Auth::guard($guard)->check()) {
+                return redirect()->route($routeName);
+            }
+        }
+        $admin = \Illuminate\Support\Facades\Auth::guard('web')->user();
+        if ($admin && $admin->role !== 'super_admin') {
+            return redirect()->route('dashboard');
+        }
+
         // ثبّت سياق المدرسة في الجلسة صراحةً (يضمن عمل بقية الطلبات ضمنها).
         $this->tenants->switchTo($school->id);
         $loginBase = url('/' . $school->slug . '/login');
