@@ -89,26 +89,49 @@
                     <hr>
                     <div class="col-xs-12">
                         <div class="col-md-12">
-                            <h4>قائمة الأسئلة</h4><br>
+                            <h4>قائمة الأسئلة <span class="badge badge-warning">{{ $questions->count() }}</span></h4><br>
                             <div class="table-responsive">
                                 <table id="datatable" class="table table-hover table-sm table-bordered p-0" data-page-length="50" style="text-align: center">
                                     <thead>
                                     <tr>
                                         <th class="alert-success">#</th>
                                         <th class="alert-success">السؤال</th>
-                                        <th class="alert-success">الإجابات</th>
+                                        <th class="alert-success">الخيارات</th>
                                         <th class="alert-success">الإجابة الصحيحة</th>
+                                        <th class="alert-success">النوع</th>
                                         <th class="alert-success">الدرجة</th>
                                         <th class="alert-success">العمليات</th>
                                     </tr>
                                     </thead>
                                     <tbody>
                                     @forelse($questions as $question)
+                                        @php
+                                            $typeLabels = ['mcq_single'=>'اختيار من متعدد','true_false'=>'صح / خطأ','essay'=>'مقالي'];
+                                            $typeBadges = ['mcq_single'=>'primary','true_false'=>'info','essay'=>'secondary'];
+                                        @endphp
                                         <tr>
                                             <td>{{ $loop->iteration}}</td>
-                                            <td>{{$question->title}}</td>
-                                            <td>{{$question->answers}}</td>
-                                            <td>{{$question->right_answer}}</td>
+                                            <td style="text-align:right">{{$question->title}}</td>
+                                            <td style="text-align:right">
+                                                @if(in_array($question->question_type,['mcq_single','true_false'],true))
+                                                    @foreach($question->options_array as $opt)
+                                                        @php $isCorrect = in_array(trim((string)$opt), array_map('trim', $question->correct_array), true); @endphp
+                                                        <span class="badge {{ $isCorrect ? 'badge-success' : 'badge-light' }}" style="margin:2px; border:1px solid #ccc">
+                                                            {{ $opt }}
+                                                        </span>
+                                                    @endforeach
+                                                @else
+                                                    <span class="text-muted">—</span>
+                                                @endif
+                                            </td>
+                                            <td style="text-align:right">
+                                                @if(in_array($question->question_type,['mcq_single','true_false'],true))
+                                                    <span class="text-success"><strong>{{ $question->correct_array[0] ?? '-' }}</strong></span>
+                                                @else
+                                                    <span class="text-muted">يقيّمها المعلم يدوياً</span>
+                                                @endif
+                                            </td>
+                                            <td><span class="badge badge-{{ $typeBadges[$question->question_type] ?? 'secondary' }}">{{ $typeLabels[$question->question_type] ?? $question->question_type }}</span></td>
                                             <td>{{$question->score}}</td>
                                             <td>
                                                 <a href="{{route('homework.question.destroy',$question->id)}}" class="btn btn-danger btn-sm" title="حذف السؤال" onclick="return confirm('هل أنت متأكد من حذف هذا السؤال؟')">
@@ -118,23 +141,26 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6" class="alert-danger">لا توجد أسئلة حاليا</td>
+                                            <td colspan="7" class="alert-danger">لا توجد أسئلة حاليا — أضف أول سؤال بالأسفل</td>
                                         </tr>
                                     @endforelse
                                     </tbody>
                                 </table>
                             </div>
 
-                            <!-- نموذج إضافة سؤال جديد -->
+                            <!-- نموذج إضافة سؤال جديد (تفاعلي) -->
                             <hr>
-                            <h4>إضافة سؤال جديد</h4><br>
-                            <form action="{{route('homework.question.store')}}" method="post" autocomplete="off">
+                            <h4><i class="fas fa-plus-circle"></i> إضافة سؤال جديد</h4><br>
+                            <form id="question_form" action="{{route('homework.question.store')}}" method="post" autocomplete="off">
                                 @csrf
                                 <input type="hidden" name="homework_id" value="{{$homework->id}}">
+                                <input type="hidden" name="answers" id="f_answers" value="">
+                                <input type="hidden" name="right_answer" id="f_right_answer" value="">
+
                                 <div class="form-row">
                                     <div class="col-md-8">
-                                        <label for="title">السؤال</label>
-                                        <input type="text" name="title" class="form-control" required>
+                                        <label for="title">نص السؤال <span style="color:red">*</span></label>
+                                        <input type="text" name="title" id="f_title" class="form-control" required>
                                     </div>
                                     <div class="col-md-4">
                                         <label for="question_type">نوع السؤال</label>
@@ -146,42 +172,144 @@
                                     </div>
                                 </div>
                                 <br>
-                                <div class="form-row" id="options_row">
-                                    <div class="col">
-                                        <label for="answers">الخيارات <span style="color: red; font-size: smaller">(خيار في كل سطر — للاختيار من متعدد)</span></label>
-                                        <textarea name="answers" id="answers" class="form-control" rows="4" placeholder="الخيار الأول&#10;الخيار الثاني&#10;الخيار الثالث"></textarea>
-                                    </div>
+
+                                {{-- حقل الخيارات الديناميكي (mcq) --}}
+                                <div id="options_row">
+                                    <label>الخيارات <span style="color:red;font-size:smaller">*</span> — انقر على الدائرة بجانب الخيار الصحيح لتحديده:</label>
+                                    <div id="options_list"></div>
+                                    <button type="button" class="btn btn-outline-success btn-sm mt-2" id="add_option_btn">
+                                        <i class="fas fa-plus"></i> إضافة خيار
+                                    </button>
                                 </div>
                                 <br>
-                                <div class="form-row" id="correct_row">
+
+                                {{-- صح/خطأ --}}
+                                <div class="form-row" id="tf_row" style="display:none">
                                     <div class="col">
-                                        <label for="right_answer">الإجابة الصحيحة <span style="color: red; font-size: smaller">(اكتب نص الخيار الصحيح كما هو، أو "صح"/"خطأ")</span></label>
-                                        <input type="text" name="right_answer" class="form-control">
+                                        <label>الإجابة الصحيحة:</label><br>
+                                        <div class="btn-group" role="group">
+                                            <label class="btn btn-outline-success"><input type="radio" name="tf_correct" value="صح" class="d-none"> صح</label>
+                                            <label class="btn btn-outline-danger"><input type="radio" name="tf_correct" value="خطأ" class="d-none"> خطأ</label>
+                                        </div>
                                     </div>
                                     <div class="col">
                                         <label for="score">درجة السؤال</label>
-                                        <input type="number" name="score" class="form-control" value="5" min="0" step="0.5">
+                                        <input type="number" name="score" id="f_score" class="form-control" value="5" min="0" step="0.5">
                                     </div>
                                 </div>
+
+                                {{-- الدرجة للمقالي --}}
+                                <div class="form-row" id="essay_row" style="display:none">
+                                    <div class="col-md-4">
+                                        <label for="score">درجة السؤال</label>
+                                        <input type="number" name="score" id="f_score_essay" class="form-control" value="5" min="0" step="0.5">
+                                    </div>
+                                    <div class="col-md-8">
+                                        <div class="alert alert-info mb-0" style="font-size:smaller">
+                                            <i class="fas fa-info-circle"></i> السؤال المقالي لا يُصحَّح آلياً — ستقيّمه يدوياً من شاشة «التسليمات».
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <br>
-                                <button class="btn btn-success btn-sm nextBtn btn-lg pull-right" type="submit">حفظ السؤال</button>
+                                <button class="btn btn-success btn-lg" type="submit">
+                                    <i class="fas fa-save"></i> حفظ السؤال
+                                </button>
                             </form>
                             <script>
-                                function toggleQuestionFields() {
-                                    var t = document.getElementById('question_type').value;
-                                    var opts = document.getElementById('options_row');
-                                    var corr = document.getElementById('correct_row');
-                                    if (t === 'essay') {
-                                        opts.style.display = 'none';
-                                        corr.style.display = 'none';
-                                    } else if (t === 'true_false') {
-                                        opts.style.display = 'none';
-                                        corr.style.display = '';
-                                    } else { // mcq_single
-                                        opts.style.display = '';
-                                        corr.style.display = '';
-                                    }
+                            (function () {
+                                var typeSel = document.getElementById('question_type');
+                                var optionsRow = document.getElementById('options_row');
+                                var tfRow = document.getElementById('tf_row');
+                                var essayRow = document.getElementById('essay_row');
+                                var list = document.getElementById('options_list');
+                                var addBtn = document.getElementById('add_option_btn');
+                                var optIdx = 0;
+
+                                function esc(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+                                function addOption(value) {
+                                    var i = optIdx++;
+                                    var row = document.createElement('div');
+                                    row.className = 'input-group mb-2 qopt';
+                                    row.innerHTML =
+                                        '<div class="input-group-prepend">'+
+                                          '<span class="input-group-text" style="cursor:pointer;background:#fff" title="تحديد كإجابة صحيحة">'+
+                                            '<input type="radio" name="correct_option" class="correct_radio">'+
+                                          '</span>'+
+                                        '</div>'+
+                                        '<input type="text" class="form-control opt_text" placeholder="نص الخيار ' + (i+1) + '" value="' + esc(value||'') + '">'+
+                                        '<div class="input-group-append">'+
+                                          '<button type="button" class="btn btn-outline-danger remove_opt"><i class="fas fa-times"></i></button>'+
+                                        '</div>';
+                                    list.appendChild(row);
+                                    // تمييز المحدد
+                                    var radio = row.querySelector('.correct_radio');
+                                    radio.addEventListener('change', function () {
+                                        document.querySelectorAll('.correct_radio').forEach(function (r) {
+                                            var span = r.closest('.input-group-text');
+                                            span.style.background = r.checked ? '#28a745' : '#fff';
+                                            span.style.color = r.checked ? '#fff' : '#000';
+                                        });
+                                    });
+                                    row.querySelector('.remove_opt').addEventListener('click', function () {
+                                        row.remove();
+                                    });
                                 }
+
+                                addBtn.addEventListener('click', function(){ addOption(''); });
+
+                                window.toggleQuestionFields = function () {
+                                    var t = typeSel.value;
+                                    if (t === 'essay') {
+                                        optionsRow.style.display = 'none';
+                                        tfRow.style.display = 'none';
+                                        essayRow.style.display = 'flex';
+                                    } else if (t === 'true_false') {
+                                        optionsRow.style.display = 'none';
+                                        tfRow.style.display = 'flex';
+                                        essayRow.style.display = 'none';
+                                    } else {
+                                        optionsRow.style.display = '';
+                                        tfRow.style.display = 'none';
+                                        essayRow.style.display = 'none';
+                                        if (list.children.length === 0) { addOption(''); addOption(''); }
+                                    }
+                                };
+
+                                // قبل الإرسال: نحوّل الخيارات الديناميكية إلى حقول مخفية يفهمها الخادم
+                                document.getElementById('question_form').addEventListener('submit', function (e) {
+                                    var t = typeSel.value;
+                                    if (t === 'mcq_single') {
+                                        var opts = [];
+                                        var correct = '';
+                                        list.querySelectorAll('.qopt').forEach(function (row) {
+                                            var txt = row.querySelector('.opt_text').value.trim();
+                                            if (txt !== '') {
+                                                opts.push(txt);
+                                                if (row.querySelector('.correct_radio').checked) correct = txt;
+                                            }
+                                        });
+                                        if (opts.length < 2) {
+                                            alert('أضف خيارين على الأقل.');
+                                            e.preventDefault(); return;
+                                        }
+                                        if (correct === '') {
+                                            alert('حدّد الخيار الصحيح بالنقر على الدائرة بجانبه.');
+                                            e.preventDefault(); return;
+                                        }
+                                        document.getElementById('f_answers').value = opts.join('\n');
+                                        document.getElementById('f_right_answer').value = correct;
+                                    } else if (t === 'true_false') {
+                                        var tf = document.querySelector('input[name="tf_correct"]:checked');
+                                        if (!tf) { alert('حدد الإجابة الصحيحة (صح / خطأ).'); e.preventDefault(); return; }
+                                        document.getElementById('f_right_answer').value = tf.value;
+                                        document.getElementById('f_answers').value = 'صح\nخطأ';
+                                    }
+                                });
+
+                                toggleQuestionFields();
+                            })();
                             </script>
                         </div>
                     </div>
