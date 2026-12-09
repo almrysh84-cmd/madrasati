@@ -36,12 +36,16 @@ class QuizzRepository implements QuizzRepositoryInterface
             $quizzes->subject_id = $request->subject_id;
             $quizzes->grade_id = $request->Grade_id;
             $quizzes->classroom_id = $request->Classroom_id;
-            $quizzes->section_id = $request->section_id;
+            // القسم اختياري: إن تُرك فارغاً يصبح الاختبار لكل طلاب الصف.
+            $quizzes->section_id = ($request->section_id === '' || $request->section_id === null) ? null : (int) $request->section_id;
             $quizzes->teacher_id = $request->teacher_id;
             $quizzes->save();
 
-            // ===== إرسال إشعار للطلاب في القسم المعني =====
-            $students = Student::where('section_id', $request->section_id)->get();
+            // ===== إرسال إشعار للطلاب المعنيين (القسم إن وُجد، وإلا كل طلاب الصف) =====
+            $students = $quizzes->section_id
+                ? Student::where('section_id', $quizzes->section_id)->get()
+                : Student::where('Grade_id', $quizzes->grade_id)
+                    ->where('Classroom_id', $quizzes->classroom_id)->get();
             $subjectName = $quizzes->subject ? $quizzes->subject->getTranslation('name', 'ar') : null;
             $gradeName = $quizzes->grade ? $quizzes->grade->getTranslation('Name', 'ar') : null;
             foreach ($students as $student) {
@@ -76,7 +80,7 @@ class QuizzRepository implements QuizzRepositoryInterface
             $quizz->subject_id = $request->subject_id;
             $quizz->grade_id = $request->Grade_id;
             $quizz->classroom_id = $request->Classroom_id;
-            $quizz->section_id = $request->section_id;
+            $quizz->section_id = ($request->section_id === '' || $request->section_id === null) ? null : (int) $request->section_id;
             $quizz->teacher_id = $request->teacher_id;
             $quizz->save();
             toastr()->success(trans('messages.Update'));

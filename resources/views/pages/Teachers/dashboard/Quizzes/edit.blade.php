@@ -146,14 +146,23 @@
                         type: "GET",
                         dataType: "json",
                         success: function (data) {
-                            $('select[name="section_id"]').empty();
+                            var $s = $('select[name="section_id"]');
+                            $s.empty();
+                            $s.append('<option value="" selected disabled>القسم (اختياري)...</option>');
+                            var shown = 0;
                             $.each(data, function (key, value) {
                                 if (allowed(allowedSectionIds, key)) {
-                                    $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                    $s.append('<option value="' + key + '">' + value + '</option>');
+                                    shown++;
                                 }
                             });
+                            if (!shown) {
+                                $s.append('<option value="" disabled>لا توجد أقسام مسندة لك في هذا الصف</option>');
+                            }
                         },
                     });
+                } else {
+                    $('select[name="section_id"]').empty().append('<option value="" selected disabled>القسم (اختياري)...</option>');
                 }
             });
         });

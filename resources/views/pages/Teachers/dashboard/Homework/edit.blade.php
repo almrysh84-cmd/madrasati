@@ -205,14 +205,17 @@
                         success: function (data) {
                             var $sel = $('select[name="section_id"]');
                             $sel.empty();
-                            $sel.append('<option value="">— بدون قسم —</option>');
+                            $sel.append('<option value="" selected>— بدون قسم (لكل الصف) —</option>');
                             $.each(data, function (key, value) {
                                 $sel.append('<option value="' + key + '">' + value + '</option>');
                             });
+                            if (!Object.keys(data).length) {
+                                $sel.append('<option value="" disabled>لا توجد أقسام لهذا الصف</option>');
+                            }
                         },
                     });
                 } else {
-                    $('select[name="section_id"]').empty();
+                    $('select[name="section_id"]').empty().append('<option value="" selected>— بدون قسم (لكل الصف) —</option>');
                 }
             });
         });

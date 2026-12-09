@@ -92,25 +92,33 @@
 
 <script>
     $(document).ready(function() {
+        // ضمان ظهور placeholder لحقل القسم/الصف في كل شاشة قبل الاختيار
+        $('select[name="section_id"], select[name="Classroom_id"]').each(function () {
+            if (!$(this).find('option').length) {
+                $(this).append('<option value="" selected disabled>{{ trans('Parent_trans.Choose') ?? 'اختر' }}...</option>');
+            }
+        });
         $('select[name="Classroom_id"]').on('change', function() {
             var Classroom_id = $(this).val();
+            var $sect = $('select[name="section_id"]');
             if (Classroom_id) {
                 $.ajax({
                     url: "{{ URL::to('Get_Sections') }}/" + Classroom_id,
                     type: "GET",
                     dataType: "json",
                     success: function(data) {
-                        $('select[name="section_id"]').empty();
+                        $sect.empty();
+                        $sect.append('<option value="" selected disabled>{{ trans('Students_trans.section') ?? 'القسم' }} (اختياري)...</option>');
                         $.each(data, function(key, value) {
-                            $('select[name="section_id"]').append(
-                                '<option value="' + key + '">' + value +
-                                '</option>');
+                            $sect.append('<option value="' + key + '">' + value + '</option>');
                         });
-
+                        if (!Object.keys(data).length) {
+                            $sect.append('<option value="" disabled>لا توجد أقسام لهذا الصف</option>');
+                        }
                     },
                 });
             } else {
-                console.log('AJAX load did not work');
+                $sect.empty().append('<option value="" selected disabled>{{ trans('Parent_trans.Choose') ?? 'اختر' }}...</option>');
             }
         });
     });
