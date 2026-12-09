@@ -119,5 +119,60 @@
 @section('js')
     @toastr_js
     @toastr_render
+    <script>
+        $(document).ready(function () {
+            // المعرّفات المسموحة للمعلم (من أقسامه المسندة) لفلترة نتائج AJAX
+            var allowedClassroomIds = @json($allowedClassroomIds ?? []);
+            var allowedSectionIds   = @json($allowedSectionIds   ?? []);
+            function allowed(set, id) { return !set.length || set.indexOf(parseInt(id)) !== -1; }
+
+            // AJAX: الصفوف عند اختيار المرحلة (مقيّدة بصفوف المعلم فقط).
+            // stopImmediatePropagation يمنع معالج footer-scripts العام غير المفلتر.
+            $('select[name="Grade_id"]').on('change', function (e) {
+                e.stopImmediatePropagation();
+                var Grade_id = $(this).val();
+                if (Grade_id) {
+                    $.ajax({
+                        url: "{{ URL::to('Get_classrooms') }}/" + Grade_id,
+                        type: "GET",
+                        dataType: "json",
+                        success: function (data) {
+                            $('select[name="Classroom_id"]').empty();
+                            $.each(data, function (key, value) {
+                                if (allowed(allowedClassroomIds, key)) {
+                                    $('select[name="Classroom_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                }
+                            });
+                        },
+                    });
+                } else {
+                    $('select[name="Classroom_id"]').empty();
+                }
+            });
+
+            // AJAX: الأقسام عند اختيار الصف (مقيّدة بأقسام المعلم فقط)
+            $('select[name="Classroom_id"]').on('change', function (e) {
+                e.stopImmediatePropagation();
+                var Classroom_id = $(this).val();
+                if (Classroom_id) {
+                    $.ajax({
+                        url: "{{ URL::to('Get_Sections') }}/" + Classroom_id,
+                        type: "GET",
+                        dataType: "json",
+                        success: function (data) {
+                            $('select[name="section_id"]').empty();
+                            $.each(data, function (key, value) {
+                                if (allowed(allowedSectionIds, key)) {
+                                    $('select[name="section_id"]').append('<option value="' + key + '">' + value + '</option>');
+                                }
+                            });
+                        },
+                    });
+                } else {
+                    $('select[name="section_id"]').empty();
+                }
+            });
+        });
+    </script>
 
 @endsection

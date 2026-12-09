@@ -87,7 +87,6 @@
                                                 @endif
                                             </td>
                                         </tr>
-                                    @include('pages.Students.Delete')
                                     @endforeach
                                 </table>
                             </div>

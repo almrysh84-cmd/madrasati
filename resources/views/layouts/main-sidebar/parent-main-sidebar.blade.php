@@ -17,9 +17,19 @@
             <a href="{{route('sons.index')}}"><i class="fas fa-children"></i><span class="right-nav-text">الابناء</span></a>
         </li>
 
-        <!-- التقديرات والدرجات -->
+        <!-- التقديرات والدرجات (من صفحة الأبناء: لكل ابن رابط نتائجه) -->
         <li>
-            <a href="{{ route('dashboard.parents') }}"><i class="fas fa-chart-bar"></i><span class="right-nav-text">التقديرات والدرجات</span></a>
+            <a href="{{route('sons.index')}}"><i class="fas fa-chart-bar"></i><span class="right-nav-text">التقديرات والدرجات</span></a>
+        </li>
+
+        <!-- واجبات الأبناء -->
+        <li>
+            <a href="{{route('sons.homework')}}"><i class="fas fa-book"></i><span class="right-nav-text">واجبات الأبناء</span></a>
+        </li>
+
+        <!-- اختبارات الأبناء -->
+        <li>
+            <a href="{{route('sons.quizzes')}}"><i class="fas fa-file-alt"></i><span class="right-nav-text">اختبارات الأبناء</span></a>
         </li>
 
         <!-- تقرير الحضور والغياب -->

@@ -1,11 +1,25 @@
 <!--=================================
 header start-->
+@php
+    // عزل المدارس: رابط الشعار يتبع دور المستخدم المسجّل — طالب/معلم/ولي أمر
+    // يذهبون للوحاتهم (وليس /dashboard الخاص بالإدارة الذي يقذفهم لصفحة الدخول).
+    $logoGuard = 'web';
+    foreach (['student', 'teacher', 'parent', 'web'] as $g) {
+        if (auth($g)->check()) { $logoGuard = $g; break; }
+    }
+    $homeUrl = match ($logoGuard) {
+        'teacher' => route('dashboard.teachers'),
+        'student' => route('dashboard.Students'),
+        'parent'  => route('dashboard.parents'),
+        default   => url('/dashboard'),
+    };
+@endphp
 <nav class="admin-header navbar navbar-default col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
     <!-- logo -->
     <div class="text-left navbar-brand-wrapper">
-        <a class="navbar-brand brand-logo" href="{{ url('/dashboard') }}"><img
+        <a class="navbar-brand brand-logo" href="{{ $homeUrl }}"><img
                 src="{{ URL::asset('assets/images/logo-dark.png') }}" alt=""></a>
-        <a class="navbar-brand brand-logo-mini" href="{{ url('/dashboard') }}"><img
+        <a class="navbar-brand brand-logo-mini" href="{{ $homeUrl }}"><img
                 src="{{ URL::asset('assets/images/logo-icon-dark.png') }}" alt=""></a>
 
 

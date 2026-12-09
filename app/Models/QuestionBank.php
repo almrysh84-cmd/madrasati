@@ -10,6 +10,7 @@ class QuestionBank extends Model
 {
     use HasFactory;
     use HasTranslations;
+    use \App\Traits\BelongsToTenant;
 
     public $translatable = ['question'];
 

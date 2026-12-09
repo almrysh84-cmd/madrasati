@@ -50,7 +50,8 @@ class QuizPublishedNotification extends Notification implements ShouldQueue
             'grade'   => $this->gradeName,
             'icon'    => 'fas fa-clipboard-list',
             'color'   => 'info',
-            'url'     => '/dashboard',
+            // رابط قائمة اختبارات الطالب (كان /dashboard الإداري فيقذف الطالب لصفحة الدخول)
+            'url'     => '/ar/student_exams',
         ];
     }
 }

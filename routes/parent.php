@@ -42,6 +42,10 @@ Route::group(
             Route::get('profile/parent', 'ChildrenController@profile')->name('profile.show.parent');
             Route::post('profile/parent/{id}', 'ChildrenController@update')->name('profile.update.parent');
 
+            // واجبات واختبارات الأبناء (كانا لا يظهران لولي الأمر إطلاقاً)
+            Route::get('sons/homework', 'ChildrenController@homework')->name('sons.homework');
+            Route::get('sons/quizzes', 'ChildrenController@quizzes')->name('sons.quizzes');
+
             // ==================== الرسائل (Messaging) ====================
             Route::get('parent_messages', [\App\Http\Controllers\Parents\dashboard\MessagesController::class, 'index'])->name('parent.messages.index');
             Route::get('parent_messages/{teacherId}', [\App\Http\Controllers\Parents\dashboard\MessagesController::class, 'show'])->name('parent.messages.show');

@@ -34,8 +34,6 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
      */
     public function getStudents($subject_id, $section_id)
     {
-        $students = Student::where('section_id', $section_id)->get();
-
         // التحقق أن المادة تخص المعلم
         $subject = Subject::where('id', $subject_id)
             ->where('teacher_id', auth()->user()->id)
@@ -45,6 +43,22 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
         if (!$subject) {
             return response()->json(['error' => 'مادة غير مصرح بها'], 403);
         }
+
+        // التحقق أن القسم من أقسام المعلم المسندة إليه (يمنع قراءة أسماء طلاب
+        // أقسام لا يُدرّسها بتمرير section_id عشوائي)
+        $ctxId = app(\App\Services\TenantContext::class)->id();
+        $sectionIsMine = \Illuminate\Support\Facades\DB::table('teacher_section')
+            ->where('teacher_id', auth()->user()->id)
+            ->where('section_id', $section_id)
+            ->where(function ($q) use ($ctxId) {
+                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
+            })
+            ->exists();
+        if (!$sectionIsMine) {
+            return response()->json(['error' => 'قسم غير مصرح به'], 403);
+        }
+
+        $students = Student::where('section_id', $section_id)->get();
 
         // جلب التقديرات الموجودة مسبقاً لكل طالب
         $students->load(['grade', 'classroom', 'section']);

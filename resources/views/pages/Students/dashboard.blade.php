@@ -113,22 +113,22 @@
 
             {{-- ===== Quick actions (one tap to main sections) ===== --}}
             <div class="stu-quickactions">
-                <a href="{{ url('/en/student_subjects') }}" class="stu-qa stu-qa-primary">
+                <a href="{{ route('student.subjects.index') }}" class="stu-qa stu-qa-primary">
                     <span class="stu-qa-ic"><i class="fas fa-book"></i></span>
                     <span class="stu-qa-label">موادي</span>
                     <span class="stu-qa-sub">استعرض المواد والدروس</span>
                 </a>
-                <a href="{{ url('/en/my_homework') }}" class="stu-qa stu-qa-warning">
+                <a href="{{ route('student.homework.index') }}" class="stu-qa stu-qa-warning">
                     <span class="stu-qa-ic"><i class="fas fa-tasks"></i></span>
                     <span class="stu-qa-label">واجباتي</span>
                     <span class="stu-qa-sub">{{ $pendingHomework }} واجب معلق</span>
                 </a>
-                <a href="{{ url('/en/student_exams') }}" class="stu-qa stu-qa-info">
+                <a href="{{ route('student_exams.index') }}" class="stu-qa stu-qa-info">
                     <span class="stu-qa-ic"><i class="fas fa-pen-alt"></i></span>
                     <span class="stu-qa-label">اختباراتي</span>
                     <span class="stu-qa-sub">{{ $availableExams }} متاح الآن</span>
                 </a>
-                <a href="{{ url('/notifications') }}" class="stu-qa stu-qa-success">
+                <a href="{{ route('student.notifications.index') }}" class="stu-qa stu-qa-success">
                     <span class="stu-qa-ic"><i class="fas fa-bell"></i></span>
                     <span class="stu-qa-label">إشعاراتي</span>
                     <span class="stu-qa-sub">آخر التحديثات</span>
