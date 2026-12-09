@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(\App\Services\AnalyticsService::class);
         $this->app->singleton(\App\Services\PaymentService::class);
         $this->app->singleton(\App\Services\ImportExportService::class);
+        $this->app->singleton(\App\Services\TeacherScopeService::class);
 
         // Feature 13 — Multi-School: خدمة تحديد المدرسة الحالية (singleton)
         $this->app->singleton(\App\Services\TenantManager::class);

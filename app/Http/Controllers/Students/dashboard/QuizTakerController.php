@@ -95,14 +95,12 @@ class QuizTakerController extends Controller
     }
 
     /**
-     * عزل: الاختبار يجب أن يخص صف/فصل/قسم الطالب نفسه (يمنع فتح اختبارات
-     * مدارس/أقسام أخرى بالمعرّف).
+     * عزل: الاختبار يجب أن يخص صف/فصل الطالب نفسه (نموذج صفّي — لا قسم).
      */
     private function assertQuizIsMine(Quizze $quiz, $student): void
     {
         if ((int) $quiz->grade_id !== (int) $student->Grade_id
-            || (int) $quiz->classroom_id !== (int) $student->Classroom_id
-            || (int) $quiz->section_id !== (int) $student->section_id) {
+            || (int) $quiz->classroom_id !== (int) $student->Classroom_id) {
             abort(403, 'هذا الاختبار غير مخصص لصفك');
         }
     }

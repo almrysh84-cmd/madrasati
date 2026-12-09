@@ -16,14 +16,20 @@ class StudentController extends Controller
 
     public function index()
     {
-        $ids = $this->mySectionIds();
+        // طلاب المعلم = طلاب الصفوف التي له فيها مادة مسندة (+ أقسام مسندة يدوياً).
+        // نُحدَّد عبر TeacherScopeService ولا نعتمد section_id للطالب (قد يكون خاطئاً
+        // في البيانات المستوردة) — المطابقة على Classroom_id أضمن للوصول.
+        $scope = app(\App\Services\TeacherScopeService::class);
+        $teacherId = auth()->user()->id;
+        $classroomIds = $scope->classroomIds($teacherId);
+
         // Eager-load relations to avoid N+1 queries when rendering the table
         $students = Student::with(['gender', 'grade', 'classroom', 'section'])
-            ->whereIn('section_id', $ids)
+            ->whereIn('Classroom_id', $classroomIds)
             ->get();
 
         // جلب مواد المعلم
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::where('teacher_id', $teacherId)->get();
 
         // جلب سجلات الحضور لليوم الحالي لكل الطلاب دفعة واحدة (تفادي N+1 في الـ view)
         $todayAttendance = Attendance::where('attendence_date', date('Y-m-d'))
@@ -42,19 +48,13 @@ class StudentController extends Controller
     }
 
     /**
-     * معرّفات أقسام المعلم الحالي من جدول teacher_section.
-     * نضمّن صفوف pivot ذات tenant_id=NULL (قديمة قبل إصلاح SectionController::update)
-     * كي لا تختفي قائمة طلاب المعلم فجأة.
+     * أقسام المعلم الحالي — الآن مشتقّة من TeacherScopeService (صفوف المواد +
+     * أقسام teacher_section) فلا يحتاج المعلم لربط يدوي لكل قسم ما دامت له مادة
+     * في صف.
      */
     private function mySectionIds()
     {
-        $ctxId = app(\App\Services\TenantContext::class)->id();
-        return DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where(function ($q) use ($ctxId) {
-                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
-            })
-            ->pluck('section_id');
+        return app(\App\Services\TeacherScopeService::class)->sectionIds(auth()->user()->id);
     }
 
     public function attendance(Request $request)

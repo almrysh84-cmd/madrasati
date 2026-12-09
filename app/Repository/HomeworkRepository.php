@@ -38,15 +38,11 @@ class HomeworkRepository implements HomeworkRepositoryInterface
     {
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
 
-        $ctxId = app(\App\Services\TenantContext::class)->id();
-        $sectionIds = DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where(function ($q) use ($ctxId) {
-                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
-            })
-            ->pluck('section_id');
-
-        $sections = \App\Models\Section::with(['grade', 'classroom'])->whereIn('id', $sectionIds)->get();
+        // نطاق المعلم من الخدمة الموحّدة: صفوف المواد + أقسام teacher_section.
+        // يكفي أن يكون للمعلم مادة في صف ليظهر طلابه وأقسامه هنا.
+        $scope = app(\App\Services\TeacherScopeService::class);
+        $teacherId = auth()->user()->id;
+        $sections = $scope->sections($teacherId);
         $allowedGradeIds = $sections->pluck('Grade_id')->unique()->values()->all();
         $allowedClassroomIds = $sections->pluck('Class_id')->unique()->values()->all();
         $allowedSectionIds = $sections->pluck('id')->all();
@@ -65,6 +61,12 @@ class HomeworkRepository implements HomeworkRepositoryInterface
     {
         DB::beginTransaction();
         try {
+            // ملكية: لا يستهدف المعلم إلا صفه (له فيه مادة أو قسم مُسند)
+            $scope = app(\App\Services\TeacherScopeService::class);
+            if (!$scope->ownsClassroom(auth()->user()->id, (int) $request->Classroom_id)) {
+                abort(403, 'هذا الصف خارج نطاقك. اختر أحد صفوفك.');
+            }
+
             $homework = new Homework();
             $homework->title = ['ar' => $request->title_ar, 'en' => $request->title_en];
             $homework->description = ['ar' => $request->description_ar, 'en' => $request->description_en];
@@ -90,12 +92,11 @@ class HomeworkRepository implements HomeworkRepositoryInterface
 
             DB::commit();
 
-            // ===== إرسال إشعار لكل الطلاب في الصف/القسم المعني =====
-            // (بعد commit حتى لا يُرسل الإشعار إذا فشل保存 الواجب)
+            // ===== إرسال إشعار لكل الطلاب في الصف المعني (نموذج صفّي) =====
+            // (بعد commit حتى لا يُرسل الإشعار إذا فشل حفظ الواجب)
             try {
                 $students = Student::where('Grade_id', $homework->grade_id)
                     ->where('Classroom_id', $homework->classroom_id)
-                    ->where('section_id', $homework->section_id)
                     ->get();
 
                 foreach ($students as $student) {
@@ -160,6 +161,12 @@ class HomeworkRepository implements HomeworkRepositoryInterface
             if ($homework->teacher_id != auth()->user()->id) {
                 toastr()->error('لا تملك صلاحية تعديل هذا الواجب');
                 return redirect()->route('homework.index');
+            }
+
+            // ملكية الصف الجديد المحدد أيضاً
+            $scope = app(\App\Services\TeacherScopeService::class);
+            if (!$scope->ownsClassroom(auth()->user()->id, (int) $request->Classroom_id)) {
+                abort(403, 'هذا الصف خارج نطاقك. اختر أحد صفوفك.');
             }
 
             $homework->title = ['ar' => $request->title_ar, 'en' => $request->title_en];

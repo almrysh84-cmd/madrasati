@@ -44,21 +44,22 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
             return response()->json(['error' => 'مادة غير مصرح بها'], 403);
         }
 
-        // التحقق أن القسم من أقسام المعلم المسندة إليه (يمنع قراءة أسماء طلاب
-        // أقسام لا يُدرّسها بتمرير section_id عشوائي)
-        $ctxId = app(\App\Services\TenantContext::class)->id();
-        $sectionIsMine = \Illuminate\Support\Facades\DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where('section_id', $section_id)
-            ->where(function ($q) use ($ctxId) {
-                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
-            })
-            ->exists();
-        if (!$sectionIsMine) {
+        // التحقق أن القسم يقع ضمن صفوف المعلم (مادة له في صفه أو قسم مُسند يدوياً)
+        $scope = app(\App\Services\TeacherScopeService::class);
+        if (!$scope->ownsSection(auth()->user()->id, (int) $section_id)) {
             return response()->json(['error' => 'قسم غير مصرح به'], 403);
         }
 
-        $students = Student::where('section_id', $section_id)->get();
+        // طلاب القسم (مع تسامح: إن لم يكن لطلاب القسم section_id مطابق بسبب
+        // بيانات مستوردة، نُرجع طلاب الصف الذي يضم القسم)
+        $section = \App\Models\Section::find($section_id);
+        $students = Student::where('section_id', $section_id)
+            ->orWhere(function ($q) use ($section) {
+                if ($section) {
+                    $q->where('Classroom_id', $section->Class_id)->whereNull('section_id');
+                }
+            })
+            ->get();
 
         // جلب التقديرات الموجودة مسبقاً لكل طالب
         $students->load(['grade', 'classroom', 'section']);
