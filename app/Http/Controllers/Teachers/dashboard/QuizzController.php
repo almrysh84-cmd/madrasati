@@ -39,7 +39,7 @@ class QuizzController extends Controller
 
     public function store(Request $request)
     {
-        // تحقق أساسي: بدون المرحلة/الفصل/القسم يصبح الاختبار غير مرئي لأي طالب
+        // تحقق أساسي: المرحلة+الصف إلزاميان (القسم اختياري — الاكتشاف صفّي الآن)
         $request->validate([
             'Name_ar'      => 'required|string|max:255',
             'Name_en'      => 'nullable|string|max:255',
@@ -47,17 +47,19 @@ class QuizzController extends Controller
             'exam_type'    => 'nullable|in:monthly,compensatory,activities',
             'Grade_id'     => 'required|integer',
             'Classroom_id' => 'required|integer',
-            'section_id'   => 'required|integer',
+            'section_id'   => 'nullable|integer',
         ], [
             'Name_ar.required'      => 'اسم الاختبار بالعربية مطلوب',
             'Grade_id.required'     => 'المرحلة الدراسية مطلوبة',
             'Classroom_id.required' => 'الصف مطلوب',
-            'section_id.required'   => 'القسم مطلوب',
         ]);
 
         try {
-            // لا يستهدف المعلم إلا قسماً مُسنداً إليه (ضمان وصول الاختبار لطلابه)
-            $this->assertSectionIsMine($request->section_id);
+            // لا يستهدف المعلم إلا صفه (ضمان وصول الاختبار لطلابه)
+            $this->assertClassroomIsMine($request->Classroom_id);
+            if ($request->filled('section_id')) {
+                $this->assertSectionIsMine($request->section_id);
+            }
 
             $quizzes = new Quizze();
             $quizzes->name = ['en' => $request->Name_en, 'ar' => $request->Name_ar];
@@ -69,11 +71,10 @@ class QuizzController extends Controller
             $quizzes->exam_type = $request->exam_type ?? 'monthly';
             $quizzes->save();
 
-            // ===== إشعار الطلاب في القسم المعني (كما في واجهة الإدارة) =====
+            // ===== إشعار الطلاب في الصف المعني (نموذج صفّي) =====
             try {
                 $students = Student::where('Grade_id', $quizzes->grade_id)
                     ->where('Classroom_id', $quizzes->classroom_id)
-                    ->where('section_id', $quizzes->section_id)
                     ->get();
                 $subjectName = $quizzes->subject ? $quizzes->subject->getTranslation('name', 'ar') : null;
                 $gradeName = $quizzes->grade ? $quizzes->grade->getTranslation('Name', 'ar') : null;
@@ -127,12 +128,11 @@ class QuizzController extends Controller
             'subject_id'   => 'required|integer',
             'Grade_id'     => 'required|integer',
             'Classroom_id' => 'required|integer',
-            'section_id'   => 'required|integer',
+            'section_id'   => 'nullable|integer',
         ], [
             'Name_ar.required'      => 'اسم الاختبار بالعربية مطلوب',
             'Grade_id.required'     => 'المرحلة الدراسية مطلوبة',
             'Classroom_id.required' => 'الصف مطلوب',
-            'section_id.required'   => 'القسم مطلوب',
         ]);
 
         try {
@@ -141,7 +141,10 @@ class QuizzController extends Controller
             if ($quizz->teacher_id !== auth()->user()->id) {
                 abort(403, 'غير مصرح لك بتعديل هذا الاختبار');
             }
-            $this->assertSectionIsMine($request->section_id);
+            $this->assertClassroomIsMine($request->Classroom_id);
+            if ($request->filled('section_id')) {
+                $this->assertSectionIsMine($request->section_id);
+            }
             $quizz->name = ['en' => $request->Name_en, 'ar' => $request->Name_ar];
             $quizz->subject_id = $request->subject_id;
             $quizz->grade_id = $request->Grade_id;
@@ -201,21 +204,14 @@ class QuizzController extends Controller
     }
 
     /**
-     * نطاق المعلم: المراحل/الصفوف/الأقسام المُسندة إليه عبر teacher_section
-     * (كما في HomeworkRepository) — كي لا يستهدف قسماً لا يُدرّسه فيختفي
-     * الاختبار عن طلابه.
+     * نطاق المعلم من الخدمة الموحّدة (TeacherScopeService): صفوف المواد +
+     * أقسام teacher_section. يكفي أن يكون للمعلم مادة في صف لتظهر أقسامه هنا.
      */
     private function teacherScope(): array
     {
-        $ctxId = app(\App\Services\TenantContext::class)->id();
-        $sectionIds = DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where(function ($q) use ($ctxId) {
-                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
-            })
-            ->pluck('section_id');
-
-        $sections = Section::with(['grade', 'classroom'])->whereIn('id', $sectionIds)->get();
+        $scope = app(\App\Services\TeacherScopeService::class);
+        $teacherId = auth()->user()->id;
+        $sections = $scope->sections($teacherId);
         $grades = Grade::whereIn('id', $sections->pluck('Grade_id')->unique())->get();
         $allowedClassroomIds = $sections->pluck('Class_id')->unique()->values()->all();
         $allowedSectionIds = $sections->pluck('id')->all();
@@ -223,20 +219,24 @@ class QuizzController extends Controller
     }
 
     /**
-     * تحقق أن القسم المطلوب مُسند لهذا المعلم (حماية من استهداف أقسام غيره)
+     * تحقق أن القسم يقع ضمن صفوف المعلم (صف له فيه مادة أو قسم مُسند يدوياً).
      */
     private function assertSectionIsMine($sectionId): void
     {
-        $ctxId = app(\App\Services\TenantContext::class)->id();
-        $ok = DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where('section_id', $sectionId)
-            ->where(function ($q) use ($ctxId) {
-                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
-            })
-            ->exists();
-        if (!$ok) {
-            abort(403, 'هذا القسم غير مُسند إليك. اختر أحد أقسامك.');
+        $scope = app(\App\Services\TeacherScopeService::class);
+        if (!$scope->ownsSection(auth()->user()->id, (int) $sectionId)) {
+            abort(403, 'هذا القسم خارج صفوفك. اختر أحد أقسامك.');
+        }
+    }
+
+    /**
+     * تحقق أن الصف من صفوف المعلم (له فيه مادة أو قسم مُسند).
+     */
+    private function assertClassroomIsMine($classroomId): void
+    {
+        $scope = app(\App\Services\TeacherScopeService::class);
+        if (!$scope->ownsClassroom(auth()->user()->id, (int) $classroomId)) {
+            abort(403, 'هذا الصف خارج نطاقك. اختر أحد صفوفك.');
         }
     }
 }

@@ -49,7 +49,7 @@ class ChildrenController extends Controller
     }
 
     /**
-     * واجبات الأبناء — نفس منطق صفحة الطالب (تطابق صف+فصل+قسم)
+     * واجبات الأبناء — منطق صفّي (تطابق صف+فصل) كصفحة الطالب تماماً.
      */
     public function homework()
     {
@@ -61,7 +61,6 @@ class ChildrenController extends Controller
             $homeworkByStudent[$student->id] = \App\Models\Homework::with(['subject', 'teacher'])
                 ->where('grade_id', $student->Grade_id)
                 ->where('classroom_id', $student->Classroom_id)
-                ->where('section_id', $student->section_id)
                 ->orderBy('due_date', 'asc')
                 ->orderBy('created_at', 'desc')
                 ->get();
@@ -71,7 +70,7 @@ class ChildrenController extends Controller
     }
 
     /**
-     * اختبارات الأبناء — نفس منطق صفحة الطالب (تطابق صف+فصل+قسم)
+     * اختبارات الأبناء — منطق صفّي (تطابق صف+فصل) كصفحة الطالب تماماً.
      */
     public function quizzes()
     {
@@ -83,7 +82,6 @@ class ChildrenController extends Controller
             $quizzesByStudent[$student->id] = \App\Models\Quizze::with(['subject', 'teacher'])
                 ->where('grade_id', $student->Grade_id)
                 ->where('classroom_id', $student->Classroom_id)
-                ->where('section_id', $student->section_id)
                 ->orderBy('id', 'desc')
                 ->get();
         }

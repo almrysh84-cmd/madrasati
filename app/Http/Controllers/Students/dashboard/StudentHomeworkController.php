@@ -18,11 +18,12 @@ class StudentHomeworkController extends Controller
     {
         $student = auth()->user();
 
-        // جلب الواجبات الخاصة بصف وقسم الطالب فقط (مع تحميل العلاقات لتفادي N+1)
+        // جلب الواجبات الخاصة بصف الطالب (مرحلة + صف). لا نُفلتر بالقسم لأن
+        // section_id لدى بعض الطلاب قد يكون خاطئاً في البيانات المستوردة،
+        // والنموذج المطلوب: واجب لصف ما يصل لكل طلابه.
         $homeworks = Homework::with(['subject', 'teacher', 'grade', 'classroom', 'section'])
             ->where('grade_id', $student->Grade_id)
             ->where('classroom_id', $student->Classroom_id)
-            ->where('section_id', $student->section_id)
             ->orderBy('due_date', 'asc')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -39,10 +40,9 @@ class StudentHomeworkController extends Controller
         $homework = Homework::with(['subject', 'teacher', 'questions'])
             ->findOrFail($id);
 
-        // التأكد من أن الواجب يخص صف وقسم الطالب
+        // التأكد من أن الواجب يخص صف الطالب (مرحلة + صف)
         if ($homework->grade_id != $student->Grade_id
-            || $homework->classroom_id != $student->Classroom_id
-            || $homework->section_id != $student->section_id) {
+            || $homework->classroom_id != $student->Classroom_id) {
             abort(403, 'هذا الواجب غير مخصص لصفك');
         }
 
