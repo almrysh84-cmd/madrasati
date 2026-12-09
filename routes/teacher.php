@@ -27,10 +27,11 @@ Route::group(
 
         //==============================dashboard============================
         Route::get('/teacher/dashboard', function () {
-
-            $ids = Teacher::findorFail(auth()->user()->id)->Sections()->pluck('section_id');
-            $data['count_sections'] = $ids->count();
-            $data['count_students'] = \App\Models\Student::whereIn('section_id', $ids)->count();
+            // نطاق المعلم من الخدمة الموحّدة (صفوف المواد + أقسام teacher_section)
+            $scope = app(\App\Services\TeacherScopeService::class);
+            $teacherId = auth()->user()->id;
+            $data['count_sections'] = count($scope->sectionIds($teacherId));
+            $data['count_students'] = $scope->students($teacherId)->count();
 
             return view('pages.Teachers.dashboard.dashboard', $data);
         })->name('dashboard.teachers');
