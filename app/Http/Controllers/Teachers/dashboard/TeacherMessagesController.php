@@ -108,4 +108,108 @@ class TeacherMessagesController extends Controller
         toastr()->success('تم إرسال الرسالة');
         return redirect()->back();
     }
+
+    // ===== مراسلة الطلاب (student ↔ teacher) =====
+
+    /**
+     * عرض قائمة الطلاب الذين راسلوا هذا المعلم
+     */
+    public function studentIndex()
+    {
+        $teacherId = auth()->user()->id;
+
+        $sentToStudents = Message::where('sender_type', 'teacher')
+            ->where('sender_id', $teacherId)
+            ->where('receiver_type', 'student')
+            ->pluck('receiver_id');
+        $receivedFromStudents = Message::where('sender_type', 'student')
+            ->where('receiver_type', 'teacher')
+            ->where('receiver_id', $teacherId)
+            ->pluck('sender_id');
+        $studentIds = $sentToStudents->merge($receivedFromStudents)->unique();
+
+        $students = Student::whereIn('id', $studentIds)->get();
+
+        $unreadCounts = Message::where('receiver_type', 'teacher')
+            ->where('receiver_id', $teacherId)
+            ->where('sender_type', 'student')
+            ->whereNull('read_at')
+            ->select('sender_id', DB::raw('count(*) as cnt'))
+            ->groupBy('sender_id')
+            ->pluck('cnt', 'sender_id');
+
+        return view('pages.Teachers.dashboard.messages.students_index', compact('students', 'unreadCounts'));
+    }
+
+    /**
+     * عرض محادثة مع طالب محدد
+     */
+    public function studentShow($studentId)
+    {
+        $teacherId = auth()->user()->id;
+        $student = Student::findOrFail($studentId);
+
+        $messages = Message::where(function ($q) use ($studentId, $teacherId) {
+            $q->where('sender_type', 'student')->where('sender_id', $studentId)
+              ->where('receiver_type', 'teacher')->where('receiver_id', $teacherId);
+        })->orWhere(function ($q) use ($studentId, $teacherId) {
+            $q->where('sender_type', 'teacher')->where('sender_id', $teacherId)
+              ->where('receiver_type', 'student')->where('receiver_id', $studentId);
+        })->orderBy('created_at', 'asc')->get();
+
+        // تحديد رسائل الطالب كمقروءة
+        Message::where('sender_type', 'student')
+            ->where('sender_id', $studentId)
+            ->where('receiver_type', 'teacher')
+            ->where('receiver_id', $teacherId)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+
+        return view('pages.Teachers.dashboard.messages.student_show', compact('student', 'messages'));
+    }
+
+    /**
+     * إرسال رد على رسالة طالب
+     */
+    public function studentStore(Request $request, $studentId)
+    {
+        $request->validate([
+            'body' => 'required|string|max:2000',
+        ], [
+            'body.required' => 'يرجى كتابة نص الرسالة',
+        ]);
+
+        $teacherId = auth()->user()->id;
+        $student = Student::findOrFail($studentId);
+
+        Message::create([
+            'sender_type'   => 'teacher',
+            'sender_id'     => $teacherId,
+            'receiver_type' => 'student',
+            'receiver_id'   => $studentId,
+            'student_id'    => $studentId,
+            'body'          => $request->body,
+        ]);
+
+        // إشعار الطالب برابط المحادثة عبر أول مادة يدرسها هذا المعلم للطالب
+        $teacherName = auth()->user()->getTranslation('name', 'ar');
+        $subject = \App\Models\Subject::where('teacher_id', $teacherId)
+            ->where('grade_id', $student->Grade_id)
+            ->where('classroom_id', $student->Classroom_id)
+            ->where('section_id', $student->section_id)
+            ->first();
+        $conversationUrl = $subject
+            ? '/' . app()->getLocale() . '/student_subjects/' . $subject->id . '/messages'
+            : '/' . app()->getLocale() . '/student_subjects';
+
+        $student->notify(new NewMessageNotification(
+            $teacherName,
+            $request->body,
+            null,
+            $conversationUrl
+        ));
+
+        toastr()->success('تم إرسال الرسالة');
+        return redirect()->back();
+    }
 }

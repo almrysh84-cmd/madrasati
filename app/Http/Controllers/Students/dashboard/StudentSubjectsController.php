@@ -190,7 +190,7 @@ class StudentSubjectsController extends Controller
 
         $studentName = $student->getTranslation('name', 'ar');
         $subjectName = $subject->getTranslation('name', 'ar');
-        $conversationUrl = '/en/teacher/student_messages/' . $student->id;
+        $conversationUrl = route('teacher.student_messages.show', ['studentId' => $student->id]);
 
         $teacher->notify(new \App\Notifications\NewStudentMessageNotification(
             $studentName,

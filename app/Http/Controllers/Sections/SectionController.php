@@ -82,9 +82,12 @@ class SectionController extends Controller
                 $Sections->Status = 0;
             }
 
-            // update pivot tABLE
+            // update pivot tABLE — مع tenant_id لكل صف pivot (وإلا انتهى NULL
+            // فيُستثنى من استعلام طلاب المعلم الذي يفلتر pivot بـtenant_id).
+            $tenantId = app(\App\Services\TenantContext::class)->id();
             if (isset($request->teacher_id)) {
-                $Sections->teachers()->sync($request->teacher_id);
+                $ids = is_array($request->teacher_id) ? $request->teacher_id : [$request->teacher_id];
+                $Sections->teachers()->sync(array_fill_keys($ids, ['tenant_id' => $tenantId]));
             } else {
                 $Sections->teachers()->sync(array());
             }

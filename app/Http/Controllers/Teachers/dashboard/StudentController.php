@@ -16,7 +16,7 @@ class StudentController extends Controller
 
     public function index()
     {
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
+        $ids = $this->mySectionIds();
         // Eager-load relations to avoid N+1 queries when rendering the table
         $students = Student::with(['gender', 'grade', 'classroom', 'section'])
             ->whereIn('section_id', $ids)
@@ -36,9 +36,25 @@ class StudentController extends Controller
 
     public function sections()
     {
-        $ids = DB::table('teacher_section')->where('teacher_id', auth()->user()->id)->where('tenant_id', app(\App\Services\TenantContext::class)->id())->pluck('section_id');
+        $ids = $this->mySectionIds();
         $sections = Section::whereIn('id', $ids)->get();
         return view('pages.Teachers.dashboard.sections.index', compact('sections'));
+    }
+
+    /**
+     * معرّفات أقسام المعلم الحالي من جدول teacher_section.
+     * نضمّن صفوف pivot ذات tenant_id=NULL (قديمة قبل إصلاح SectionController::update)
+     * كي لا تختفي قائمة طلاب المعلم فجأة.
+     */
+    private function mySectionIds()
+    {
+        $ctxId = app(\App\Services\TenantContext::class)->id();
+        return DB::table('teacher_section')
+            ->where('teacher_id', auth()->user()->id)
+            ->where(function ($q) use ($ctxId) {
+                $q->where('tenant_id', $ctxId)->orWhereNull('tenant_id');
+            })
+            ->pluck('section_id');
     }
 
     public function attendance(Request $request)
