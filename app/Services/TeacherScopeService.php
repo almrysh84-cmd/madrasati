@@ -69,7 +69,10 @@ class TeacherScopeService
         if (empty($classroomIds)) {
             return collect();
         }
-        return Section::with(['grade', 'classroom'])->whereIn('Class_id', $classroomIds)->get();
+        // بلا eager load: أسماء العلاقات على نموذج Section هي Grades()/My_classs()
+        // لا grade/classroom، فالـwith القديم كان يُطلق RelationNotFoundException.
+        // نكتفي بأعمدة الجدول (Class_id/Grade_id/id) التي نستخدمها في pluck.
+        return Section::whereIn('Class_id', $classroomIds)->get();
     }
 
     /** المراحل المتاحة للمعلم (من صفوفه) */
