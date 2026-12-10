@@ -18,3 +18,8 @@ public/storage
 .env.testing
 .vercel
 .env*
+
+# ملفات مرفوعة وقت التشغيل (تُخزَّن في DB/قرص بعيد، لا في المستودع)
+/public/tenants/
+/public/attachments/
+/public/storage
