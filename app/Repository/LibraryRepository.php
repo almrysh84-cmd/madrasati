@@ -100,10 +100,6 @@ class LibraryRepository implements LibraryRepositoryInterface
         }
 
         $relative = 'attachments/library/' . $filename;
-        if (!\Illuminate\Support\Facades\Storage::disk('upload_attachments')->exists($relative)) {
-            abort(404, 'الملف غير موجود');
-        }
-
-        return \Illuminate\Support\Facades\Storage::disk('upload_attachments')->download($relative);
+        return \App\Models\FileBlob::downloadResponse($relative, $filename);
     }
 }

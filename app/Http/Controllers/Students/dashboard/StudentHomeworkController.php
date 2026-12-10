@@ -129,6 +129,8 @@ class StudentHomeworkController extends Controller
             ]);
             $path = $request->file('answer_file')->store('attachments/homework_submissions', 'upload_attachments');
             $data['file_path'] = $path;
+            // serverless-safe: احفظ المحتوى في DB أيضاً (قرص Vercel مؤقت).
+            \App\Models\FileBlob::storeBlob($path, $request->file('answer_file'));
             // لا تصحيح آلي — يحتاج مراجعة المعلم
             $data['status'] = 'needs_review';
         }
@@ -198,10 +200,6 @@ class StudentHomeworkController extends Controller
         }
 
         $relative = 'attachments/homework/' . $filename;
-        if (!Storage::disk('upload_attachments')->exists($relative)) {
-            abort(404, 'الملف غير موجود');
-        }
-
-        return Storage::disk('upload_attachments')->download($relative);
+        return \App\Models\FileBlob::downloadResponse($relative, $filename);
     }
 }

@@ -45,7 +45,11 @@ trait AttachFilesTrait
         }
         $file_name = time() . '_' . $sanitizedBase . '.' . $ext;
 
+        $relative = 'attachments/' . $folder . '/' . $file_name;
         $file->storeAs('attachments/', $folder . '/' . $file_name, 'upload_attachments');
+
+        // serverless-safe: احفظ المحتوى في DB أيضاً (قرص Vercel مؤقت).
+        \App\Models\FileBlob::storeBlob($relative, $file);
 
         // Return the stored filename so callers can persist it in DB
         return $file_name;
@@ -57,10 +61,13 @@ trait AttachFilesTrait
         $name = basename($name);
         $folder = basename($folder);
 
-        $exists = Storage::disk('upload_attachments')->exists('attachments/' . $folder . '/' . $name);
+        $relative = 'attachments/' . $folder . '/' . $name;
+        $exists = Storage::disk('upload_attachments')->exists($relative);
 
         if ($exists) {
-            Storage::disk('upload_attachments')->delete('attachments/' . $folder . '/' . $name);
+            Storage::disk('upload_attachments')->delete($relative);
         }
+        // احذف الـblob من DB أيضاً.
+        \App\Models\FileBlob::deleteBlob($relative);
     }
 }

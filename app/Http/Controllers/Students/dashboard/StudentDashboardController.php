@@ -202,10 +202,7 @@ class StudentDashboardController extends Controller
             abort(403, 'لا تملك صلاحية تنزيل هذا الملف');
         }
         $relative = 'attachments/library/' . $filename;
-        if (!Storage::disk('upload_attachments')->exists($relative)) {
-            abort(404, 'الملف غير موجود');
-        }
-        return Storage::disk('upload_attachments')->download($relative);
+        return \App\Models\FileBlob::downloadResponse($relative, $filename);
     }
 
     private function submissionLabel(string $status): string

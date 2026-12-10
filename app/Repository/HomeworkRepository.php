@@ -315,11 +315,7 @@ class HomeworkRepository implements HomeworkRepositoryInterface
         }
 
         $relative = 'attachments/homework/' . $filename;
-        if (!\Illuminate\Support\Facades\Storage::disk('upload_attachments')->exists($relative)) {
-            abort(404, 'الملف غير موجود');
-        }
-
-        return \Illuminate\Support\Facades\Storage::disk('upload_attachments')->download($relative);
+        return \App\Models\FileBlob::downloadResponse($relative, $filename);
     }
 
     /**
@@ -381,10 +377,6 @@ class HomeworkRepository implements HomeworkRepositoryInterface
         if (!$submission->file_path) {
             abort(404, 'لا يوجد ملف لهذا التسليم');
         }
-        $disk = \Illuminate\Support\Facades\Storage::disk('upload_attachments');
-        if (!$disk->exists($submission->file_path)) {
-            abort(404, 'الملف غير موجود');
-        }
-        return $disk->download($submission->file_path);
+        return \App\Models\FileBlob::downloadResponse($submission->file_path, basename($submission->file_path));
     }
 }
