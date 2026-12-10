@@ -7,12 +7,13 @@
     $schoolTag  = $schoolTag ?? 'نظام إدارة مدارس متكامل';
     $slug       = $school?->slug ?? 'default';
 
-    // أنواع الدخول الأربعة — نفس ألوان/أيقونات auth.login.
+    // أنواع الدخول الأربعة — مطابقة لترتيب بوابة المدرسة الافتراضية (auth.selection):
+    // الطالب ← المعلم ← ولي الأمر ← الإدارة.
     $roles = [
-        ['type' => 'admin',   'title' => 'الإدارة',       'sub' => 'تحكّم كامل في بيانات المدرسة والمستخدمين', 'icon' => 'fa-user-shield',     'color' => '#b45309', 'color2' => '#d97706', 'accent' => '#fef3c7'],
-        ['type' => 'teacher', 'title' => 'المعلمون',      'sub' => 'تابع طلابك، سجّل الدرجات والواجبات',       'icon' => 'fa-chalkboard-user', 'color' => '#1d4ed8', 'color2' => '#2563eb', 'accent' => '#dbeafe'],
         ['type' => 'student', 'title' => 'الطلاب',        'sub' => 'دروسك وواجباتك ودرجاتك',                  'icon' => 'fa-graduation-cap',  'color' => '#6d28d9', 'color2' => '#9333ea', 'accent' => '#ede9fe'],
+        ['type' => 'teacher', 'title' => 'المعلمون',      'sub' => 'تابع طلابك، سجّل الدرجات والواجبات',       'icon' => 'fa-chalkboard-user', 'color' => '#1d4ed8', 'color2' => '#2563eb', 'accent' => '#dbeafe'],
         ['type' => 'parent',  'title' => 'أولياء الأمور', 'sub' => 'تابع تحصيل ابنك وحضوره ومستحقاته',         'icon' => 'fa-people-roof',     'color' => '#0f766e', 'color2' => '#0d9488', 'accent' => '#ccfbf1'],
+        ['type' => 'admin',   'title' => 'الإدارة',       'sub' => 'تحكّم كامل في بيانات المدرسة والمستخدمين', 'icon' => 'fa-user-shield',     'color' => '#b45309', 'color2' => '#d97706', 'accent' => '#fef3c7'],
     ];
 @endphp
 <!DOCTYPE html>
