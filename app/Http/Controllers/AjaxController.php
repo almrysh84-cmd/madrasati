@@ -8,15 +8,34 @@ use Illuminate\Http\Request;
 
 class AjaxController extends Controller
 {
-    // Get Classrooms
+    /**
+     * صفوف مرحلة معيّنة (اسم مترجم، لا JSON خام).
+     * pluck على عمود Spatie translatable كان يُرجع JSON الخام
+     * فكانت القوائم المنسدلة تظهر فارغة/مشوّهة في كل الأدوار.
+     */
     public function getClassrooms($id)
     {
-        return Classroom::where("Grade_id", $id)->pluck("Name_Class", "id");
+        $locale = app()->getLocale();
+        return Classroom::where('Grade_id', $id)
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(function ($c) use ($locale) {
+                return [$c->id => $c->getTranslation('Name_Class', $locale)];
+            });
     }
 
-    //Get Sections
+    /**
+     * أقسام صف معيّن (اسم مترجم، لا JSON خام).
+     */
     public function Get_Sections($id)
     {
-        return Section::where("Class_id", $id)->pluck("Name_Section", "id");
+        $locale = app()->getLocale();
+        return Section::where('Class_id', $id)
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(function ($s) use ($locale) {
+                return [$s->id => $s->getTranslation('Name_Section', $locale)];
+            });
     }
 }
+

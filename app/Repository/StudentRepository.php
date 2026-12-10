@@ -245,11 +245,15 @@ class StudentRepository implements StudentRepositoryInterface
             }
             $file->storeAs('tenants/' . ($student->tenant_id ?? 0) . '/students/' . $student->id, $name, 'upload_attachments');
 
-            // insert in image_table
+            // insert in image_table — مع تخزين محتوى الملف داخل DB (serverless-safe):
+            // نظام ملفات Vercel مؤقت، فحفظ المحتوى في DB يضمن نجاح التنزيل لاحقاً.
             $images = new image();
             $images->filename = $name;
             $images->imageable_id = $request->student_id;
             $images->imageable_type = 'App\Models\Student';
+            $images->mime_type = $file->getMimeType();
+            $images->file_size = $file->getSize();
+            $images->file_data = base64_encode(file_get_contents($file->getRealPath()));
             $images->save();
         }
         toastr()->success(trans('messages.success'));
@@ -272,20 +276,31 @@ class StudentRepository implements StudentRepositoryInterface
         }
 
         // تحقق أن الملف مملوك فعلاً لهذا الطالب
-        $owns = image::where('imageable_id', $student->id)
+        $image = image::where('imageable_id', $student->id)
             ->where('imageable_type', 'App\Models\Student')
             ->where('filename', $filename)
-            ->exists();
-        if (!$owns) {
+            ->first();
+        if (!$image) {
             abort(404, 'الملف غير موجود');
         }
 
+        // 1) المخزّن في DB (serverless-safe) — المسار الموثوق على Vercel.
+        if (!empty($image->file_data)) {
+            $raw = base64_decode($image->file_data);
+            return response($raw, 200, [
+                'Content-Type'        => $image->mime_type ?: 'application/octet-stream',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Content-Length'       => strlen($raw),
+            ]);
+        }
+
+        // 2) fallback: القرص المحلي (للبيئات غير serverless أو الملفات القديمة).
         $relative = 'tenants/' . ($student->tenant_id ?? 0) . '/students/' . $student->id . '/' . $filename;
-        if (!Storage::disk('upload_attachments')->exists($relative)) {
-            abort(404, 'الملف غير موجود');
+        if (Storage::disk('upload_attachments')->exists($relative)) {
+            return Storage::disk('upload_attachments')->download($relative);
         }
 
-        return Storage::disk('upload_attachments')->download($relative);
+        abort(404, 'الملف غير موجود');
     }
 
     public function Delete_attachment($request)
