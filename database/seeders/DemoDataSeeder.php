@@ -58,7 +58,7 @@ class DemoDataSeeder extends Seeder
     {
         if (DB::getDriverName() === 'mysql') { DB::statement('SET FOREIGN_KEY_CHECKS=0;'); } /* pgsql: no-op (session_replication_role needs superuser; would abort the transaction) */;
         // Multi-School: اجبر كل البيانات على tenant_id=1 (المدرسة الافتراضية)
-        \App\Traits\BelongsToTenant::forceTenant(1);
+        app(\App\Services\TenantContext::class)->set(1);
         $this->seedReferenceData();
         $this->callFeatureSeeders();
         $teacherIds = $this->seedTeachers();
@@ -253,7 +253,7 @@ class DemoDataSeeder extends Seeder
         foreach ($studentIds as $i => $s) {
             foreach ($days as $d) {
                 // بعض الطلاب غائبون ≥3 أيام (لتفعيل ميزة 11 absence.daily)
-                $present = ($i < 3) ? (in_array($d, ['2025-11-24','2025-11-25','2025-11-26']) ? 0 : 1) : rand(0, 9) > 1 ? 1 : 0;
+                $present = ($i < 3) ? (in_array($d, ['2025-11-24','2025-11-25','2025-11-26']) ? 0 : 1) : (rand(0, 9) > 1 ? 1 : 0);
                 Attendance::firstOrCreate([
                     'student_id' => $s, 'attendence_date' => $d,
                 ], [

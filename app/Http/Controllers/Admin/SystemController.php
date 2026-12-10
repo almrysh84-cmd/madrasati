@@ -53,7 +53,8 @@ class SystemController extends Controller
     {
         $this->authorize('create', Student::class);
         $request->validate(['confirm' => 'required|accepted']);
-        Artisan::call('backup:run', ['--only-db' => true]);
-        return back()->with('status', 'بدأ النسخ الاحتياطي: ' . Artisan::output());
+        // serverless-safe: استخدم المستودع (ناسك DB أصلي + تخزين في جدول backups)
+        // بدل Artisan::call('backup:run') الذي يفشل على قرص Vercel للقراءة فقط.
+        return app(\App\Repository\BackupRepositoryInterface::class)->create();
     }
 }

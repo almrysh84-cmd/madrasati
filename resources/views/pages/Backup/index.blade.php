@@ -73,10 +73,10 @@
                                     <td><span class="badge badge-secondary">{{ $backup['size'] }}</span></td>
                                     <td>{{ $backup['date'] }}</td>
                                     <td>
-                                        <a href="{{ route('backup.download', $backup['name']) }}" class="btn btn-success btn-sm" title="تنزيل">
+                                        <a href="{{ route('backup.download', $backup['filename']) }}" class="btn btn-success btn-sm" title="تنزيل">
                                             <i class="fas fa-download"></i>
                                         </a>
-                                        <button class="btn btn-outline-danger btn-sm delete-backup" data-name="{{ $backup['name'] }}" title="حذف">
+                                        <button class="btn btn-outline-danger btn-sm delete-backup" data-name="{{ $backup['filename'] }}" title="حذف">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </td>

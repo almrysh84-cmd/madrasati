@@ -116,8 +116,8 @@ Route::group(
         Route::group(['namespace' => 'App\\Http\\Controllers\\Backup'], function () {
             Route::get('/backup', 'BackupController@index')->name('backup.index');
             Route::post('/backup/create', 'BackupController@create')->name('backup.create');
-            Route::get('/backup/download/{fileName}', 'BackupController@download')->name('backup.download');
-            Route::delete('/backup/{fileName}', 'BackupController@delete')->name('backup.delete');
+            Route::get('/backup/download/{fileName}', 'BackupController@download')->name('backup.download')->where('fileName', '.*');
+            Route::delete('/backup/{fileName}', 'BackupController@delete')->name('backup.delete')->where('fileName', '.*');
         });
 
         //==============================Grades============================
