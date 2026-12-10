@@ -26,6 +26,8 @@
 <script src="{{ URL::asset('assets/js/lobilist.js') }}"></script>
 <!-- custom -->
 <script src="{{ URL::asset('assets/js/custom.js') }}"></script>
+<!-- تحسينات التجاوب: زر همبرغر + قائمة جانبية منزلقة على الجوال -->
+<script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}"></script>
 
 
 <script>

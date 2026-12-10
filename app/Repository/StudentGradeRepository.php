@@ -6,10 +6,28 @@ use App\Models\Section;
 use App\Models\Student;
 use App\Models\StudentGrade;
 use App\Models\Subject;
+use App\Services\TeacherScopeService;
 use Illuminate\Support\Facades\DB;
 
 class StudentGradeRepository implements StudentGradeRepositoryInterface
 {
+
+    /**
+     * أقسام المعلم — مُشتقّة من TeacherScopeService (صفوف المواد المسندة +
+     * أقسام teacher_section) مع تسامح tenant_id (NULL يُقبل). هذا يضمن ظهور
+     * الأقسام حتى لو لم تُ populat جدول teacher_section للمدارس الفرعية،
+     * طالما للمعلم مادة مسندة في صف. يُستخدم في index/report/search.
+     */
+    private function teacherSections(): \Illuminate\Support\Collection
+    {
+        return app(TeacherScopeService::class)->sections((int) auth()->user()->id);
+    }
+
+    /** معرّفات أقسام المعلم (نفس المصدر الموحّد). */
+    private function teacherSectionIds(): array
+    {
+        return app(TeacherScopeService::class)->sectionIds((int) auth()->user()->id);
+    }
 
     /**
      * عرض صفحة إدخال التقديرات
@@ -18,13 +36,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
     public function index()
     {
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
-
-        // أقسام المعلم
-        $sectionIds = DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
-            ->pluck('section_id');
-        $sections = Section::whereIn('id', $sectionIds)->get();
+        $sections = $this->teacherSections();
 
         return view('pages.Teachers.dashboard.Grades.index', compact('subjects', 'sections'));
     }
@@ -104,25 +116,24 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
                 return redirect()->back();
             }
 
-            // أقسام المعلم
-            $teacherSectionIds = DB::table('teacher_section')
-                ->where('teacher_id', auth()->user()->id)
-            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
-                ->pluck('section_id')
-                ->toArray();
+            // أقسام المعلم (مصدر موحّد: صفوف المواد + teacher_section)
+            $teacherSectionIds = $this->teacherSectionIds();
 
             $date = date('Y-m-d');
             $evaluationType = $request->evaluation_type ?? 'score';
             $term = $request->term;
 
+            $scope = app(TeacherScopeService::class);
             foreach ($request->student_ids as $studentId) {
                 $student = Student::find($studentId);
                 if (!$student) {
                     continue;
                 }
 
-                // التحقق أن الطالب في قسم يخص المعلم
-                if (!in_array($student->section_id, $teacherSectionIds)) {
+                // التحقق أن الطالب في قسم/صف يخص المعلم (تسامح: إن لم يكن له
+                // section_id نتحقق عبر Classroom_id). يحلّ مشكلة رفض الطلاب في
+                // المدارس الفرعية حيث teacher_section غير معبّأ.
+                if (!$scope->ownsSection(auth()->user()->id, (int) ($student->section_id ?? 0))) {
                     continue;
                 }
 
@@ -196,12 +207,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
     public function report()
     {
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
-
-        $teacherSectionIds = DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
-            ->pluck('section_id');
-        $sections = Section::whereIn('id', $teacherSectionIds)->get();
+        $sections = $this->teacherSections();
 
         return view('pages.Teachers.dashboard.Grades.report', compact('subjects', 'sections'));
     }
@@ -213,15 +219,15 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
     {
         $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
 
-        $teacherSectionIds = DB::table('teacher_section')
-            ->where('teacher_id', auth()->user()->id)
-            ->where('tenant_id', app(\App\Services\TenantContext::class)->id())
-            ->pluck('section_id')
-            ->toArray();
-        $sections = Section::whereIn('id', $teacherSectionIds)->get();
+        $teacherSectionIds = $this->teacherSectionIds();
+        $sections = $this->teacherSections();
 
-        $query = StudentGrade::where('teacher_id', auth()->user()->id)
-            ->whereIn('section_id', $teacherSectionIds);
+        $query = StudentGrade::where('teacher_id', auth()->user()->id);
+        // إن كان للمعلم أقسام نُقيّد بها؛ وإلا نُظهر كل تقديراته (تجنّب فرض قائمة
+        // فارغة تُخفي كل البيانات في المدارس الفرعية غير المربوطة بـteacher_section).
+        if (!empty($teacherSectionIds)) {
+            $query->whereIn('section_id', $teacherSectionIds);
+        }
 
         if ($request->subject_id && $request->subject_id != 0) {
             // التحقق أن المادة تخص المعلم
@@ -235,7 +241,9 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
         }
 
         if ($request->section_id && $request->section_id != 0) {
-            if (in_array($request->section_id, $teacherSectionIds)) {
+            // تسامح: إن لم تُربط الأقسام يدوياً، نسمح بالفلترة على أي قسم يخص صفوفه
+            $scope = app(TeacherScopeService::class);
+            if ($scope->ownsSection(auth()->user()->id, (int) $request->section_id)) {
                 $query->where('section_id', $request->section_id);
             }
         }

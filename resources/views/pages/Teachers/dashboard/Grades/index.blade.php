@@ -39,12 +39,12 @@
                     @endif
 
                     <!-- اختيار المادة والقسم -->
-                    <div class="col-xs-12">
+                    <div class="col-12">
                         <div class="col-md-12">
                             <br>
                             <h6 style="font-family: 'Cairo', sans-serif;color: blue">اختر المادة والقسم لعرض الطلاب</h6><br>
                             <div class="form-row">
-                                <div class="col-md-4">
+                                <div class="col-12 col-md-4">
                                     <div class="form-group">
                                         <label for="subject_id">المادة الدراسية : <span class="text-danger">*</span></label>
                                         <select class="custom-select mr-sm-2" id="filter_subject_id" required>
@@ -56,7 +56,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-12 col-md-4">
                                     <div class="form-group">
                                         <label for="filter_section_id">القسم : <span class="text-danger">*</span></label>
                                         <select class="custom-select mr-sm-2" id="filter_section_id" required>
@@ -68,7 +68,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-12 col-md-4">
                                     <div class="form-group">
                                         <label for="evaluation_type">نوع التقدير : <span class="text-danger">*</span></label>
                                         <select class="custom-select mr-sm-2" id="evaluation_type">
@@ -85,7 +85,7 @@
                     <hr>
 
                     <!-- جدول الطلاب والدرجات (يتم تعبئته عبر AJAX) -->
-                    <div class="col-xs-12" id="students_container" style="display: none;">
+                    <div class="col-12" id="students_container" style="display: none;">
                         <div class="col-md-12">
                             <form action="{{route('grades.store')}}" method="post" id="grades_form">
                                 @csrf
@@ -94,7 +94,7 @@
                                 <input type="hidden" name="evaluation_type" id="form_evaluation_type">
 
                                 <div class="form-row mb-3">
-                                    <div class="col-md-4">
+                                    <div class="col-12 col-md-4">
                                         <label for="term">الفصل الدراسي : <span class="text-danger">*</span></label>
                                         <select class="custom-select mr-sm-2" name="term" required>
                                             <option value="first">الفصل الأول</option>

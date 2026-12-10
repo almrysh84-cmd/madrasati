@@ -24,6 +24,12 @@
                     class="right-nav-text">الطلاب</span></a>
         </li>
 
+        <!-- الحضور والغياب (تسجيل يومي للطلاب) — مدخل مستقل واضح للمعلم -->
+        <li>
+            <a href="{{route('student.index')}}"><i class="fas fa-clipboard-check"></i><span
+                    class="right-nav-text">الحضور والغياب</span></a>
+        </li>
+
         <!-- الواجبات -->
         <li>
             <a href="{{route('homework.index')}}"><i class="fas fa-tasks"></i><span

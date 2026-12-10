@@ -19,6 +19,9 @@
 <meta name="msapplication-TileImage" content="{{ URL::asset('pwa-icons/icon-192.png') }}">
 <!-- ===== End PWA Meta Tags ===== -->
 
+<!-- تحسينات التجاوب للجوال والكمبيوتر (تُحمَّل أخيراً لتفوق على قالب Webmin) -->
+<link rel="stylesheet" href="{{ URL::asset('assets/css/responsive-madrasati.css') }}">
+
 <!-- Font -->
 <link rel="stylesheet"
     href="https://fonts.googleapis.com/css?family=Poppins:200,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900">
