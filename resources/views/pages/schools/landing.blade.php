@@ -137,7 +137,10 @@
                 @endforeach
             </div>
 
-            <a href="/" class="home-link"><i class="fa-solid fa-house"></i> الصفحة الرئيسية للمنصة</a>
+            {{-- عزل المدارس: لا منفذ «الصفحة الرئيسية للمنصة» هنا — هذه بوابة
+                 المدرسة المستقلة، والقفز إلى / يكشف المدرسة الافتراضية من رابط
+                 مدرسة أخرى. نُظهر تأكيد الاستقلال فقط. --}}
+            <p class="home-link"><i class="fa-solid fa-shield-halved"></i> بوابة {{ $schoolName }} المستقلة</p>
         </section>
     </div>
 </body>

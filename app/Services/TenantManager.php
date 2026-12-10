@@ -66,22 +66,43 @@ class TenantManager
 
     /**
      * استخراج slug من مسار الطلب للروابط الخاصة بكل مدرسة.
-     * يطابق: /school/{slug} أو /school/{slug}/login/{type} أو /school/{slug}/...
+     * يطابق النمط المختصر: /{slug} أو /{slug}/login/{type} أو /{slug}/...
+     * (وكذلك النمط القديم /school/{slug} للتوافق الخلفي).
+     * يتجاهل الكلمات المحجوزة لأغراض المسارات (login, dashboard, health, إلخ)
+     * ومقدمات اللغة (ar/en). إن كان الجزء الأول slug مدرسة فعلية يُعاد.
      */
     public function slugFromPath(): ?string
     {
         $path = trim(request()->getPathInfo(), '/');
+        if ($path === '') {
+            return null;
+        }
         $segments = explode('/', $path);
-        // نمط: school/{slug}[/...]
+        // النمط القديم: school/{slug}[/...]
         if (count($segments) >= 2 && $segments[0] === 'school') {
             $slug = $segments[1];
-            // تجاهل الكلمات المحجوزة (login, dashboard) إن ظهرت في الموضع الأول
             if (in_array($slug, ['login', 'logout', 'dashboard'], true)) {
                 return null;
             }
             return $slug ?: null;
         }
-        return null;
+        // النمط المختصر: {slug}[/...]. نستبعد كلمات المسار المحجوزة ومقدمات اللغة
+        // كي لا نُسقط login/dashboard/health/ar/en ... كـslug.
+        $reserved = [
+            'login', 'logout', 'dashboard', 'school', 'health', 'api', 'livewire',
+            'storage', 'assets', 'student', 'teacher', 'parent', 'admin',
+            'password', 'sanctum', 'broadcasting', 'horizon', 'vercel-setup',
+            'ar', 'en', '_debugbar',
+        ];
+        $first = $segments[0];
+        if ($first === '' || in_array($first, $reserved, true)) {
+            return null;
+        }
+        // نمط slug صالح (حروف لاتينية صغيرة/أرقام/شرطات) كي لا نلتقط كلمات عشوائية.
+        if (!preg_match('/^[a-z0-9][a-z0-9-]*$/', $first)) {
+            return null;
+        }
+        return $first;
     }
 
     /** للحصول على slug من الـhost الحالي (nour.madrasati.app → nour). */

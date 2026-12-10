@@ -169,7 +169,16 @@
 
                 <div class="alt">
                     <a href="/login/admin"><i class="fa-solid fa-key"></i> نسيت كلمة المرور؟</a>
-                    <a href="/"><i class="fa-solid fa-house"></i> الصفحة الرئيسية</a>
+                    {{-- عزل المدارس: زر «الصفحة الرئيسية» يبقى ضمن مدرسة المستخدم.
+                         إن كان الدخول من رابط مدرسة فرعية (slug≠default) يُعاد إلى
+                         صفحتها /{slug}، ولا يُسمح بالقفز إلى / (المدرسة الافتراضية)
+                         من رابط مدرسة أخرى. --}}
+                    @php
+                        $homeUrl = ($school && $school->slug && $school->slug !== 'default')
+                            ? url('/' . $school->slug)
+                            : url('/');
+                    @endphp
+                    <a href="{{ $homeUrl }}"><i class="fa-solid fa-house"></i> الصفحة الرئيسية</a>
                 </div>
             </form>
 
