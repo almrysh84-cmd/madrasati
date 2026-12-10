@@ -46,10 +46,18 @@ trait AttachFilesTrait
         $file_name = time() . '_' . $sanitizedBase . '.' . $ext;
 
         $relative = 'attachments/' . $folder . '/' . $file_name;
-        $file->storeAs('attachments/', $folder . '/' . $file_name, 'upload_attachments');
 
-        // serverless-safe: احفظ المحتوى في DB أيضاً (قرص Vercel مؤقت).
+        // serverless-safe: احفظ المحتوى في DB أولاً (قرص Vercel للقراءة فقط
+        // ويرمي "Unable to create a directory" إن حاول storeAs قبله).
         \App\Models\FileBlob::storeBlob($relative, $file);
+
+        // الكتابة على القرص best-effort: تعمل في البيئات المحلية/العادية،
+        // وتُتجاهل بأمان على serverless حيث DB هو المصدر الموثوق.
+        try {
+            $file->storeAs('attachments/', $folder . '/' . $file_name, 'upload_attachments');
+        } catch (\Throwable $e) {
+            // لا شيء — المحتوى محفوظ في DB.
+        }
 
         // Return the stored filename so callers can persist it in DB
         return $file_name;
@@ -62,12 +70,17 @@ trait AttachFilesTrait
         $folder = basename($folder);
 
         $relative = 'attachments/' . $folder . '/' . $name;
-        $exists = Storage::disk('upload_attachments')->exists($relative);
 
-        if ($exists) {
-            Storage::disk('upload_attachments')->delete($relative);
-        }
-        // احذف الـblob من DB أيضاً.
+        // احذف الـblob من DB (المصدر الموثوق).
         \App\Models\FileBlob::deleteBlob($relative);
+
+        // القرص best-effort.
+        try {
+            if (Storage::disk('upload_attachments')->exists($relative)) {
+                Storage::disk('upload_attachments')->delete($relative);
+            }
+        } catch (\Throwable $e) {
+            // لا شيء.
+        }
     }
 }

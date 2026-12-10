@@ -19,4 +19,6 @@ interface AnnouncementRepositoryInterface
     public function togglePublish($id);
 
     public function getForRole($role);
+
+    public function downloadAttachment($id);
 }

@@ -127,10 +127,21 @@ class StudentHomeworkController extends Controller
                 'answer_file.required' => 'يرجى رفع ملف/صورة الإجابة',
                 'answer_file.max' => 'حجم الملف يتجاوز 10 ميغابايت',
             ]);
-            $path = $request->file('answer_file')->store('attachments/homework_submissions', 'upload_attachments');
+            // serverless-safe: ولّد اسم ملف ثابت، خزّن المحتوى في DB أولاً
+            // (قرص Vercel للقراءة فقط فيفشل ->store() إن استُدعي أولاً).
+            $file = $request->file('answer_file');
+            $ext = strtolower($file->getClientOriginalExtension());
+            $base = \Illuminate\Support\Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'submission';
+            $filename = time() . '_' . $base . '.' . $ext;
+            $path = 'attachments/homework_submissions/' . $filename;
             $data['file_path'] = $path;
-            // serverless-safe: احفظ المحتوى في DB أيضاً (قرص Vercel مؤقت).
-            \App\Models\FileBlob::storeBlob($path, $request->file('answer_file'));
+            \App\Models\FileBlob::storeBlob($path, $file);
+            // القرص best-effort.
+            try {
+                $file->storeAs('attachments/homework_submissions', $filename, 'upload_attachments');
+            } catch (\Throwable $e) {
+                // لا شيء — المحتوى محفوظ في DB.
+            }
             // لا تصحيح آلي — يحتاج مراجعة المعلم
             $data['status'] = 'needs_review';
         }

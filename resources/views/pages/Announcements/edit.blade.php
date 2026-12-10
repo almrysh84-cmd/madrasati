@@ -60,7 +60,7 @@
                         <label>{{ trans('Announcements_trans.attachment') }}</label>
                         @if($announcement->attachment)
                             <div class="mb-2">
-                                <a href="{{ asset('storage/' . $announcement->attachment) }}" target="_blank" class="btn btn-info btn-sm">
+                                <a href="{{ route('announcements.download', $announcement->id) }}" target="_blank" class="btn btn-info btn-sm">
                                     <i class="ti-download"></i> {{ trans('Announcements_trans.current_attachment') }}
                                 </a>
                             </div>

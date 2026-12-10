@@ -69,7 +69,7 @@
                                         <td>{{ $announcement->publish_at ? $announcement->publish_at->format('Y-m-d H:i') : '—' }}</td>
                                         <td>
                                             @if($announcement->attachment)
-                                                <a href="{{ asset('storage/' . $announcement->attachment) }}" target="_blank" class="btn btn-info btn-sm">
+                                                <a href="{{ route('announcements.download', $announcement->id) }}" target="_blank" class="btn btn-info btn-sm">
                                                     <i class="ti-download"></i>
                                                 </a>
                                             @else

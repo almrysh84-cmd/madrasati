@@ -99,6 +99,7 @@ Route::group(
             Route::resource('announcements', 'AnnouncementController');
             Route::post('announcements/{id}/toggle-publish', 'AnnouncementController@togglePublish')->name('announcements.togglePublish');
             Route::get('announcements/role/{role}', 'AnnouncementController@forRole')->name('announcements.forRole');
+            Route::get('announcements/{id}/download', 'AnnouncementController@downloadAttachment')->name('announcements.download');
         });
 
         //==============================WhatsApp Integration (Feature 7)============================

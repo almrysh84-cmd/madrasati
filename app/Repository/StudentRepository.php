@@ -243,10 +243,9 @@ class StudentRepository implements StudentRepositoryInterface
             if (!$student) {
                 throw new \Exception('طالب غير موجود أو لا يتبع مدرستك');
             }
-            $file->storeAs('tenants/' . ($student->tenant_id ?? 0) . '/students/' . $student->id, $name, 'upload_attachments');
 
-            // insert in image_table — مع تخزين محتوى الملف داخل DB (serverless-safe):
-            // نظام ملفات Vercel مؤقت، فحفظ المحتوى في DB يضمن نجاح التنزيل لاحقاً.
+            // insert in image_table — مع تخزين محتوى الملف داخل DB أولاً (serverless-safe):
+            // قرص Vercel للقراءة فقط، فلو حاولنا storeAs قبله لرمى "Unable to create directory".
             $images = new image();
             $images->filename = $name;
             $images->imageable_id = $request->student_id;
@@ -255,6 +254,13 @@ class StudentRepository implements StudentRepositoryInterface
             $images->file_size = $file->getSize();
             $images->file_data = base64_encode(file_get_contents($file->getRealPath()));
             $images->save();
+
+            // الكتابة على القرص best-effort (تعمل محلياً، تُتجاهل بأمان على serverless).
+            try {
+                $file->storeAs('tenants/' . ($student->tenant_id ?? 0) . '/students/' . $student->id, $name, 'upload_attachments');
+            } catch (\Throwable $e) {
+                // لا شيء — المحتوى محفوظ في DB.
+            }
         }
         toastr()->success(trans('messages.success'));
         return redirect()->route('Students.show', $request->student_id);

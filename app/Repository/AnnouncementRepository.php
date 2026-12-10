@@ -39,7 +39,14 @@ class AnnouncementRepository implements AnnouncementRepositoryInterface
             if ($request->hasFile('attachment')) {
                 $file = $request->file('attachment');
                 $fileName = time() . '_' . $file->getClientOriginalName();
-                $attachmentPath = $file->storeAs('announcements', $fileName, 'public');
+                $attachmentPath = 'announcements/' . $fileName;
+                // serverless-safe: خزّن المحتوى في DB أولاً (قرص Vercel للقراءة فقط).
+                \App\Models\FileBlob::storeBlob($attachmentPath, $file);
+                try {
+                    $file->storeAs('announcements', $fileName, 'public');
+                } catch (\Throwable $e) {
+                    // لا شيء — المحتوى محفوظ في DB.
+                }
             }
 
             // تحديد حالة النشر
@@ -92,13 +99,26 @@ class AnnouncementRepository implements AnnouncementRepositoryInterface
 
             // رفع مرفق جديد إن وجد
             if ($request->hasFile('attachment')) {
-                // حذف المرفق القديم
-                if ($announcement->attachment && Storage::disk('public')->exists($announcement->attachment)) {
-                    Storage::disk('public')->delete($announcement->attachment);
+                // حذف المرفق القديم (القرص best-effort + blob من DB)
+                if ($announcement->attachment) {
+                    \App\Models\FileBlob::deleteBlob($announcement->attachment);
+                    try {
+                        if (Storage::disk('public')->exists($announcement->attachment)) {
+                            Storage::disk('public')->delete($announcement->attachment);
+                        }
+                    } catch (\Throwable $e) {
+                    }
                 }
                 $file = $request->file('attachment');
                 $fileName = time() . '_' . $file->getClientOriginalName();
-                $attachmentPath = $file->storeAs('announcements', $fileName, 'public');
+                $attachmentPath = 'announcements/' . $fileName;
+                // serverless-safe: خزّن المحتوى في DB أولاً.
+                \App\Models\FileBlob::storeBlob($attachmentPath, $file);
+                try {
+                    $file->storeAs('announcements', $fileName, 'public');
+                } catch (\Throwable $e) {
+                    // لا شيء — المحتوى محفوظ في DB.
+                }
             }
 
             // تحديد حالة النشر
@@ -136,9 +156,15 @@ class AnnouncementRepository implements AnnouncementRepositoryInterface
         try {
             $announcement = Announcement::findOrFail($id);
 
-            // حذف المرفق
-            if ($announcement->attachment && Storage::disk('public')->exists($announcement->attachment)) {
-                Storage::disk('public')->delete($announcement->attachment);
+            // حذف المرفق: blob من DB + القرص best-effort.
+            if ($announcement->attachment) {
+                \App\Models\FileBlob::deleteBlob($announcement->attachment);
+                try {
+                    if (Storage::disk('public')->exists($announcement->attachment)) {
+                        Storage::disk('public')->delete($announcement->attachment);
+                    }
+                } catch (\Throwable $e) {
+                }
             }
 
             $announcement->delete();
@@ -148,6 +174,18 @@ class AnnouncementRepository implements AnnouncementRepositoryInterface
         } catch (\Exception $e) {
             return redirect()->back()->withErrors(['error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * تنزيل مرفق إعلان (serverless-safe: من DB أولاً ثم القرص).
+     */
+    public function downloadAttachment($id)
+    {
+        $announcement = Announcement::findOrFail($id);
+        if (!$announcement->attachment) {
+            abort(404, 'لا يوجد مرفق لهذا الإعلان');
+        }
+        return \App\Models\FileBlob::downloadResponse($announcement->attachment, basename($announcement->attachment));
     }
 
     /**

@@ -69,4 +69,12 @@ class AnnouncementController extends Controller
 
         return view('pages.Announcements.role_view', compact('announcements', 'role'));
     }
+
+    /**
+     * تنزيل مرفق إعلان (serverless-safe: من DB أولاً).
+     */
+    public function downloadAttachment($id)
+    {
+        return $this->announcement->downloadAttachment($id);
+    }
 }

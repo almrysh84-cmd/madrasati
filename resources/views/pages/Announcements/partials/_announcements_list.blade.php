@@ -18,7 +18,7 @@
                     <p style="white-space: pre-wrap; font-family: Cairo">{{ $announcement->body }}</p>
 
                     @if($announcement->attachment)
-                        <a href="{{ asset('storage/' . $announcement->attachment) }}" target="_blank" class="btn btn-info btn-sm">
+                        <a href="{{ route('announcements.download', $announcement->id) }}" target="_blank" class="btn btn-info btn-sm">
                             <i class="ti-download"></i> {{ trans('Announcements_trans.download_attachment') }}
                         </a>
                     @endif
