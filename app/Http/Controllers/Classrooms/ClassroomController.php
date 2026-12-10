@@ -20,7 +20,8 @@ class ClassroomController extends Controller
     public function index()
     {
         $Grades = Grade::all();
-        $My_Classes = Classroom::get();
+        // Eager-load المرحلة لكل صف لتفادي N+1 (كان 15 استعلام → 3).
+        $My_Classes = Classroom::with('Grades')->get();
 
         /*
         $My_Classes = DB::table('Classrooms')

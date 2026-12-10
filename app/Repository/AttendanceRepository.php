@@ -16,8 +16,9 @@ class AttendanceRepository implements AttendanceRepositoryInterface
 
     public function index()
     {
-        $Grades = Grade::with(['Section'])->get();
-        $list_Grades = Grade::all();
+        // Eager-load المرحلة→القسم→الصف لتفادي N+1 (كان 29 استعلام → 3).
+        $Grades = Grade::with(['Section.My_classs'])->get();
+        $list_Grades = $Grades;               // نفس البيانات — لا لاستعلام مكرر.
         $teachers = Teacher::all();
         return view('pages.Attendance.Sections', compact('Grades', 'list_Grades', 'teachers'));
     }

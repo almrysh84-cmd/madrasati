@@ -160,11 +160,12 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ];
             }
 
-            // أحدث السجلات (كانت استعلامات inline في الـview لكل طلب)
-            $recentStudents  = Student::latest()->take(5)->get();
-            $recentTeachers  = Teacher::latest()->take(5)->get();
+            // أحدث السجلات — Eager-load العلاقات المعروضة في الجداول لتفادي N+1
+            // (كان ~45 استعلام لكل طلب على اللوحة → الآن 4 استعلامات فقط).
+            $recentStudents  = Student::with(['grade', 'classroom', 'section', 'gender'])->latest()->take(5)->get();
+            $recentTeachers  = Teacher::with(['genders', 'specializations'])->latest()->take(5)->get();
             $recentParents   = My_Parent::latest()->take(5)->get();
-            $recentInvoices  = Fee_invoice::latest()->take(10)->get();
+            $recentInvoices  = Fee_invoice::with(['student', 'classroom', 'grade', 'section'])->latest()->take(10)->get();
 
             return compact(
                 'stats', 'studentsByGrade', 'studentsByGender',

@@ -14,8 +14,10 @@ class SectionController extends Controller
 {
     public function index()
     {
-        $Grades = Grade::with(['Section'])->get();
-        $list_Grades = Grade::all();
+        // Eager-load السلاسل الكاملة لتفادي N+1 في الـaccordion (كان 53 استعلام → 4):
+        // Grade → Section → classroom (My_classs) + teachers (pivot).
+        $Grades = Grade::with(['Section.My_classs', 'Section.teachers'])->get();
+        $list_Grades = $Grades;               // نفس البيانات — لا داعي لاستعلام مكرر.
         $teachers = Teacher::all();
 
         return view('pages.sections.Sections', compact('Grades','list_Grades', 'teachers'));

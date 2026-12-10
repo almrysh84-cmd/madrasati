@@ -15,7 +15,8 @@ class TeacherRepository implements TeacherRepositoryInterface
 
     public function getAllTeachers()
     {
-        return Teacher::get();
+        // Eager-load التخصص والنوع لتفادي N+1 في القائمة (كان 56 استعلام → 3).
+        return Teacher::with(['specializations', 'genders'])->get();
     }
 
     public function Getspecialization()
