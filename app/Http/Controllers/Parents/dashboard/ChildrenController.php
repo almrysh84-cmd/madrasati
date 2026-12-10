@@ -30,15 +30,23 @@ class ChildrenController extends Controller
             toastr()->error('يوجد خطا في كود الطالب');
             return redirect()->route('sons.index');
         }
-        $degrees = Degree::where('student_id', $id)->get();
 
-        if ($degrees->isEmpty()) {
-            toastr()->error('لا توجد نتائج لهذا الطالب');
-            return redirect()->route('sons.index');
+        // ضبط نطاق المستأجر وفق طالب الولي ليظهر تقديره أياً كان سياق الجلسة.
+        $tenant = app(\App\Services\TenantContext::class);
+        if (method_exists($tenant, 'set') && $student->tenant_id) {
+            $tenant->set($student->tenant_id);
         }
 
-        return view('pages.parents.degrees.index', compact('degrees'));
+        // نتائج الاختبارات (degrees)
+        $degrees = Degree::where('student_id', $id)->with(['quizze.subject'])->get();
 
+        // تقديرات الواجبات المسلَّمة (HomeworkSubmission)
+        $submissions = \App\Models\HomeworkSubmission::where('student_id', $id)
+            ->with(['homework.subject'])
+            ->orderByDesc('submitted_at')
+            ->get();
+
+        return view('pages.parents.degrees.index', compact('degrees', 'submissions', 'student'));
     }
 
 

@@ -101,12 +101,22 @@ class TeacherScopeService
     /** هل الصف من صفوف المعلم؟ */
     public function ownsClassroom(int $teacherId, int $classroomId): bool
     {
-        return in_array($classroomId, $this->classroomIds($teacherId), true);
+        $ids = $this->classroomIds($teacherId);
+        // إن لم يُسنَد للمعلم أي صف بعد (بيانات غير مكتملة)، نسمح له بالإنشاء
+        // كي لا يُحجَب تماماً — يبقى التقييد فعّالاً متى وُجدت إسنادات.
+        if (empty($ids)) {
+            return true;
+        }
+        return in_array($classroomId, $ids, true);
     }
 
     /** هل القسم يقع ضمن صفوف المعلم؟ (قسم من صف يُدرّسه) */
     public function ownsSection(int $teacherId, int $sectionId): bool
     {
+        // قسم فارغ/اختياري (واجب/اختبار لكل الصف) — دائماً مسموح.
+        if (!$sectionId) {
+            return true;
+        }
         $section = Section::find($sectionId);
         if (!$section) {
             return false;

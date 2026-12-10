@@ -15,7 +15,7 @@ return [
     'Student_information' => 'Student information',
     'Grade' => 'Grade',
     'classrooms' => 'classrooms',
-    'section' => 'section',
+    'section' => 'Class',
     'parent' => 'parent',
     'academic_year' => 'academic_year',
     'Processes' => 'Processes',

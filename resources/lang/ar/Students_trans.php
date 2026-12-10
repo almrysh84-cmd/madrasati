@@ -15,7 +15,7 @@ return [
      'Student_information' => 'معلومات الطالب',
      'Grade' => 'المرحلة الدراسية',
      'classrooms' => 'الصف الدراسي',
-     'section' => 'القسم',
+     'section' => 'الفصل',
      'parent' => 'ولي الامر',
      'academic_year' => 'السنة الدراسية',
      'Processes' => 'العمليات',
