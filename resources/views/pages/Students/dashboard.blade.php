@@ -147,6 +147,48 @@
                     ->get()
                     ->sortBy(fn($t)=> optional($t->period)->number ?? 0)
                     ->values();
+
+                // ---- جدول الحصص الأسبوعي (كل أيام الأسبوع) ----
+                $weekOrder = ['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
+                $weeklyTimetable = \App\Models\Timetable::where('Grade_id', $gradeId)
+                    ->where('Classroom_id', $classroomId)
+                    ->when($sectionId, fn($q)=>$q->where('section_id', $sectionId))
+                    ->with(['period','subject','teacher'])
+                    ->get();
+                $weekDays = array_values(array_filter($weekOrder, fn($d)=> $weeklyTimetable->contains('day', $d)));
+                if (empty($weekDays)) { $weekDays = $weekOrder; }
+                $periods = $weeklyTimetable->map(fn($t)=> $t->period)->filter()->unique('id')->sortBy('number')->values();
+                $weekGrid = []; // [period_id][day] => entry
+                foreach ($weeklyTimetable as $t) {
+                    $pid = $t->period_id ?? 0;
+                    $weekGrid[$pid][$t->day] = $t;
+                }
+
+                // ---- بطاقات المواد: معلم + واجبات معلّقة لكل مادة + معدّل الطالب فيها ----
+                $hwPerSubject = \App\Models\Homework::where('grade_id', $gradeId)
+                    ->where('classroom_id', $classroomId)->where('section_id', $sectionId)
+                    ->whereNotIn('id', $myHomeworkIds)
+                    ->select('subject_id', \DB::raw('count(*) as cnt'))
+                    ->groupBy('subject_id')->pluck('cnt','subject_id');
+                $subjectsCards = \App\Models\Subject::where('grade_id', $gradeId)
+                    ->where('classroom_id', $classroomId)->where('is_active', 1)
+                    ->with('teacher')->orderBy('id')->limit(9)->get();
+                $subjAvg = \App\Models\Degree::where('student_id', $stu->id)->whereNotNull('quizze_id')
+                    ->with('quizze.subject')->get()
+                    ->groupBy(fn($d)=> $d->quizze && $d->quizze->subject ? $d->quizze->subject->id : 0)
+                    ->map(fn($g)=> round($g->avg('score'), 1));
+                $subjectIconMap = [
+                    'رياض'=>'fa-calculator','عرب'=>'fa-pen-fancy','لغة'=>'fa-pen-fancy','إنجليز'=>'fa-language','english'=>'fa-language',
+                    'علوم'=>'fa-flask','فيزياء'=>'fa-atom','كيمياء'=>'fa-vial','أحياء'=>'fa-dna','حيوان'=>'fa-dna','نبات'=>'fa-leaf',
+                    'تاريخ'=>'fa-landmark','جغراف'=>'fa-globe-americas','اجتماع'=>'fa-globe-africa','حاسوب'=>'fa-laptop-code','حاسب'=>'fa-laptop-code','برمج'=>'fa-code','رقمنة'=>'fa-code',
+                    'قرآن'=>'fa-book-quran','قران'=>'fa-book-quran','دين'=>'fa-book','إسلام'=>'fa-mosque','فقه'=>'fa-scale-balanced','تجويد'=>'fa-book-quran',
+                    'فن'=>'fa-palette','رسم'=>'fa-palette','موسيق'=>'fa-music','رياضة'=>'fa-futbol','بدن'=>'fa-futbol','إنجليز'=>'fa-language',
+                ];
+                $subjIconFor = function($name) use ($subjectIconMap) {
+                    foreach ($subjectIconMap as $k=>$ic) { if (mb_stripos($name, $k) !== false) { return $ic; } }
+                    return 'fa-book';
+                };
+                $subjectColors = ['primary','success','info','warning','danger'];
             @endphp
 
             {{-- ===== Hero welcome ===== --}}
@@ -282,6 +324,51 @@
                 </div>
             </div>
 
+            {{-- ===== موادي الدراسية: بطاقات ملونة جذابة بالمعلم والإحصائيات ===== --}}
+            <div class="stu-card">
+                <h5 class="stu-section-title"><i class="fas fa-book-open"></i> موادي الدراسية</h5>
+                @if($subjectsCards->isEmpty())
+                    <div class="stu-empty">
+                        <i class="fas fa-books"></i>
+                        <p>لا توجد مواد مسجّلة لصفّك حالياً.</p>
+                    </div>
+                @else
+                    <div class="stu-subject-grid">
+                        @foreach($subjectsCards as $i => $subj)
+                            @php
+                                $color = $subjectColors[$i % count($subjectColors)];
+                                $sName = $subj->getTranslation('name','ar');
+                                $sIcon = $subjIconFor($sName);
+                                $teacherName = $subj->teacher ? $subj->teacher->getTranslation('name','ar') : '—';
+                                $pending = (int) $hwPerSubject->get($subj->id, 0);
+                                $avg = $subjAvg->get($subj->id);
+                            @endphp
+                            <a href="{{ route('student.subjects.show', $subj->id) }}" class="stu-subject-card">
+                                <div class="stu-subj-head {{ $color }}">
+                                    <span class="stu-subj-icon"><i class="fas {{ $sIcon }}"></i></span>
+                                    <h5>{{ $sName }}</h5>
+                                </div>
+                                <div class="stu-subj-body">
+                                    <div class="stu-subj-teacher"><i class="fas fa-user-tie"></i> {{ $teacherName }}</div>
+                                    <div class="stu-subj-stats">
+                                        <div class="stu-subj-stat">
+                                            <div class="num warning">{{ $pending }}</div><span class="lbl">واجبات</span>
+                                        </div>
+                                        <div class="stu-subj-stat">
+                                            <div class="num info">{{ is_numeric($avg) ? number_format($avg, 0) : '—' }}</div><span class="lbl">معدّلي</span>
+                                        </div>
+                                        <div class="stu-subj-stat">
+                                            <div class="num success"><i class="fas fa-arrow-left"></i></div><span class="lbl">الدروس</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="stu-subj-foot">ادخل المادة</div>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
             {{-- ===== ما يحتاج انتباهك اليوم: واجبات/اختبارات + أزرار إجراء واضحة ===== --}}
             <div class="stu-card">
                 <h5 class="stu-section-title"><i class="fas fa-list-check"></i> ما يحتاج انتباهك اليوم — ابدأ من هنا</h5>
@@ -396,6 +483,61 @@
                         @endif
                     </div>
                 </div>
+            </div>
+
+            {{-- ===== جدول الحصص الأسبوعي ===== --}}
+            <div class="stu-card stu-week-card">
+                <h5 class="stu-section-title">
+                    <i class="fas fa-table"></i> جدول الحصص الأسبوعي
+                    @if($todayAr)<span class="stu-week-hint">عمود اليوم مظلَّل</span>@endif
+                </h5>
+                @if($weeklyTimetable->isEmpty())
+                    <div class="stu-empty">
+                        <i class="fas fa-calendar-xmark"></i>
+                        <p>لم يُجدول جدول الحصص بعد. راجع إدارة المدرسة.</p>
+                    </div>
+                @else
+                    <div class="stu-week-scroll">
+                        <table class="stu-week-table">
+                            <thead>
+                                <tr>
+                                    <th class="stu-week-corner">الحصة \ اليوم</th>
+                                    @foreach($weekDays as $d)
+                                        <th class="@if($d === $todayAr) stu-week-today-col @endif">{{ $d }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($periods as $p)
+                                    @php $isBreak = (bool) $p->is_break; @endphp
+                                    <tr>
+                                        <td class="stu-week-period">
+                                            <div class="stu-week-pname">{{ $p->name_ar ?: 'الحصة ' . $p->number }}</div>
+                                            <div class="stu-week-ptime">
+                                                @if($p->start_time){{ \Carbon\Carbon::parse($p->start_time)->format('h:i') }}@endif
+                                                @if($p->end_time)–{{ \Carbon\Carbon::parse($p->end_time)->format('h:i') }}@endif
+                                            </div>
+                                        </td>
+                                        @foreach($weekDays as $d)
+                                            @php $cell = $weekGrid[$p->id][$d] ?? null; @endphp
+                                            <td class="@if($d === $todayAr) stu-week-today-col @endif @if($isBreak) stu-week-break @endif">
+                                                @if($isBreak)
+                                                    <span class="stu-week-breaklabel">استراحة</span>
+                                                @elseif($cell && $cell->subject)
+                                                    <div class="stu-week-subj">{{ $cell->subject->getTranslation('name','ar') }}</div>
+                                                    <div class="stu-week-teacher">{{ $cell->teacher ? $cell->teacher->getTranslation('name','ar') : '' }}</div>
+                                                    @if($cell->room)<div class="stu-week-room"><i class="fas fa-door-open"></i> {{ $cell->room }}</div>@endif
+                                                @else
+                                                    <span class="stu-week-empty">—</span>
+                                                @endif
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
             </div>
 
             {{-- ===== Calendar ===== --}}

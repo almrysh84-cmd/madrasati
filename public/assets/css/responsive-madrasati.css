@@ -19,17 +19,31 @@ html { -webkit-text-size-adjust: 100%; }
     align-items: center; justify-content: center;
     position: relative;
     z-index: 9999;
-    background: transparent;
+    background: var(--stu-primary-soft, #eef2ff);
     border: 0;
-    color: #2b3a5a;
-    font-size: 1.5rem;
+    color: var(--stu-primary, #4f46e5);
+    font-size: 1.15rem;
     width: 46px;
     height: 46px;
     flex: 0 0 auto;
     cursor: pointer;
     line-height: 1;
+    border-radius: 14px;
+    margin: 6px 10px;
+    box-shadow: 0 2px 6px rgba(15,23,42,.08);
+    transition: transform .16s ease, background .16s ease, color .16s ease;
 }
-.madrasati-menu-toggle:focus { outline: 2px solid #9db4ff; }
+.madrasati-menu-toggle:hover {
+    transform: translateY(-2px);
+    background: var(--stu-primary, #4f46e5);
+    color: #fff;
+}
+.madrasati-menu-toggle:focus { outline: 2px solid #9db4ff; outline-offset: 2px; }
+/* ثلاث شرائط أنيقة بدلاً من أيقونة الخط */
+.madrasati-menu-toggle .menu-bars { display: inline-flex; flex-direction: column; gap: 4px; width: 18px; }
+.madrasati-menu-toggle .menu-bars span {
+    display: block; height: 2.4px; border-radius: 2px; background: currentColor;
+}
 
 /* طبقة تعتيم خلف القائمة المنزلقة */
 .madrasati-backdrop {

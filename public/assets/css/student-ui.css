@@ -414,3 +414,55 @@
   .student-scope .stu-tt-subject { font-size:.95rem; }
   .student-scope .stu-attention-banner { flex-wrap:wrap; }
 }
+
+/* ===== Subject card: danger head color (دائرة ألوان البطاقات) ===== */
+.student-scope .stu-subject-card .stu-subj-head.danger { background: linear-gradient(135deg,#fb7185,#e11d48); }
+.student-scope .stu-subject-card.danger .stu-subj-foot { color: var(--stu-danger); }
+.student-scope .stu-subject-card .stu-subj-head.info    { background: linear-gradient(135deg,#22d3ee,#0891b2); }
+.student-scope .stu-subject-card .stu-subj-head.warning { background: linear-gradient(135deg,#fbbf24,#d97706); }
+
+/* ===== Weekly timetable grid ===== */
+.student-scope .stu-week-card { padding: 22px; }
+.student-scope .stu-week-hint {
+  font-size: .72rem; font-weight: 600; color: var(--stu-muted);
+  background: var(--stu-primary-soft); padding: 3px 10px; border-radius: 999px; margin-inline-start: auto;
+}
+.student-scope .stu-week-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--stu-radius-sm); }
+.student-scope .stu-week-table {
+  width: 100%; border-collapse: separate; border-spacing: 0; font-family: 'Cairo', sans-serif;
+  min-width: 620px;
+}
+.student-scope .stu-week-table thead th {
+  background: var(--stu-primary-soft); color: var(--stu-primary-dark);
+  font-weight: 700; font-size: .85rem; padding: 12px 8px; text-align: center;
+  border-bottom: 2px solid var(--stu-border); white-space: nowrap;
+}
+.student-scope .stu-week-table thead th.stu-week-today-col {
+  background: var(--stu-primary); color: #fff; border-radius: 10px 10px 0 0;
+}
+.student-scope .stu-week-corner { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--stu-primary-dark); color: #fff; }
+.student-scope .stu-week-table tbody td {
+  padding: 10px 8px; vertical-align: top; text-align: center;
+  border-bottom: 1px solid var(--stu-border); border-inline-end: 1px solid var(--stu-border);
+  min-width: 96px; font-size: .85rem;
+}
+.student-scope .stu-week-table tbody td:last-child { border-inline-end: none; }
+.student-scope .stu-week-table tbody td.stu-week-today-col { background: rgba(79,70,229,.06); }
+.student-scope .stu-week-period {
+  position: sticky; inset-inline-start: 0; z-index: 1; background: var(--stu-surface);
+  text-align: center; min-width: 88px;
+}
+.student-scope .stu-week-pname { font-weight: 700; color: var(--stu-text); font-size: .82rem; }
+.student-scope .stu-week-ptime { font-size: .68rem; color: var(--stu-muted); margin-top: 2px; }
+.student-scope .stu-week-subj { font-weight: 700; color: var(--stu-primary-dark); line-height: 1.2; }
+.student-scope .stu-week-teacher { font-size: .72rem; color: var(--stu-muted); margin-top: 3px; }
+.student-scope .stu-week-room { font-size: .68rem; color: var(--stu-info); margin-top: 2px; }
+.student-scope .stu-week-breaklabel {
+  display: inline-block; font-size: .74rem; font-weight: 700; color: #b45309;
+  background: var(--stu-warning-soft); padding: 4px 12px; border-radius: 999px;
+}
+.student-scope .stu-week-break { background: #fffdf5; }
+.student-scope .stu-week-empty { color: #cbd5e1; font-size: 1rem; }
+@media (max-width: 991.98px) {
+  .student-scope .stu-week-table { min-width: 720px; }
+}
