@@ -37,4 +37,4 @@
 @endif
 
 <!-- تحسينات التجاوب للجوال والكمبيوتر (تُحمَّل أخيراً لتفوق على قالب Webmin) -->
-<link rel="stylesheet" href="{{ URL::asset('assets/css/responsive-madrasati.css') }}">
+<link rel="stylesheet" href="{{ URL::asset('assets/css/responsive-madrasati.css') }}?v=2">

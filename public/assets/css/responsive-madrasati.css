@@ -127,6 +127,28 @@ html { -webkit-text-size-adjust: 100%; }
     .brand-logo-mini { display: inline-block !important; }
 }
 
+/* ===== تمرير الجداول على الجوال (كل الأحجام) =====
+   الحاويات التي يُنشئها responsive-madrasati.js حول أي جدول غير
+   مُغلَّف، حتى يُمرَّر الجدول العريض أفقياً بإصبع الجوال بدل أن
+   يُقصّ وتتعذّر أزراره (تحضير الطلاب، الاختبارات، التقارير…). */
+.table-responsive,
+.madrasati-scroll-x {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+/* تمرير سلس مع إظهار شريط تمرير رفيع على الكمبيوتر */
+.madrasati-scroll-x::-webkit-scrollbar { height: 8px; }
+.madrasati-scroll-x::-webkit-scrollbar-thumb { background: rgba(43,58,90,.25); border-radius: 4px; }
+.madrasati-scroll-x::-webkit-scrollbar-track { background: transparent; }
+/* الجداول داخل الحاوية تحافظ على عرضها الطبيعي فتُمرَّر ولا تُضغط */
+.madrasati-scroll-x > table { min-width: max-content; }
+/* الطباعة/PDF: بدون تمرير أو قصّ */
+@media print {
+    .table-responsive,
+    .madrasati-scroll-x { overflow: visible !important; max-width: none !important; }
+}
+
 /* ===== شاشات صغيرة جداً (≤575px) ===== */
 @media (max-width: 575.98px) {
     .admin-header .navbar-brand-wrapper { max-width: 120px; }

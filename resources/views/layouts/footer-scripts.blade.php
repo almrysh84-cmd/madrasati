@@ -27,7 +27,7 @@
 <!-- custom -->
 <script src="{{ URL::asset('assets/js/custom.js') }}"></script>
 <!-- تحسينات التجاوب: زر همبرغر + قائمة جانبية منزلقة على الجوال -->
-<script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}"></script>
+<script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}?v=2"></script>
 
 
 <script>

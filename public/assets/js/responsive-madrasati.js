@@ -58,9 +58,55 @@
         });
     }
 
+    /* ============================================================
+       تمرير الجداول على الجوال: أي <table> غير موجودة داخل حاوية
+       تمرير تُغلَّف تلقائياً بـ <div class="table-responsive"> حتى
+       تُمرَّر أفقياً بإصبع الجوال بدل أن تُقصّ وتتعذّر أزرارها
+       (مثل: تحضير الطلاب للمعلم، الاختبارات للطالب، التقارير…).
+       يعمل على كل الصفحات ويغطّي تحديثات Livewire/AJAX لاحقاً.
+       ============================================================ */
+    function wrapWideTables(root) {
+        var scope = root && root.querySelectorAll ? root : document;
+        var tables = scope.querySelectorAll('table');
+        for (var i = 0; i < tables.length; i++) {
+            var t = tables[i];
+            // تجاهل ما هو داخل حاوية تمرير أصلاً، أو ما استُثني صراحةً
+            if (t.closest('.table-responsive, .madrasati-scroll-x, [data-no-scroll]')) { continue; }
+            var wrap = document.createElement('div');
+            wrap.className = 'table-responsive madrasati-scroll-x';
+            t.parentNode.insertBefore(wrap, t);
+            wrap.appendChild(t);
+        }
+    }
+
+    var wrapQueued = false;
+    function scheduleWrap() {
+        if (wrapQueued) { return; }
+        wrapQueued = true;
+        requestAnimationFrame(function () {
+            wrapQueued = false;
+            wrapWideTables(document);
+        });
+    }
+
+    function initTableScroll() {
+        wrapWideTables(document);
+        // Livewire/AJAX: راقب إضافات DOM الجديدة وغلّف أي جدول جديد
+        if (typeof MutationObserver !== 'undefined') {
+            var mo = new MutationObserver(function (mutations) {
+                for (var i = 0; i < mutations.length; i++) {
+                    if (mutations[i].addedNodes.length) { scheduleWrap(); return; }
+                }
+            });
+            mo.observe(document.body, { childList: true, subtree: true });
+        }
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', initTableScroll);
     } else {
         init();
+        initTableScroll();
     }
 })();
