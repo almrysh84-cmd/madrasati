@@ -1,11 +1,13 @@
 /* ============================================================
    madrasati — تحسينات التجاوب للجوال والكمبيوتر (Responsive)
-   تُطبَّق فوق قالب Webmin دون كسره: على الشاشات الصغيرة يصبح
-   الشريط الجانبي قائمة منزلقة (off-canvas) بزر همبرغر، ويأخذ
-   المحتوى كامل العرض، وتتراصّ أعمدة النماذج، وتُمرَّر الجداول أفقياً.
+   تُحمَّل بعد rtl.css/ltr.css لتفوق على قالب Webmin.
+   - على الكمبيوتر (>=992px): نوحّد عرض الشريط الجانبي (230px) مع هامش
+     المحتوى (230px) فلا يتغطّى أي زر/حقل (كان القالب يترك 15px تداخل).
+   - على الجوال (<992px): الشريط الجانبي قائمة منزلقة (off-canvas) بزر
+     همبرغر، والمحتوى يأخذ كامل العرض، وتتراصّ أعمدة النماذج، وتُمرَّر
+     الجداول أفقياً.
    ============================================================ */
 
-/* السماح بالتكبير لإتاحة القراءة للمستخدمين (يُلغي maximum-scale=1) */
 html { -webkit-text-size-adjust: 100%; }
 
 /* زر همبرغر لفتح الشريط الجانبي على الجوال — يُحقن عبر JS داخل الترويسة */
@@ -33,19 +35,35 @@ html { -webkit-text-size-adjust: 100%; }
 }
 .madrasati-backdrop.show { display: block; }
 
-/* ===== شاشات الجوال واللوحي حتى 991px ===== */
-@media (max-width: 991.98px) {
+/* ===== الكمبيوتر (>=992px): إزالة تداخل الشريط الجانبي ===== */
+@media (min-width: 992px) {
+    /* ثبّت الشريط الجانبي بعرض 230px (نفس قالب Webmin) */
+    .side-menu-fixed {
+        width: 230px !important;
+    }
+    /* هامش المحتوى = عرض الشريط تماماً (230px) فلا يبقى تداخل 15px.
+       نستخدم !important لتفوق على margin-right:215px في rtl.css. */
+    [dir="rtl"] .content-wrapper {
+        margin-right: 230px !important;
+        margin-left: 0 !important;
+    }
+    [dir="ltr"] .content-wrapper {
+        margin-left: 230px !important;
+        margin-right: 0 !important;
+    }
+    .admin-header.navbar { margin: 0 !important; }
+}
 
-    /* الترويسة: اسمح للعناصر بالالتفاف واحذف الهوامش الزائدة */
+/* ===== الجوال واللوحي حتى 991px ===== */
+@media (max-width: 991.98px) {
     .admin-header.navbar { padding: 0 .5rem; }
     .admin-header .navbar-brand-wrapper { max-width: 150px; }
     .admin-header .brand-logo img { max-height: 38px; }
     .admin-header .search { display: none !important; }
 
-    /* أظهر زر الهمبرغر */
     .madrasati-menu-toggle { display: inline-flex; }
 
-    /* الشريط الجانبي: قائمة منزلقة من جهة بداية الكتابة (يمين في RTL) */
+    /* الشريط الجانبي: قائمة منزلقة */
     .side-menu-fixed {
         position: fixed !important;
         top: 60px;
@@ -57,63 +75,50 @@ html { -webkit-text-size-adjust: 100%; }
         overflow-y: auto;
         transition: transform .25s ease;
     }
-    /* إخفاء القائمة خارج الشاشة حسب اتجاه الكتابة */
     [dir="rtl"] .side-menu-fixed { right: 0; transform: translateX(100%); }
     [dir="ltr"] .side-menu-fixed { left: 0; transform: translateX(-100%); }
-    /* عند الفتح */
     .side-menu-fixed.sidebar-open { transform: translateX(0) !important; }
-    /* عرض القائمة كاملة العرض دون الهامش الثابت المعتاد */
     .side-menu-fixed .scrollbar { overflow-y: auto !important; }
 
-    /* المحتوى يأخذ كامل العرض دون هامش للشريط الجانبي */
-    .content-wrapper { margin-inline-start: 0 !important; padding: 0 .5rem !important; }
+    /* المحتوى كامل العرض */
+    .content-wrapper {
+        margin-inline-start: 0 !important;
+        margin-inline-end: 0 !important;
+        margin-right: 0 !important;
+        margin-left: 0 !important;
+        padding: .5rem !important;
+    }
     .container-fluid > .row { margin: 0; }
 
-    /* أعمدة النماذج: تتراصّ عمودياً على الجوال */
+    /* أعمدة النماذج تتراصّ عمودياً */
     .form-row > [class*="col-md-"],
     .row > [class*="col-md-"] {
         flex: 0 0 100%;
         max-width: 100%;
     }
 
-    /* عناوين الصفحات والفطيرة (breadcrumb) */
     .page-title .row > div { width: 100%; max-width: 100%; }
     .page-title .breadcrumb { float: none !important; }
 
-    /* البطاقات: هوامش مريحة */
     .card { margin-bottom: 1rem; }
     .card-body { padding: .9rem; }
 
-    /* الجداول: تمرير أفقي دائم داخل غلاف */
     .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100% !important; }
 
-    /* الأزرار: لمسة أكبر للضغط بالإصبع */
     .btn-sm { padding: .45rem .7rem; }
-
-    /* نافذة القائمة المنسدلة للمستخدم: عرض كامل تقريباً */
     .admin-header .dropdown-menu { min-width: 240px; }
 
-    /* إخفاء شعار المدرسة الكبير وإظهار المصغّر إن وُجد */
     .brand-logo { display: none !important; }
     .brand-logo-mini { display: inline-block !important; }
 }
 
-/* ===== شاشات صغيرة جداً (هواتف ضيقة 375px) ===== */
+/* ===== شاشات صغيرة جداً (≤575px) ===== */
 @media (max-width: 575.98px) {
     .admin-header .navbar-brand-wrapper { max-width: 120px; }
     .page-title h4 { font-size: 1.05rem; }
     .card-body { padding: .7rem; }
-    /* الحقول داخل النماذج: عرض كامل */
     .form-control, .custom-select { width: 100%; }
-    /* أزرار الحفظ/الإرسال: عرض كامل لسهولة الضغط */
     form .btn[type="submit"],
     form button[type="submit"] { width: 100%; margin-top: .5rem; }
-}
-
-/* ===== تحسين العرض على الكمبيوتر (>= 992px) ===== */
-@media (min-width: 992px) {
-    /* ثبّت الشريط الجانبي بعرض مريح، وامنح المحتوى مساحة كافية */
-    .side-menu-fixed { width: 250px; }
-    .content-wrapper { margin-inline-start: 250px; }
 }

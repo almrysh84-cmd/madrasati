@@ -365,3 +365,52 @@
 .student-scope .stu-hw-card.stu-hw-late { border-right-color:#dc3545; }
 .student-scope .stu-hw-card.stu-hw-review { border-right-color:#ffc107; }
 .student-scope .stu-hw-card h6 { margin-bottom:6px; }
+
+/* ===== جدول اليوم + إشعارات الانتباه + بطاقات إحصائية قابلة للنقر ===== */
+/* البطاقات الإحصائية: auto-fill لتتدفّق ٦ بطاقات بأناقة بدل ٤ ثابتة */
+.student-scope .stu-stats { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.student-scope .stu-stat-link {
+  text-decoration: none; color: inherit;
+  display: flex; align-items: center; gap: 12px;
+}
+.student-scope .stu-stat-link:hover { text-decoration: none; color: inherit; }
+
+/* شريط «ما يحتاج انتباهك اليوم» للإشعارات */
+.student-scope .stu-attention-banner {
+  display: flex; align-items: center; gap: 12px;
+  background: linear-gradient(90deg,#fff7e6,#fff);
+  border: 1px solid #ffd591; border-right: 4px solid #fa8c16;
+  border-radius: var(--stu-radius); padding: 12px 16px; margin-bottom: 18px;
+  text-decoration: none; color: var(--stu-text); transition: transform .15s ease, box-shadow .15s ease;
+}
+.student-scope .stu-attention-banner:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(250,140,22,.18); text-decoration: none; }
+.student-scope .stu-att-ic { width:38px; height:38px; border-radius:50%; background:#fa8c16; color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+.student-scope .stu-att-text { flex:1; font-size:.95rem; }
+.student-scope .stu-att-text strong { color:#d46b08; }
+.student-scope .stu-att-go { color:#fa8c16; font-size:1rem; }
+
+/* جدول اليوم */
+.student-scope .stu-timetable-card { margin-bottom: 22px; }
+.student-scope .stu-timetable { list-style:none; margin:0; padding:0; }
+.student-scope .stu-tt-row {
+  display:flex; align-items:center; gap:14px;
+  padding:12px 8px; border-bottom:1px dashed var(--stu-border);
+}
+.student-scope .stu-tt-row:last-child { border-bottom:0; }
+.student-scope .stu-tt-time {
+  flex-shrink:0; width:120px; font-weight:700; color:var(--stu-primary);
+  font-size:.85rem; text-align:center; background:#eef2ff; border-radius:8px; padding:6px 4px;
+}
+.student-scope .stu-tt-main { flex:1; min-width:0; }
+.student-scope .stu-tt-period { font-size:.78rem; color:var(--stu-muted); }
+.student-scope .stu-tt-subject { font-weight:700; font-size:1rem; color:var(--stu-text); margin:1px 0 2px; }
+.student-scope .stu-tt-meta { font-size:.8rem; color:var(--stu-muted); }
+.student-scope .stu-tt-meta i { margin-inline-end:3px; }
+.student-scope .stu-tt-go { flex-shrink:0; }
+
+/* بطاقة الجدول على الجوال: العمود الزمني يضيق */
+@media (max-width: 575.98px) {
+  .student-scope .stu-tt-time { width: 92px; font-size:.78rem; }
+  .student-scope .stu-tt-subject { font-size:.95rem; }
+  .student-scope .stu-attention-banner { flex-wrap:wrap; }
+}

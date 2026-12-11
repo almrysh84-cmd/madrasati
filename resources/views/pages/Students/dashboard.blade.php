@@ -9,7 +9,7 @@
     <meta name="keywords" content="HTML5 Template" />
     <meta name="description" content="Webmin - Bootstrap 4 & Angular 5 Admin Dashboard Template" />
     <meta name="author" content="potenzaglobalsolutions.com" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="preconnect" href="https://fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600&display=swap" rel="stylesheet">
     @include('layouts.head')
@@ -45,10 +45,13 @@
                 // ---- تسليمات الطالب (لتمييز حالة كل واجب: جديد/مكتمل/بانتظار مراجعة) ----
                 $mySubmissions = \App\Models\HomeworkSubmission::where('student_id', $stu->id)
                     ->get()->keyBy('homework_id');
+                $myHomeworkIds = $mySubmissions->keys()->all();
 
                 // ---- Stats (one query each, cached) ----
+                // الواجبات المعلّقة فعلاً = واجبات صفّه التي لم يُسلّمها بعد (وليس كل الواجبات)
                 $pendingHomework = \App\Models\Homework::where('grade_id', $gradeId)
-                    ->where('classroom_id', $classroomId)->where('section_id', $sectionId)->count();
+                    ->where('classroom_id', $classroomId)->where('section_id', $sectionId)
+                    ->whereNotIn('id', $myHomeworkIds)->count();
                 $availableExams = \App\Models\Quizze::whereHas('subject', fn($q) =>
                         $q->where('grade_id', $gradeId)->where('classroom_id', $classroomId))
                     ->whereDoesntHave('degree', fn($q) => $q->where('student_id', $stu->id))->count();
@@ -116,6 +119,34 @@
                         $q->where('target_audience','students')->orWhere('target_audience','all');
                     })
                     ->where('publish_at','<=', now())->orderByDesc('publish_at')->limit(4)->get();
+
+                // ---- المواد الدراسية للطالب (عدد + قائمة مختصرة بروابط مباشرة) ----
+                $subjectsList = \App\Models\Subject::where('grade_id', $gradeId)
+                    ->where('classroom_id', $classroomId)->where('is_active', 1)
+                    ->orderBy('id')->limit(8)->get();
+                $subjectsCount = $subjectsList->count();
+
+                // ---- الدرجات الجديدة (آخر 7 أيام) ----
+                $newGradesCount = \App\Models\Degree::where('student_id', $stu->id)
+                    ->where('created_at','>=', now()->subDays(7))
+                    ->distinct('quizze_id')->count('quizze_id');
+
+                // ---- إشعارات غير مقروءة ----
+                $unreadNotifications = \DB::table('notifications')
+                    ->where('notifiable_type','App\\Models\\Student')
+                    ->where('notifiable_id', $stu->id)->whereNull('read_at')->count();
+
+                // ---- جدول اليوم: الحصص مرتبة بالوقت مع المادة والمعلم ----
+                $dayMap = [1=>'الاثنين',2=>'الثلاثاء',3=>'الأربعاء',4=>'الخميس',5=>'الجمعة',6=>'السبت',7=>'الأحد'];
+                $todayAr = $dayMap[now()->dayOfWeekIso] ?? null;
+                $todayTimetable = \App\Models\Timetable::where('Grade_id', $gradeId)
+                    ->where('Classroom_id', $classroomId)
+                    ->when($sectionId, fn($q)=>$q->where('section_id', $sectionId))
+                    ->where('day', $todayAr)
+                    ->with(['period','subject','teacher'])
+                    ->get()
+                    ->sortBy(fn($t)=> optional($t->period)->number ?? 0)
+                    ->values();
             @endphp
 
             {{-- ===== Hero welcome ===== --}}
@@ -145,6 +176,60 @@
                 </div>
             @endif
 
+            {{-- ===== ما يحتاج انتباهك اليوم: إشعارات جديدة ===== --}}
+            @if($unreadNotifications > 0)
+                <a href="{{ route('student.notifications.index') }}" class="stu-attention-banner">
+                    <span class="stu-att-ic"><i class="fas fa-bell"></i></span>
+                    <span class="stu-att-text">
+                        لديك <strong>{{ $unreadNotifications }}</strong> إشعار جديد لم تطّلع عليه — اضغط للمراجعة.
+                    </span>
+                    <span class="stu-att-go"><i class="fas fa-arrow-left"></i></span>
+                </a>
+            @endif
+
+            {{-- ===== جدول اليوم: الحصص مرتبة بالوقت مع المادة والمعلم ===== --}}
+            <div class="stu-card stu-timetable-card">
+                <h5 class="stu-section-title">
+                    <i class="fas fa-calendar-day"></i> جدول اليوم — {{ $todayAr ?? '—' }}
+                </h5>
+                @if($todayTimetable->isEmpty())
+                    <div class="stu-empty">
+                        <i class="fas fa-mug-hot" style="font-size:2rem;color:#6c757d"></i>
+                        <p style="margin:6px 0 0">لا توجد حصص مُجدولة لهذا اليوم. استغلّ الوقت لمراجعة دروسك أو إنجاز واجباتك.</p>
+                    </div>
+                @else
+                    <ul class="stu-timetable">
+                        @foreach($todayTimetable as $tt)
+                            @php
+                                $subjName = $tt->subject ? $tt->subject->getTranslation('name','ar') : 'مادة';
+                                $teacherName = $tt->teacher ? $tt->teacher->getTranslation('name','ar') : '—';
+                                $pName = $tt->period ? $tt->period->name_ar : ('الحصة ' . ($tt->period_id ?? ''));
+                                $pTime = $tt->period && $tt->period->start_time
+                                    ? \Carbon\Carbon::parse($tt->period->start_time)->format('h:i A') . ' - ' . \Carbon\Carbon::parse($tt->period->end_time)->format('h:i A')
+                                    : '';
+                            @endphp
+                            <li class="stu-tt-row">
+                                <span class="stu-tt-time">{{ $pTime }}</span>
+                                <div class="stu-tt-main">
+                                    <div class="stu-tt-period">{{ $pName }}</div>
+                                    <div class="stu-tt-subject">{{ $subjName }}</div>
+                                    <div class="stu-tt-meta">
+                                        <i class="fas fa-user-tie"></i> {{ $teacherName }}
+                                        @if($tt->room) · <i class="fas fa-door-open"></i> {{ $tt->room }} @endif
+                                        @if($tt->double_length) · <span class="stu-badge info">حصة مزدوجة</span> @endif
+                                    </div>
+                                </div>
+                                @if($tt->subject_id)
+                                    <a href="{{ route('student.subjects.show', $tt->subject_id) }}" class="stu-btn stu-btn-primary stu-tt-go">
+                                        <i class="fas fa-book-open"></i> الدرس
+                                    </a>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+
             {{-- ===== Quick actions (one tap to main sections) ===== --}}
             <div class="stu-quickactions">
                 <a href="{{ route('student.subjects.index') }}" class="stu-qa stu-qa-primary">
@@ -169,16 +254,24 @@
                 </a>
             </div>
 
-            {{-- ===== Stat cards ===== --}}
+            {{-- ===== Stat cards (بطاقات مختصرة بأرقام صحيحة وروابط مباشرة) ===== --}}
             <div class="stu-stats">
-                <div class="stu-stat-card">
+                <a href="{{ route('student.homework.index') }}" class="stu-stat-card stu-stat-link">
+                    <div class="stu-stat-icon stu-ic-warning"><i class="fas fa-tasks"></i></div>
+                    <div><div class="stu-stat-value">{{ $pendingHomework }}</div><div class="stu-stat-label">واجبات معلّقة</div></div>
+                </a>
+                <a href="{{ route('student_exams.index') }}" class="stu-stat-card stu-stat-link">
                     <div class="stu-stat-icon stu-ic-primary"><i class="fas fa-book"></i></div>
                     <div><div class="stu-stat-value">{{ $availableExams }}</div><div class="stu-stat-label">اختبارات متاحة</div></div>
-                </div>
-                <div class="stu-stat-card">
-                    <div class="stu-stat-icon stu-ic-warning"><i class="fas fa-tasks"></i></div>
-                    <div><div class="stu-stat-value">{{ $pendingHomework }}</div><div class="stu-stat-label">واجبات</div></div>
-                </div>
+                </a>
+                <a href="{{ route('student_exams.index') }}" class="stu-stat-card stu-stat-link">
+                    <div class="stu-stat-icon stu-ic-info"><i class="fas fa-award"></i></div>
+                    <div><div class="stu-stat-value">{{ $newGradesCount }}</div><div class="stu-stat-label">درجات جديدة (٧ أيام)</div></div>
+                </a>
+                <a href="{{ route('student.subjects.index') }}" class="stu-stat-card stu-stat-link">
+                    <div class="stu-stat-icon stu-ic-success"><i class="fas fa-book-reader"></i></div>
+                    <div><div class="stu-stat-value">{{ $subjectsCount }}</div><div class="stu-stat-label">مواد دراسية</div></div>
+                </a>
                 <div class="stu-stat-card">
                     <div class="stu-stat-icon stu-ic-success"><i class="fas fa-star"></i></div>
                     <div><div class="stu-stat-value">{{ is_numeric($avgDegree) ? number_format($avgDegree, 1) : '0' }}</div><div class="stu-stat-label">معدّل درجاتي</div></div>
@@ -189,9 +282,9 @@
                 </div>
             </div>
 
-            {{-- ===== Today's tasks (combined, sorted by urgency) ===== --}}
+            {{-- ===== ما يحتاج انتباهك اليوم: واجبات/اختبارات + أزرار إجراء واضحة ===== --}}
             <div class="stu-card">
-                <h5 class="stu-section-title"><i class="fas fa-list-check"></i> مهام اليوم — ابدأ من هنا</h5>
+                <h5 class="stu-section-title"><i class="fas fa-list-check"></i> ما يحتاج انتباهك اليوم — ابدأ من هنا</h5>
                 @if($tasks->isEmpty())
                     <div class="stu-empty">
                         <i class="fas fa-circle-check" style="font-size:2rem;color:#28a745"></i>

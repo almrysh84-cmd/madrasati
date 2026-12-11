@@ -99,7 +99,6 @@
                                         <select class="custom-select mr-sm-2" name="term" required>
                                             <option value="first">الفصل الأول</option>
                                             <option value="second">الفصل الثاني</option>
-                                            <option value="third">الفصل الثالث</option>
                                         </select>
                                     </div>
                                 </div>
