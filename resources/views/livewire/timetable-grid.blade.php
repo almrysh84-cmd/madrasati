@@ -44,6 +44,13 @@
         </div>
         @endif
 
+        @if($section_id && $periods->isEmpty())
+        <div class="alert alert-secondary small mb-0">
+            <i class="fas fa-triangle-exclamation"></i>
+            لم تُعرَّف فترات الحصص لهذه المدرسة بعد — يجب إضافة الفترات أولاً (الحصة الأولى…السادسة + الاستراحة).
+        </div>
+        @endif
+
         @if($section_id)
         <div class="alert alert-light border small mb-2">
             <i class="fas fa-info-circle text-primary"></i>

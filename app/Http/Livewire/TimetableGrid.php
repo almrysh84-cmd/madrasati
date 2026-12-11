@@ -60,7 +60,7 @@ class TimetableGrid extends Component
     private function computeMaxTeaching(): void
     {
         $teaching = $this->periods->where('is_break', false)->sortBy('number')->values();
-        $sixth = $teaching->get(min(self::MAX_PERIODS, $teaching->count()) - 1);
+        $sixth = $teaching->get(min(TimetableService::MAX_PERIODS, $teaching->count()) - 1);
         $fifth = $teaching->get(min(TimetableService::SHORT_DAY_MAX, $teaching->count()) - 1);
         foreach (TimetableService::DAYS as $d) {
             $this->maxTeachingByDay[$d] = ($d === TimetableService::SHORT_DAY)
