@@ -69,8 +69,8 @@
   opacity: .25;
 }
 
-/* ===== Stat cards row ===== */
-.student-scope .stu-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+/* ===== Stat cards row (6 بطاقات — شبكة 3×2 بأيقونات متدرجة) ===== */
+.student-scope .stu-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
 .student-scope .stu-stat-card {
   background: var(--stu-card);
   border: 1px solid var(--stu-border);
@@ -79,18 +79,22 @@
   display: flex; align-items: center; gap: 14px;
   box-shadow: var(--stu-shadow);
   transition: transform .18s ease, box-shadow .18s ease;
+  color: var(--stu-text); text-decoration: none;
 }
 .student-scope .stu-stat-card:hover { transform: translateY(-3px); box-shadow: var(--stu-shadow-hover); }
 .student-scope .stu-stat-card .stu-stat-icon {
-  width: 50px; height: 50px; border-radius: 14px;
-  display: grid; place-items: center; font-size: 1.3rem; color: #fff; flex-shrink: 0;
+  width: 58px; height: 58px; border-radius: 16px;
+  display: grid; place-items: center; font-size: 1.55rem; color: #fff; flex-shrink: 0;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, .18);
 }
-.student-scope .stu-stat-card .stu-stat-value { font-size: 1.55rem; font-weight: 800; line-height: 1.1; }
-.student-scope .stu-stat-card .stu-stat-label { font-size: .82rem; color: var(--stu-muted); margin-top: 2px; }
-.student-scope .stu-ic-primary { background: var(--stu-primary); }
-.student-scope .stu-ic-success { background: var(--stu-success); }
-.student-scope .stu-ic-warning { background: var(--stu-warning); }
-.student-scope .stu-ic-info    { background: var(--stu-info); }
+.student-scope .stu-stat-card .stu-stat-value { font-size: 1.65rem; font-weight: 800; line-height: 1.1; }
+.student-scope .stu-stat-card .stu-stat-label { font-size: .84rem; color: var(--stu-muted); margin-top: 2px; }
+.student-scope .stu-ic-primary { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+.student-scope .stu-ic-success { background: linear-gradient(135deg, #34d399, #10b981); }
+.student-scope .stu-ic-warning { background: linear-gradient(135deg, #fbbf24, #f59e0b); }
+.student-scope .stu-ic-info    { background: linear-gradient(135deg, #22d3ee, #06b6d4); }
+.student-scope .stu-ic-danger  { background: linear-gradient(135deg, #fb7185, #ef4444); }
+.student-scope .stu-ic-star    { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
 
 /* ===== Section title ===== */
 .student-scope .stu-section-title {

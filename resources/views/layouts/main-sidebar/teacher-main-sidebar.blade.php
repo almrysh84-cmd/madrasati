@@ -36,6 +36,12 @@
                     class="right-nav-text">الواجبات</span></a>
         </li>
 
+        <!-- جدول حصصي -->
+        <li>
+            <a href="{{route('teacher.timetable.grid')}}"><i class="fas fa-table"></i><span
+                    class="right-nav-text">جدول حصصي</span></a>
+        </li>
+
         <!-- التقديرات -->
         <li>
             <a href="{{route('grades.index')}}"><i class="fas fa-clipboard-list"></i><span

@@ -28,6 +28,11 @@ Route::group(
             return view('pages.Students.dashboard');
         })->name('dashboard.Students');
 
+        // جدول حصص الطالب الأسبوعي
+        Route::get('/student/timetable', function () {
+            return view('pages.Students.timetable');
+        })->name('student.timetable');
+
         Route::group(['namespace' => 'App\Http\Controllers\Students\dashboard'], function () {
             Route::resource('student_exams', 'ExamsController');
             Route::resource('profile-student', 'ProfileController');

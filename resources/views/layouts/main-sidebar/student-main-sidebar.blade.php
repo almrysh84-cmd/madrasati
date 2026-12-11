@@ -19,6 +19,12 @@
                     class="right-nav-text">الامتحانات</span></a>
         </li>
 
+        <!-- جدول حصصي -->
+        <li>
+            <a href="{{ route('student.timetable') }}"><i class="fas fa-table"></i><span
+                    class="right-nav-text">جدول حصصي</span></a>
+        </li>
+
         <!-- المواد الدراسية -->
         <li>
             <a href="{{ url('/en/student_subjects') }}"><i class="fas fa-book-reader"></i><span

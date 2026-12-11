@@ -296,31 +296,31 @@
                 </a>
             </div>
 
-            {{-- ===== Stat cards (بطاقات مختصرة بأرقام صحيحة وروابط مباشرة) ===== --}}
+            {{-- ===== Stat cards (أيقونات كبيرة ملوّنة مثل لوحة الإدارة، ومرتبطة بالطالب) ===== --}}
             <div class="stu-stats">
                 <a href="{{ route('student.homework.index') }}" class="stu-stat-card stu-stat-link">
                     <div class="stu-stat-icon stu-ic-warning"><i class="fas fa-tasks"></i></div>
                     <div><div class="stu-stat-value">{{ $pendingHomework }}</div><div class="stu-stat-label">واجبات معلّقة</div></div>
                 </a>
+                <a href="{{ route('student.timetable') }}" class="stu-stat-card stu-stat-link">
+                    <div class="stu-stat-icon stu-ic-primary"><i class="fas fa-table"></i></div>
+                    <div><div class="stu-stat-value">{{ $todayTimetable->count() }}</div><div class="stu-stat-label">حصص اليوم</div></div>
+                </a>
                 <a href="{{ route('student_exams.index') }}" class="stu-stat-card stu-stat-link">
-                    <div class="stu-stat-icon stu-ic-primary"><i class="fas fa-book"></i></div>
+                    <div class="stu-stat-icon stu-ic-info"><i class="fas fa-book"></i></div>
                     <div><div class="stu-stat-value">{{ $availableExams }}</div><div class="stu-stat-label">اختبارات متاحة</div></div>
                 </a>
                 <a href="{{ route('student_exams.index') }}" class="stu-stat-card stu-stat-link">
-                    <div class="stu-stat-icon stu-ic-info"><i class="fas fa-award"></i></div>
+                    <div class="stu-stat-icon stu-ic-success"><i class="fas fa-award"></i></div>
                     <div><div class="stu-stat-value">{{ $newGradesCount }}</div><div class="stu-stat-label">درجات جديدة (٧ أيام)</div></div>
                 </a>
                 <a href="{{ route('student.subjects.index') }}" class="stu-stat-card stu-stat-link">
-                    <div class="stu-stat-icon stu-ic-success"><i class="fas fa-book-reader"></i></div>
+                    <div class="stu-stat-icon stu-ic-danger"><i class="fas fa-book-reader"></i></div>
                     <div><div class="stu-stat-value">{{ $subjectsCount }}</div><div class="stu-stat-label">مواد دراسية</div></div>
                 </a>
                 <div class="stu-stat-card">
-                    <div class="stu-stat-icon stu-ic-success"><i class="fas fa-star"></i></div>
+                    <div class="stu-stat-icon stu-ic-star"><i class="fas fa-star"></i></div>
                     <div><div class="stu-stat-value">{{ is_numeric($avgDegree) ? number_format($avgDegree, 1) : '0' }}</div><div class="stu-stat-label">معدّل درجاتي</div></div>
-                </div>
-                <div class="stu-stat-card">
-                    <div class="stu-stat-icon stu-ic-info"><i class="fas fa-pen-alt"></i></div>
-                    <div><div class="stu-stat-value">{{ $takenExams }}</div><div class="stu-stat-label">اختبارات أديتها</div></div>
                 </div>
             </div>
 

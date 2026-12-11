@@ -289,7 +289,7 @@
                 <li> <a href="{{route('fees-advanced.index')}}"><i class="fas fa-money-bill-wave"></i> الرسوم المتقدمة</a> </li>
                 <li> <a href="{{route('violations.record')}}"><i class="fas fa-exclamation-triangle"></i> الانضباط والسلوك</a> </li>
                 <li> <a href="{{route('violations.report')}}"><i class="fas fa-chart-bar"></i> تقرير المخالفات</a> </li>
-                <li> <a href="{{route('timetable.index')}}"><i class="fas fa-table"></i> جدول الحصص</a> </li>
+                <li> <a href="{{route('timetable.index')}}"><i class="fas fa-calendar-plus"></i> إضافة جدول حصص مدرسي</a> </li>
                 <li> <a href="{{route('custom-fields.index')}}"><i class="fas fa-sliders-h"></i> الحقول المخصصة</a> </li>
                 <li> <a href="{{route('reports.bulk.form')}}"><i class="fas fa-file-export"></i> تقارير PDF جماعية</a> </li>
                 <li> <a href="{{route('notifications.all')}}"><i class="fas fa-bell"></i> مركز الإشعارات</a> </li>

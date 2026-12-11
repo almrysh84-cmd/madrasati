@@ -36,6 +36,11 @@ Route::group(
             return view('pages.Teachers.dashboard.dashboard', $data);
         })->name('dashboard.teachers');
 
+        // جدول حصص المعلم (حصصه في كل الشعب)
+        Route::get('timetable', function () {
+            return view('pages.Teachers.dashboard.Timetable.index');
+        })->name('teacher.timetable.grid');
+
         Route::group(['namespace' => 'App\Http\Controllers\Teachers\dashboard'], function () {
             //==============================students============================
             Route::get('student', 'StudentController@index')->name('student.index');

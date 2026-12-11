@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 /**
- * Feature 3 — صلاحيات جدول الحصص. المدير/المعلم يُسنِدون؛ العرض للجميع.
+ * Feature 3 — صلاحيات جدول الحصص. الوضع والتعديل من صلاحيات المدير فقط؛ العرض للجميع.
  */
 class TimetablePolicy
 {
@@ -15,7 +15,8 @@ class TimetablePolicy
 
     private function canMutate($user): bool
     {
-        return $user instanceof User || $user instanceof \App\Models\Teacher;
+        // صلاحية وضع وتعديل الجدول: المدير (web guard) فقط
+        return $user instanceof User;
     }
 
     public function viewAny($user): bool { return true; }
