@@ -1,27 +1,30 @@
 /* ============================================================
    madrasati — تحسينات التجاوب للجوال والكمبيوتر (Responsive)
    تُحمَّل بعد rtl.css/ltr.css لتفوق على قالب Webmin.
-   - على الكمبيوتر (>=992px): نوحّد عرض الشريط الجانبي (230px) مع هامش
-     المحتوى (230px) فلا يتغطّى أي زر/حقل (كان القالب يترك 15px تداخل).
-   - على الجوال (<992px): الشريط الجانبي قائمة منزلقة (off-canvas) بزر
-     همبرغر، والمحتوى يأخذ كامل العرض، وتتراصّ أعمدة النماذج، وتُمرَّر
-     الجداول أفقياً.
+
+   السلوك المعتمد (على كل أحجام الشاشة):
+   - الشريط الجانبي مخفيٌّ افتراضياً (قائمة منزلقة off-canvas) ولا يحجب
+     أي محتوى. لا يظهر إلا عند الضغط على زر الهمبرغر (الشرائط الثلاث)
+     في الترويسة. يُغلق بالضغط على الزر مجدداً، أو النقر خارج القائمة،
+     أو اختيار رابط منها، أو زر Esc.
+   - المحتوى يأخذ كامل العرض دائماً (هامش 0) فلا يتغطّى أي زر/حقل.
+   - على الجوال تتراصّ أعمدة النماذج وتُمرَّر الجداول أفقياً.
    ============================================================ */
 
 html { -webkit-text-size-adjust: 100%; }
 
-/* زر همبرغر لفتح الشريط الجانبي على الجوال — يُحقن عبر JS داخل الترويسة */
+/* زر الهمبرغر (الشرائط الثلاث) لفتح/إغلاق الشريط الجانبي — ظاهر دائماً */
 .madrasati-menu-toggle {
-    display: none;
+    display: inline-flex !important;
+    align-items: center; justify-content: center;
     background: transparent;
     border: 0;
     color: #2b3a5a;
     font-size: 1.5rem;
-    padding: .25rem .5rem;
+    padding: .25rem .55rem;
     margin-inline-end: .35rem;
     cursor: pointer;
     line-height: 1;
-    align-self: center;
 }
 .madrasati-menu-toggle:focus { outline: 2px solid #9db4ff; }
 
@@ -35,59 +38,53 @@ html { -webkit-text-size-adjust: 100%; }
 }
 .madrasati-backdrop.show { display: block; }
 
-/* ===== الكمبيوتر (>=992px): إزالة تداخل الشريط الجانبي ===== */
-@media (min-width: 992px) {
-    /* ثبّت الشريط الجانبي بعرض 230px (نفس قالب Webmin) */
-    .side-menu-fixed {
-        width: 230px !important;
-    }
-    /* هامش المحتوى = عرض الشريط تماماً (230px) فلا يبقى تداخل 15px.
-       نستخدم !important لتفوق على margin-right:215px في rtl.css. */
-    [dir="rtl"] .content-wrapper {
-        margin-right: 230px !important;
-        margin-left: 0 !important;
-    }
-    [dir="ltr"] .content-wrapper {
-        margin-left: 230px !important;
-        margin-right: 0 !important;
-    }
-    .admin-header.navbar { margin: 0 !important; }
+/* ===== الشريط الجانبي: مخفيٌّ افتراضياً على كل الشاشات ===== */
+.side-menu-fixed {
+    position: fixed !important;
+    top: 58px !important;
+    bottom: 0 !important;
+    width: 280px !important;
+    max-width: 85vw;
+    z-index: 1030 !important;
+    overflow-y: auto !important;
+    box-shadow: 0 5px 18px rgba(0,0,0,.35) !important;
+    transition: transform .25s ease !important;
 }
+/* RTL: الشريط على اليمين، يُخفى بانزلاقه خارج الشاشة نحو اليمين */
+[dir="rtl"] .side-menu-fixed {
+    right: 0 !important;
+    left: auto !important;
+    transform: translateX(100%);
+}
+/* LTR: الشريط على اليسار، يُخفى بانزلاقه خارج الشاشة نحو اليسار */
+[dir="ltr"] .side-menu-fixed {
+    left: 0 !important;
+    right: auto !important;
+    transform: translateX(-100%);
+}
+/* عند الفتح: يعيد الشريط إلى موضعه المرئي */
+.side-menu-fixed.sidebar-open {
+    transform: translateX(0) !important;
+}
+.side-menu-fixed .scrollbar { overflow-y: auto !important; }
 
-/* ===== الجوال واللوحي حتى 991px ===== */
+/* ===== المحتوى: كامل العرض دائماً (لا هامش للشريط) ===== */
+.content-wrapper {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+    margin-inline-start: 0 !important;
+    margin-inline-end: 0 !important;
+}
+.admin-header.navbar { margin: 0 !important; }
+
+/* ===== تنقيحات الجوال واللوحي (≤991px) ===== */
 @media (max-width: 991.98px) {
     .admin-header.navbar { padding: 0 .5rem; }
     .admin-header .navbar-brand-wrapper { max-width: 150px; }
     .admin-header .brand-logo img { max-height: 38px; }
     .admin-header .search { display: none !important; }
 
-    .madrasati-menu-toggle { display: inline-flex; }
-
-    /* الشريط الجانبي: قائمة منزلقة */
-    .side-menu-fixed {
-        position: fixed !important;
-        top: 60px;
-        bottom: 0;
-        width: 280px !important;
-        max-width: 85vw;
-        z-index: 1030;
-        background: var(--sidebar-bg, #2b3a5a);
-        overflow-y: auto;
-        transition: transform .25s ease;
-    }
-    [dir="rtl"] .side-menu-fixed { right: 0; transform: translateX(100%); }
-    [dir="ltr"] .side-menu-fixed { left: 0; transform: translateX(-100%); }
-    .side-menu-fixed.sidebar-open { transform: translateX(0) !important; }
-    .side-menu-fixed .scrollbar { overflow-y: auto !important; }
-
-    /* المحتوى كامل العرض */
-    .content-wrapper {
-        margin-inline-start: 0 !important;
-        margin-inline-end: 0 !important;
-        margin-right: 0 !important;
-        margin-left: 0 !important;
-        padding: .5rem !important;
-    }
+    .content-wrapper { padding: .5rem !important; }
     .container-fluid > .row { margin: 0; }
 
     /* أعمدة النماذج تتراصّ عمودياً */
