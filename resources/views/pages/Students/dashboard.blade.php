@@ -552,7 +552,7 @@
     </div>
 
     @include('layouts.footer-scripts')
-    @livewireScripts
+
     @stack('scripts')
 
     {{-- ===== Chart.js ===== --}}

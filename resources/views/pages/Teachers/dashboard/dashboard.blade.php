@@ -332,7 +332,7 @@
  footer -->
 
     @include('layouts.footer-scripts')
-    @livewireScripts
+
     @stack('scripts')
 
     {{-- ===== Chart.js (Phase 2) ===== --}}

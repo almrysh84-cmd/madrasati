@@ -26,6 +26,10 @@
 <script src="{{ URL::asset('assets/js/lobilist.js') }}"></script>
 <!-- custom -->
 <script src="{{ URL::asset('assets/js/custom.js') }}"></script>
+{{-- Livewire: تحميل سكربت مكوّنات Livewire في كل الصفحات.
+    كان يُحمَّل فقط في 4 صفحات منفصلة، ما جعل مكوّنات Livewire (مثل جدول
+    الحصص ومبدّل المرحلة/الصف/الشعبة) غير قابلة للتفاعل في بقية الصفحات. --}}
+@livewireScripts
 <!-- تحسينات التجاوب: زر همبرغر + قائمة جانبية منزلقة على الجوال -->
 <script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}?v=2"></script>
 

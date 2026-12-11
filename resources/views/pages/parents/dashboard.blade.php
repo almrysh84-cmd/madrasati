@@ -207,6 +207,6 @@
     </div>
 
     @include('layouts.footer-scripts')
-    @livewireScripts
+
 </body>
 </html>
