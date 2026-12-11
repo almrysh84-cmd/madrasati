@@ -36,8 +36,8 @@ Route::group(
             return view('pages.Teachers.dashboard.dashboard', $data);
         })->name('dashboard.teachers');
 
-        // جدول حصص المعلم (حصصه في كل الشعب)
-        Route::get('timetable', function () {
+        // جدول حصص المعلم (حصصه في كل الشعب) — رابط مميز حتى لا يتعارض مع /timetable الإداري
+        Route::get('teacher/timetable', function () {
             return view('pages.Teachers.dashboard.Timetable.index');
         })->name('teacher.timetable.grid');
 
