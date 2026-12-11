@@ -144,6 +144,77 @@
             </div>
             <!-- widgets -->
 
+            {{-- ===== فلاتر + لوحة «طلاب يحتاجون متابعة» (Feature 6) ===== --}}
+            <div class="row">
+                <div class="col-12 mb-30">
+                    <div class="card card-statistics">
+                        <div class="card-body">
+                            <form method="get" class="row g-2 align-items-end" dir="rtl">
+                                <div class="col-md-2">
+                                    <label class="form-label small text-muted mb-1">المرحلة</label>
+                                    <select name="grade_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                                        <option value="">— الكل —</option>
+                                        @foreach(($gradeOptions ?? collect()) as $g)
+                                            <option value="{{ $g->id }}" @if((string)($filters['grade_id'] ?? '')===(string)$g->id) selected @endif>{{ $g->getTranslation('Name','ar') }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small text-muted mb-1">الصف</label>
+                                    <select name="classroom_id" class="form-select form-select-sm" onchange="this.form.submit()" @if(empty($filters['grade_id'])) disabled @endif>
+                                        <option value="">— الكل —</option>
+                                        @foreach(($classroomOptions ?? collect()) as $c)
+                                            <option value="{{ $c->id }}" @if((string)($filters['classroom_id'] ?? '')===(string)$c->id) selected @endif>{{ $c->getTranslation('Name_Class','ar') }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label small text-muted mb-1">الشعبة</label>
+                                    <select name="section_id" class="form-select form-select-sm" onchange="this.form.submit()" @if(empty($filters['classroom_id'])) disabled @endif>
+                                        <option value="">— الكل —</option>
+                                        @foreach(($sectionOptions ?? collect()) as $s)
+                                            <option value="{{ $s->id }}" @if((string)($filters['section_id'] ?? '')===(string)$s->id) selected @endif>{{ $s->getTranslation('Name_Section','ar') }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @if(!empty($filters['grade_id']) || !empty($filters['classroom_id']) || !empty($filters['section_id']))
+                                <div class="col-md-2"><a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm w-100"><i class="fas fa-times"></i> إلغاء الفلتر</a></div>
+                                @endif
+                                <div class="col-md-4 text-end">
+                                    <h6 class="mb-0 text-primary"><i class="fas fa-binoculars"></i> طلاب يحتاجون متابعة (آخر ٣٠ يوماً)</h6>
+                                </div>
+                            </form>
+
+                            @php $followUp = $followUp ?? collect(); @endphp
+                            @if($followUp->isEmpty())
+                                <div class="alert alert-success small mt-3 mb-0"><i class="fas fa-check-circle"></i> لا يوجد طلاب يحتاجون متابعة حالياً ضمن النطاق المحدد.</div>
+                            @else
+                            <div class="table-responsive mt-2">
+                                <table class="table table-sm table-bordered table-hover text-center align-middle">
+                                    <thead class="table-light">
+                                        <tr><th>الطالب</th><th>المرحلة</th><th>الشعبة</th><th>نسبة الحضور</th><th>مواد راسبة</th><th>رسوم مستحقة</th><th>إجراء</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    @foreach($followUp as $f)
+                                        <tr>
+                                            <td>{{ $f['name'] }}</td>
+                                            <td>{{ $f['grade'] }}</td>
+                                            <td>{{ $f['section'] }}</td>
+                                            <td><strong class="text-{{ $f['att_rate'] !== null && $f['att_rate'] < 75 ? 'danger' : 'success' }}">{{ $f['att_rate'] !== null ? $f['att_rate'].'%' : '—' }}</strong></td>
+                                            <td>{{ $f['failed'] > 0 ? '<span class="text-danger">'.$f['failed'].'</span>' : '—' }}</td>
+                                            <td>{{ $f['debt'] > 0 ? '<span class="text-danger">'.number_format($f['debt']).'</span>' : '—' }}</td>
+                                            <td><a href="{{ route('Students.show', $f['id']) }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-id-card"></i> الملف</a></td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {{-- ===== Chart.js Statistical Charts (Phase 2) ===== --}}
             <div class="row">
                 <!-- Students by Grade - Bar Chart -->

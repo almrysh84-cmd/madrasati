@@ -62,14 +62,18 @@ class DashboardRepository implements DashboardRepositoryInterface
      * يخزّن HTML المُعرض لكل مستخدم (60s) لتجنّب إعادة ترجمة الـBlade view
      * وقراءة الكاش في كل طلب — أكبر مكسب على Vercel serverless حيث كل طلب
      * بارد أساساً. رسائل flash تُعرض طازجة (تخطّي الكاش).
+     * عند وجود فلاتر (مرحلة/صف/شعبة) يتخطّى الكاش ليعكس البيانات المفلترة.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = \Illuminate\Support\Facades\Auth::guard('web')->user();
 
+        $filters = $this->extractFilters($request);
+        $hasFilters = $filters['grade_id'] || $filters['classroom_id'] || $filters['section_id'];
+
         // رسائل flash تُعرض دون كاش (تغذية راجعة لمرة واحدة)
-        if (session()->has('message') || session()->has('success') || session()->has('error') || session()->has('errors')) {
-            return view('dashboard', $this->gatherDashboardData());
+        if (session()->has('message') || session()->has('success') || session()->has('error') || session()->has('errors') || $hasFilters) {
+            return view('dashboard', $this->gatherDashboardData($filters));
         }
 
         $userId = $user?->id ?? 0;
@@ -80,16 +84,28 @@ class DashboardRepository implements DashboardRepositoryInterface
         return response($html);
     }
 
+    /** استخراج فلاتر اللوحة من الطلب */
+    private function extractFilters(Request $request): array
+    {
+        return [
+            'grade_id'     => $request->get('grade_id') ? (int) $request->get('grade_id') : null,
+            'classroom_id' => $request->get('classroom_id') ? (int) $request->get('classroom_id') : null,
+            'section_id'   => $request->get('section_id') ? (int) $request->get('section_id') : null,
+        ];
+    }
+
     /**
      * جمع كل بيانات اللوحة في مفتاح كاش واحد لكل tenant → قراءة DB واحدة.
+     * @param array|null $filters عند تمريرها (ولو جزئياً) يتخطّى الكاش.
      */
-    private function gatherDashboardData(): array
+    private function gatherDashboardData(?array $filters = null): array
     {
         $tenantId = app(\App\Services\TenantManager::class)->currentId();
+        $hasFilters = $filters && ($filters['grade_id'] || $filters['classroom_id'] || $filters['section_id']);
 
-        return $this->safeRemember('dashboard:all:' . $tenantId, self::CACHE_TTL, function () {
+        $build = function () use ($filters) {
             // إحصائيات عامة
-            $stats = [
+        $stats = [
                 'students_count'     => Student::count(),
                 'teachers_count'     => Teacher::count(),
                 'parents_count'      => My_Parent::count(),
@@ -167,13 +183,112 @@ class DashboardRepository implements DashboardRepositoryInterface
             $recentParents   = My_Parent::latest()->take(5)->get();
             $recentInvoices  = Fee_invoice::with(['student', 'classroom', 'grade', 'section'])->latest()->take(10)->get();
 
+            // ===== طلاب يحتاجون متابعة (Feature 6) =====
+            // حضور < 75% أو مواد راسبة أو رسوم مستحقة، ضمن نطاق الفلاتر.
+            $followUp = $this->followUpStudents($filters);
+
+            // خيارات الفلاتر للعرض
+            $gradeOptions     = Grade::orderBy('id')->get();
+            $classroomOptions = $filters && $filters['grade_id']
+                ? Classroom::where('Grade_id', $filters['grade_id'])->orderBy('id')->get()
+                : collect();
+            $sectionOptions   = $filters && $filters['classroom_id']
+                ? Section::where('Class_id', $filters['classroom_id'])->orderBy('id')->get()
+                : collect();
+
             return compact(
                 'stats', 'studentsByGrade', 'studentsByGender',
                 'presentCount', 'absentCount',
                 'totalInvoiced', 'totalCollected', 'totalPending',
-                'last7Days', 'recentStudents', 'recentTeachers', 'recentParents', 'recentInvoices'
+                'last7Days', 'recentStudents', 'recentTeachers', 'recentParents', 'recentInvoices',
+                'followUp', 'gradeOptions', 'classroomOptions', 'sectionOptions', 'filters'
             );
-        });
+        };
+
+        // عند وجود فلاتر: تنفيذ مباشر دون كاش ليعكس البيانات المفلترة
+        if ($hasFilters) {
+            return $build();
+        }
+        return $this->safeRemember('dashboard:all:' . $tenantId, self::CACHE_TTL, $build);
+    }
+
+    /**
+     * طلاب يحتاجون متابعة: نسبة حضور < 75% أو مواد راسبة أو رسوم مستحقة.
+     * @param array|null $filters
+     */
+    private function followUpStudents(?array $filters = null): \Illuminate\Support\Collection
+    {
+        $gradeId     = $filters['grade_id'] ?? null;
+        $classroomId = $filters['classroom_id'] ?? null;
+        $sectionId   = $filters['section_id'] ?? null;
+
+        // نسبة الحضور لكل طالب (آخر 30 يوماً)
+        $since = date('Y-m-d', strtotime('-30 days'));
+        $attRows = Attendance::selectRaw('student_id,
+                COUNT(*) AS total,
+                SUM(CASE WHEN attendence_status = true THEN 1 ELSE 0 END) AS present_cnt')
+            ->where('attendence_date', '>=', $since)
+            ->groupBy('student_id')
+            ->get()
+            ->keyBy('student_id');
+
+        // المواد الراسبة (متوسط < 50) لكل طالب
+        $failRows = \Illuminate\Support\Facades\DB::table('degrees')
+            ->join('quizzes', 'degrees.quizze_id', '=', 'quizzes.id')
+            ->selectRaw('degrees.student_id, COUNT(DISTINCT quizzes.subject_id) AS failed')
+            ->groupBy('degrees.student_id')
+            ->havingRaw('AVG(degrees.score) < 50')
+            ->get()
+            ->keyBy('student_id');
+
+        // الرسوم المستحقة لكل طالب
+        $feeRows = Fee_invoice::selectRaw('student_id, SUM(amount) as invoiced')
+            ->groupBy('student_id')
+            ->get();
+        // عمود "Debit" بحرف كبير — نستعمل DB::raw ليُقتبس صحيحاً على pgsql
+        $receiptRows = ReceiptStudent::select('student_id', DB::raw('SUM("Debit") as paid'))
+            ->groupBy('student_id')
+            ->get()->keyBy('student_id');
+        $debtByStudent = [];
+        foreach ($feeRows as $f) {
+            $paid = $receiptRows[$f->student_id]->paid ?? 0;
+            $debt = $f->invoiced - $paid;
+            if ($debt > 0) {
+                $debtByStudent[$f->student_id] = round($debt, 0);
+            }
+        }
+
+        //候选ون: حضور منخفض أو رسوب أو مدينون
+        $candidateIds = array_unique(array_merge(
+            $attRows->filter(fn($r) => $r->total > 0 && (($r->present_cnt / $r->total) * 100) < 75)->keys()->all(),
+            $failRows->keys()->all(),
+            array_keys($debtByStudent),
+        ));
+
+        if (!$candidateIds) {
+            return collect();
+        }
+
+        $students = Student::with(['grade', 'classroom', 'section'])
+            ->whereIn('id', $candidateIds)
+            ->when($gradeId, fn($q) => $q->where('Grade_id', $gradeId))
+            ->when($classroomId, fn($q) => $q->where('Classroom_id', $classroomId))
+            ->when($sectionId, fn($q) => $q->where('section_id', $sectionId))
+            ->take(20)->get();
+
+        return $students->map(function ($s) use ($attRows, $failRows, $debtByStudent) {
+            $att = $attRows->get($s->id);
+            $rate = $att && $att->total > 0 ? round(($att->present_cnt / $att->total) * 100, 0) : null;
+            return [
+                'id'       => $s->id,
+                'name'     => $s->getTranslation('name', 'ar'),
+                'grade'    => $s->grade?->getTranslation('Name', 'ar') ?? '—',
+                'section'  => $s->section?->getTranslation('Name_Section', 'ar') ?? '—',
+                'att_rate' => $rate,
+                'failed'   => $failRows->has($s->id) ? $failRows[$s->id]->failed : 0,
+                'debt'     => $debtByStudent[$s->id] ?? 0,
+            ];
+        })->values();
     }
 
     /**

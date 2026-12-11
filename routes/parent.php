@@ -34,8 +34,11 @@ Route::group(
         Route::group(['namespace' => 'App\Http\Controllers\Parents\dashboard'], function () {
             Route::get('children', 'ChildrenController@index')->name('sons.index');
             Route::get('results/{id}', 'ChildrenController@results')->name('sons.results');
+            Route::get('children/{id}/academic-profile', 'ChildrenController@academicProfile')->name('sons.academic_profile');
             Route::get('attendances', 'ChildrenController@attendances')->name('sons.attendances');
             Route::post('attendances', 'ChildrenController@attendanceSearch')->name('sons.attendance.search');
+            Route::get('children/excuse/{attendance}', 'ChildrenController@excuseForm')->name('sons.excuse.form');
+            Route::post('children/excuse/{attendance}', 'ChildrenController@excuseStore')->name('sons.excuse.store');
 
             Route::get('fees', 'ChildrenController@fees')->name('sons.fees');
             Route::get('receipt/{id}', 'ChildrenController@receiptStudent')->name('sons.receipt');

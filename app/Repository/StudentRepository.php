@@ -45,8 +45,9 @@ class StudentRepository implements StudentRepositoryInterface
     }
 
     public function Show_Student($id) {
-        $Student = Student::findorfail($id);
-        return view('pages.Students.show',compact('Student'));
+        $Student = Student::with(['gender', 'grade', 'classroom', 'section', 'Nationality', 'myparent', 'images'])->findOrFail($id);
+        $profile = app(\App\Services\StudentProfileService::class)->profile($Student);
+        return view('pages.Students.show', compact('Student', 'profile'));
     }
 
     public function Update_Student($request)

@@ -32,7 +32,21 @@ class Attendance extends Model
         'teacher_id',
         'attendence_date',
         'attendence_status',
+        'is_late',
+        'excuse_reason',
+        'excuse_status',
+        'excused_by',
+        'excused_at',
     ];
+
+    /** الحالات التي تُحتسب غياباً (للإحصاءات والتقارير) */
+    public const ABSENT_STATUSES = ['absent']; // attendence_status=false → غياب
+
+    public function excuser()
+    {
+        return $this->belongsTo(\App\Models\User::class, 'excused_by');
+    }
+
 
     public function students()
     {

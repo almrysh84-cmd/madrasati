@@ -22,11 +22,11 @@ class DashboardController extends Controller
     }
 
     /**
-     * عرض لوحة التحكم مع الرسوم البيانية
+     * عرض لوحة التحكم مع الرسوم البيانية (يدعم فلاتر المرحلة/الصف/الشعبة).
      */
-    public function index()
+    public function index(Request $request)
     {
-        return $this->dashboardRepository->index();
+        return $this->dashboardRepository->index($request);
     }
 
     /**

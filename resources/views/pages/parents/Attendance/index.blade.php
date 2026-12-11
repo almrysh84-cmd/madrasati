@@ -68,6 +68,7 @@
                                         <th class="alert-success">{{trans('Students_trans.section')}}</th>
                                         <th class="alert-success">التاريخ</th>
                                         <th class="alert-warning">الحالة</th>
+                                        <th class="alert-warning">إجراء</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -84,6 +85,20 @@
                                                     <span class="btn-danger">غياب</span>
                                                 @else
                                                     <span class="btn-success">حضور</span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                @if($student->attendence_status == 0)
+                                                    <a href="{{ route('sons.excuse.form', $student->id) }}" class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-file-medical"></i> تقديم مبرر
+                                                    </a>
+                                                    @if($student->excuse_status !== 'none')
+                                                        <span class="badge bg-{{ $student->excuse_status==='approved'?'success':($student->excuse_status==='rejected'?'danger':'warning') }}">
+                                                            {{ ['none'=>'','pending'=>'قيد المراجعة','approved'=>'معتمد','rejected'=>'مرفوض'][$student->excuse_status] }}
+                                                        </span>
+                                                    @endif
+                                                @else
+                                                    <span class="text-muted">—</span>
                                                 @endif
                                             </td>
                                         </tr>

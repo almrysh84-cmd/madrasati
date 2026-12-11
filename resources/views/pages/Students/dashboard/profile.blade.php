@@ -223,6 +223,81 @@
                 </div>
             </div>
         </section>
+
+        {{-- ===== الملف الأكاديمي: السجل الزمني + الحضور + الدرجات ===== --}}
+        @php
+            $profile = app(\App\Services\StudentProfileService::class)->profile($info);
+            $att = $profile['attendance']; $gr = $profile['grades'];
+        @endphp
+        <section class="mt-4">
+            @if(!empty($profile['followUp']))
+            <div class="alert alert-warning"><i class="fas fa-triangle-exclamation"></i> <strong>تنبيه متابعة:</strong>
+                <ul class="mb-0">@foreach($profile['followUp'] as $f)<li>{{ $f['msg'] }}</li>@endforeach</ul>
+            </div>
+            @endif
+
+            <div class="card mb-3 shadow-sm">
+                <div class="card-header bg-white"><h6 class="mb-0 text-primary"><i class="fas fa-history"></i> السجل الأكاديمي</h6></div>
+                <div class="card-body p-2">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover text-center mb-0">
+                            <thead class="table-light"><tr><th>السنة</th><th>المرحلة</th><th>الفصل</th><th>الشعبة</th><th>المعدل</th><th>الحالة</th></tr></thead>
+                            <tbody>
+                            @foreach($profile['history'] as $h)
+                                <tr class="{{ $h['status']==='current' ? 'table-success' : ($h['status']==='rejected' ? 'table-danger' : '') }}">
+                                    <td>{{ $h['year'] }}</td><td>{{ $h['grade'] }}</td><td>{{ $h['classroom'] }}</td><td>{{ $h['section'] }}</td>
+                                    <td>{{ $h['average'] !== null ? number_format($h['average'],1) : '—' }}</td>
+                                    <td><span class="badge bg-{{ $h['status']==='current' ? 'success' : ($h['status']==='approved' ? 'primary' : ($h['status']==='rejected' ? 'danger' : 'warning')) }}">{{ $h['status_ar'] }}</span></td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white"><h6 class="mb-0 text-success"><i class="fas fa-clipboard-check"></i> ملخص الحضور</h6></div>
+                        <div class="card-body">
+                            @if($att['total'] === 0)
+                                <p class="text-muted mb-0">لا توجد سجلات حضور بعد.</p>
+                            @else
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between"><span>حاضر</span><strong class="text-success">{{ $att['present'] }}</strong></li>
+                                    <li class="list-group-item d-flex justify-content-between"><span>متأخر</span><strong class="text-warning">{{ $att['late'] }}</strong></li>
+                                    <li class="list-group-item d-flex justify-content-between"><span>غائب</span><strong class="text-danger">{{ $att['absent'] }}</strong></li>
+                                    <li class="list-group-item d-flex justify-content-between"><span>غياب مبرَّر</span><strong class="text-info">{{ $att['excused'] }}</strong></li>
+                                    <li class="list-group-item d-flex justify-content-between"><span>نسبة الحضور</span><strong class="text-primary">{{ $att['rate'] }}%</strong></li>
+                                </ul>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white d-flex justify-content-between"><h6 class="mb-0 text-warning"><i class="fas fa-award"></i> ملخص الدرجات</h6>
+                            @if($gr['overall'] !== null)<span class="badge bg-primary">المعدل: {{ number_format($gr['overall'],1) }}</span>@endif
+                        </div>
+                        <div class="card-body p-2">
+                            @if($gr['count'] === 0)
+                                <p class="text-muted mb-0">لا توجد درجات بعد.</p>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover text-center mb-0">
+                                        <thead class="table-light"><tr><th>المادة</th><th>المتوسط</th></tr></thead>
+                                        <tbody>
+                                        @foreach($gr['subjects'] as $s)<tr class="{{ $s['avg'] < 50 ? 'table-danger' : '' }}"><td>{{ $s['subject'] }}</td><td>{{ number_format($s['avg'],1) }}</td></tr>@endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </div>
 @endsection
 @section('js')

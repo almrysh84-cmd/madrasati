@@ -35,6 +35,11 @@ Route::group(
         Route::get('/timetable', fn() => view('pages.timetable.grid'))->name('timetable.index');
         Route::get('/timetable/pdf', [\App\Http\Controllers\Admin\TimetableController::class, 'pdf'])->name('timetable.pdf');
 
+        // ============================== Feature — مراجعة مبررات الغياب + التقرير الشهري ==============================
+        Route::get('/attendance/excuses', [\App\Http\Controllers\Admin\AttendanceExcuseController::class, 'index'])->name('attendance.excuses');
+        Route::post('/attendance/excuses/{attendance}/review', [\App\Http\Controllers\Admin\AttendanceExcuseController::class, 'review'])->name('attendance.excuses.review');
+        Route::get('/attendance/monthly-report', [\App\Http\Controllers\Admin\AttendanceExcuseController::class, 'monthly'])->name('attendance.monthly');
+
         // ============================== Feature 4 — بوابة ولي الأمر ==============================
         Route::group(['namespace' => 'App\Http\Controllers\Parents', 'middleware' => ['auth:parent']], function () {
             Route::get('/parent/portal', 'PortalController@dashboard')->name('parent.portal');

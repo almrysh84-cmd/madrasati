@@ -13,9 +13,9 @@ use Illuminate\Http\Request;
 interface DashboardRepositoryInterface
 {
     /**
-     * عرض لوحة التحكم مع البيانات الإحصائية
+     * عرض لوحة التحكم مع البيانات الإحصائية (مع دعم الفلاتر).
      */
-    public function index();
+    public function index(Request $request);
 
     /**
      * بيانات الرسوم البيانية (JSON)

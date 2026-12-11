@@ -49,6 +49,80 @@ class ChildrenController extends Controller
         return view('pages.parents.degrees.index', compact('degrees', 'submissions', 'student'));
     }
 
+    /**
+     * الملف الأكاديمي الموحد للطفل — صفحة واحدة تجمع:
+     * الانتماء الحالي + السجل الأكاديمي الزمني + ملخص الحضور + ملخص الدرجات + مؤشرات المتابعة.
+     *
+     * عزل الصلاحيات: لا يُعرض الملف إلا لولي الأمر المسجَّل كأب للطالب.
+     */
+    public function academicProfile($id)
+    {
+        $student = Student::findOrFail($id);
+
+        // منع وصول ولي الأمر إلى ملفات أبناء الآخرين
+        if ($student->parent_id !== auth()->user()->id) {
+            toastr()->error('لا تملك صلاحية عرض هذا الملف');
+            return redirect()->route('sons.index');
+        }
+
+        // ضبط نطاق المستأجر وفق طالب الولي
+        $tenant = app(\App\Services\TenantContext::class);
+        if (method_exists($tenant, 'set') && $student->tenant_id) {
+            $tenant->set($student->tenant_id);
+        }
+
+        $profile = app(\App\Services\StudentProfileService::class)->profile($student);
+
+        return view('pages.parents.children.profile', compact('student', 'profile'));
+    }
+
+    /**
+     * نموذج تقديم مبرر الغياب لسجل حضور محدد.
+     * يتحقق أن السجل يعود لأحد أبناء ولي الأمر قبل العرض.
+     */
+    public function excuseForm($attendanceId)
+    {
+        $attendance = Attendance::with('students')->findOrFail($attendanceId);
+        $student = $attendance->students;
+
+        if (!$student || $student->parent_id !== auth()->user()->id) {
+            toastr()->error('لا تملك صلاحية الوصول إلى هذا السجل');
+            return redirect()->route('sons.attendances');
+        }
+
+        // ضبط نطاق المستأجر وفق الطالب
+        $tenant = app(\App\Services\TenantContext::class);
+        if (method_exists($tenant, 'set') && $student->tenant_id) {
+            $tenant->set($student->tenant_id);
+        }
+
+        return view('pages.parents.children.excuse', compact('attendance', 'student'));
+    }
+
+    /**
+     * حفظ مبرر الغياب — يضع السجل في حالة pending بانتظار مراجعة الإدارة.
+     */
+    public function excuseStore(Request $request, $attendanceId)
+    {
+        $request->validate(['excuse_reason' => 'required|string|max:500']);
+
+        $attendance = Attendance::with('students')->findOrFail($attendanceId);
+        $student = $attendance->students;
+
+        if (!$student || $student->parent_id !== auth()->user()->id) {
+            toastr()->error('لا تملك صلاحية التعديل على هذا السجل');
+            return redirect()->route('sons.attendances');
+        }
+
+        $attendance->update([
+            'excuse_reason' => $request->excuse_reason,
+            'excuse_status' => 'pending',
+        ]);
+
+        toastr()->success('تم تقديم المبرر — سيتم مراجعته من الإدارة');
+        return redirect()->route('sons.attendances');
+    }
+
 
     public function attendances()
     {

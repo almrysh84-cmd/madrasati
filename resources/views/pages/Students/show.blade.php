@@ -32,6 +32,24 @@
                                        role="tab" aria-controls="profile-02"
                                        aria-selected="false">{{trans('Students_trans.Attachments')}}</a>
                                 </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="academic-tab" data-toggle="tab" href="#academic-record"
+                                       role="tab" aria-controls="academic-record" aria-selected="false">
+                                        <i class="fas fa-history"></i> السجل الأكاديمي
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="att-tab" data-toggle="tab" href="#attendance-summary"
+                                       role="tab" aria-controls="attendance-summary" aria-selected="false">
+                                        <i class="fas fa-clipboard-check"></i> الحضور
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" id="grades-tab" data-toggle="tab" href="#grades-summary"
+                                       role="tab" aria-controls="grades-summary" aria-selected="false">
+                                        <i class="fas fa-award"></i> الدرجات
+                                    </a>
+                                </li>
                             </ul>
                             <div class="tab-content">
                                 <div class="tab-pane fade active show" id="home-02" role="tabpanel"
@@ -131,6 +149,81 @@
                                             </tbody>
                                         </table>
                                     </div>
+                                </div>
+
+                                {{-- ===== السجل الأكاديمي الزمني ===== --}}
+                                <div class="tab-pane fade" id="academic-record" role="tabpanel" aria-labelledby="academic-tab">
+                                    @if(!empty($profile['followUp']))
+                                    <div class="alert alert-warning small">
+                                        <i class="fas fa-triangle-exclamation"></i> <strong>تنبيه متابعة:</strong>
+                                        <ul class="mb-0">@foreach($profile['followUp'] as $f)<li>{{ $f['msg'] }}</li>@endforeach</ul>
+                                    </div>
+                                    @endif
+                                    <table class="table table-bordered table-hover" style="text-align:center">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>السنة الدراسية</th><th>المرحلة/الصف</th><th>الفصل</th><th>الشعبة</th>
+                                                <th>المعدل</th><th>الحالة</th><th>المُعتمِد</th><th>التاريخ</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        @foreach($profile['history'] as $h)
+                                            <tr class="{{ $h['status']==='current' ? 'table-success' : ($h['status']==='rejected' ? 'table-danger' : '') }}">
+                                                <td>{{ $h['year'] }}</td>
+                                                <td>{{ $h['grade'] }}</td>
+                                                <td>{{ $h['classroom'] }}</td>
+                                                <td>{{ $h['section'] }}</td>
+                                                <td>{{ $h['average'] !== null ? number_format($h['average'],1) : '—' }}</td>
+                                                <td><span class="badge bg-{{
+                                                    $h['status']==='current' ? 'success' : ($h['status']==='approved' ? 'primary' : ($h['status']==='rejected' ? 'danger' : 'warning'))
+                                                }}">{{ $h['status_ar'] }}</span></td>
+                                                <td>{{ $h['reviewer'] ?? '—' }}</td>
+                                                <td>{{ $h['date'] ? \Illuminate\Support\Carbon::parse($h['date'])->format('Y-m-d') : '—' }}</td>
+                                            </tr>
+                                        @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {{-- ===== ملخص الحضور ===== --}}
+                                <div class="tab-pane fade" id="attendance-summary" role="tabpanel" aria-labelledby="att-tab">
+                                    @php $att = $profile['attendance']; @endphp
+                                    @if($att['total'] === 0)
+                                        <div class="alert alert-secondary">لا توجد سجلات حضور مسجلة لهذا الطالب.</div>
+                                    @else
+                                    <div class="row text-center mb-3">
+                                        <div class="col"><div class="card card-statistics"><div class="card-body"><h3 class="text-success">{{ $att['present'] }}</h3><small>حاضر</small></div></div></div>
+                                        <div class="col"><div class="card card-statistics"><div class="card-body"><h3 class="text-warning">{{ $att['late'] }}</h3><small>متأخر</small></div></div></div>
+                                        <div class="col"><div class="card card-statistics"><div class="card-body"><h3 class="text-danger">{{ $att['absent'] }}</h3><small>غائب</small></div></div></div>
+                                        <div class="col"><div class="card card-statistics"><div class="card-body"><h3 class="text-info">{{ $att['excused'] }}</h3><small>غياب مبرَّر</small></div></div></div>
+                                        <div class="col"><div class="card card-statistics"><div class="card-body"><h3 class="text-primary">{{ $att['rate'] }}%</h3><small>نسبة الحضور</small></div></div></div>
+                                    </div>
+                                    @endif
+                                </div>
+
+                                {{-- ===== ملخص الدرجات ===== --}}
+                                <div class="tab-pane fade" id="grades-summary" role="tabpanel" aria-labelledby="grades-tab">
+                                    @php $gr = $profile['grades']; @endphp
+                                    @if($gr['count'] === 0)
+                                        <div class="alert alert-secondary">لا توجد درجات مسجلة لهذا الطالب.</div>
+                                    @else
+                                    <div class="mb-2"><strong>المعدل العام:</strong>
+                                        <span class="badge bg-primary fs-6">{{ $gr['overall'] !== null ? number_format($gr['overall'],1) : '—' }}</span>
+                                    </div>
+                                    <table class="table table-bordered table-hover" style="text-align:center">
+                                        <thead class="table-light"><tr><th>المادة</th><th>متوسط الدرجات</th><th>مجموع الدرجات</th><th>عدد الاختبارات</th></tr></thead>
+                                        <tbody>
+                                        @foreach($gr['subjects'] as $s)
+                                            <tr class="{{ $s['avg'] < 50 ? 'table-danger' : '' }}">
+                                                <td>{{ $s['subject'] }}</td>
+                                                <td>{{ number_format($s['avg'],1) }}</td>
+                                                <td>{{ number_format($s['total'],1) }}</td>
+                                                <td>{{ $s['count'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                        </tbody>
+                                    </table>
+                                    @endif
                                 </div>
                             </div>
                         </div>

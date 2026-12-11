@@ -53,6 +53,7 @@
                                                             العمليات
                                                         </a>
                                                         <div class="dropdown-menu" aria-labelledby="dropdownMenuLink">
+                                                            <a class="dropdown-item" href="{{route('sons.academic_profile',$student->id)}}"><i style="color: #0d6efd" class="fas fa-id-card"></i>&nbsp;الملف الأكاديمي</a>
                                                             <a class="dropdown-item" href="{{route('sons.results',$student->id)}}"><i style="color: #ffc107" class="far fa-eye "></i>&nbsp;عرض نتائج الاختبارات</a>
                                                         </div>
                                                     </div>
