@@ -45,6 +45,12 @@
                         <h4>سجل محاولات الاختبارات</h4>
                         <p>{{ auth()->user()->name }} — تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}</p>
                     </div>
+                    @if(session('message'))
+                        <div class="alert alert-success">{{ session('message') }}</div>
+                    @endif
+                    @if(session('error'))
+                        <div class="alert alert-danger">{{ session('error') }}</div>
+                    @endif
                     <div class="table-responsive">
                         <table class="table table-hover table-sm table-bordered" style="text-align:center">
                             <thead>
