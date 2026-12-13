@@ -2,8 +2,27 @@
    madrasati — منطق التجاوب: زر همبرغر + قائمة جانبية منزلقة
    يعمل فوق jQuery الموجود. الشريط الجانبي مخفيٌّ افتراضياً على كل
    الشاشات ولا يظهر إلا بالضغط على زر الهمبرغر في الترويسة.
+
+   ثبات القائمة (طلب المستخدم):
+   - الضغط على أي خيار/رابط داخل القائمة لا يغلقها، وحالة "مفتوحة"
+     تُحفظ في localStorage فتعود القائمة مفتوحة بعد التنقل بين الصفحات.
+   - الإغلاق فقط بزر الهمبرغر (أو Esc أو النقر خارجها).
+   - دبوس تثبيت 🔗 داخل القائمة: عند التثبيت تبقى القائمة مفتوحة
+     دائماً وتختفي طبقة التعتيم لتصبح باقي الصفحة قابلة للاستخدام.
    ============================================================ */
 (function () {
+    var OPEN_KEY = 'madrasati_sidebar_open';
+    var PIN_KEY = 'madrasati_sidebar_pinned';
+
+    function lsGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function lsSet(key, val) {
+        try {
+            if (val === null) { localStorage.removeItem(key); } else { localStorage.setItem(key, val); }
+        } catch (e) { /* التخزين غير متاح — نتجاهل بهدوء */ }
+    }
+
     function init() {
         // أنشئ زر الهمبرغر إن لم يكن موجوداً، وألصقه في بداية الترويسة.
         if (document.querySelector('.madrasati-menu-toggle')) { return; }
@@ -27,34 +46,88 @@
         var sidebar = document.querySelector('.side-menu-fixed');
         if (!sidebar) { return; }
 
+        // دبوس التثبيت: أول عنصر داخل القائمة، يبقى ظاهراً أثناء التمرير
+        var pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'madrasati-sidebar-pin';
+        pin.setAttribute('aria-label', 'تثبيت القائمة');
+        pin.setAttribute('title', 'تثبيت القائمة (تبقى مفتوحة دائماً)');
+        pin.innerHTML = '<i class="fa-solid fa-thumbtack"></i>';
+        sidebar.insertBefore(pin, sidebar.firstChild);
+
         var barsHtml = '<span class="menu-bars"><span></span><span></span><span></span></span>';
         var xHtml = '<i class="fa-solid fa-xmark"></i>';
 
-        function open() {
+        function isPinned() { return lsGet(PIN_KEY) === '1'; }
+
+        function syncPin() {
+            pin.classList.toggle('is-pinned', isPinned());
+            pin.setAttribute('aria-pressed', isPinned() ? 'true' : 'false');
+            pin.setAttribute('title', isPinned() ? 'إلغاء تثبيت القائمة' : 'تثبيت القائمة (تبقى مفتوحة دائماً)');
+        }
+
+        function open(opts) {
+            opts = opts || {};
             sidebar.classList.add('sidebar-open');
-            backdrop.classList.add('show');
+            if (opts.instant) { sidebar.classList.add('madrasati-no-anim'); }
+            // التعتيم يظهر فقط عندما تكون القائمة غير مثبَّتة
+            backdrop.classList.toggle('show', !isPinned());
             btn.setAttribute('aria-expanded', 'true');
             btn.innerHTML = xHtml;
+            lsSet(OPEN_KEY, '1');
+            if (opts.instant) {
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () { sidebar.classList.remove('madrasati-no-anim'); });
+                });
+            }
         }
         function close() {
             sidebar.classList.remove('sidebar-open');
             backdrop.classList.remove('show');
             btn.setAttribute('aria-expanded', 'false');
             btn.innerHTML = barsHtml;
+            lsSet(OPEN_KEY, null);
         }
         function toggle() {
-            if (sidebar.classList.contains('sidebar-open')) { close(); } else { open(); }
+            if (sidebar.classList.contains('sidebar-open')) {
+                // الإغلاق بالزر يلغي التثبيت أيضاً — كي لا تعود القائمة
+                // مفتوحة من تلقاء نفسها بعد التنقل وهي "مغلقة" بإرادتك.
+                if (isPinned()) { lsSet(PIN_KEY, null); syncPin(); }
+                close();
+            } else { open(); }
+        }
+
+        // استعادة الحالة عند تحميل الصفحة: مثبَّتة → تفتح دائماً،
+        // أو كانت مفتوحة قبل التنقل → تعود مفتوحة بلا حركة وامضة.
+        syncPin();
+        if (isPinned() || lsGet(OPEN_KEY) === '1') {
+            open({ instant: true });
         }
 
         btn.addEventListener('click', toggle);
         backdrop.addEventListener('click', close);
-        // أغلق القائمة عند اختيار أي رابط داخلها (تجربة جوال طبيعية)
-        sidebar.addEventListener('click', function (e) {
-            if (e.target.closest('a')) { close(); }
+        // ملاحظة: الضغط على خيار/رابط داخل القائمة لا يغلقها — الحالة
+        // محفوظة فتعود القائمة مفتوحة بعد تحميل الصفحة الجديدة.
+
+        // دبوس التثبيت
+        pin.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (isPinned()) {
+                lsSet(PIN_KEY, null); // إلغاء التثبيت: تعود لوضع التعتيم العادي
+                backdrop.classList.toggle('show', sidebar.classList.contains('sidebar-open'));
+            } else {
+                lsSet(PIN_KEY, '1');
+                open(); // التثبيت يفتح القائمة فوراً ويخفي التعتيم
+            }
+            syncPin();
         });
-        // Esc يغلق القائمة
+
+        // Esc يعامل كزر الإغلاق: يغلق القائمة ويلغي التثبيت إن كانت مثبَّتة
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') { close(); }
+            if (e.key === 'Escape' && sidebar.classList.contains('sidebar-open')) {
+                if (isPinned()) { lsSet(PIN_KEY, null); syncPin(); }
+                close();
+            }
         });
     }
 

@@ -6,7 +6,10 @@
    - الشريط الجانبي مخفيٌّ افتراضياً (قائمة منزلقة off-canvas) ولا يحجب
      أي محتوى. لا يظهر إلا عند الضغط على زر الهمبرغر (الشرائط الثلاث)
      في الترويسة. يُغلق بالضغط على الزر مجدداً، أو النقر خارج القائمة،
-     أو اختيار رابط منها، أو زر Esc.
+     أو زر Esc — ولا يُغلق عند اختيار خيار/رابط منها، وحالة الفتح
+     محفوظة فتعود مفتوحة بعد التنقل بين الصفحات.
+   - دبوس تثبيت داخل القائمة: عند تثبيته تبقى مفتوحة دائماً بدون
+     طبقة تعتيم، والإغلاق يلغي التثبيت.
    - المحتوى يأخذ كامل العرض دائماً (هامش 0) فلا يتغطّى أي زر/حقل.
    - على الجوال تتراصّ أعمدة النماذج وتُمرَّر الجداول أفقياً.
    ============================================================ */
@@ -54,6 +57,45 @@ html { -webkit-text-size-adjust: 100%; }
     z-index: 1029;
 }
 .madrasati-backdrop.show { display: block; }
+
+/* ===== دبوس تثبيت القائمة الجانبية =====
+   عند التثبيت تبقى القائمة مفتوحة دائماً (حتى بعد التنقل بين الصفحات)
+   وتختفي طبقة التعتيم، والإغلاق فقط بزر الهمبرغر أو Esc أو الدبوس نفسه. */
+.madrasati-sidebar-pin {
+    position: sticky;
+    top: 8px;
+    z-index: 6;
+    display: block;
+    margin: 8px 10px 0 auto; /* RTL: تُلصق بأول القائمة يساراً */
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 10px;
+    background: rgba(255,255,255,.12);
+    color: rgba(255,255,255,.85);
+    font-size: .95rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: background .15s ease, color .15s ease, transform .15s ease;
+}
+.madrasati-sidebar-pin:hover {
+    background: rgba(255,255,255,.22);
+    color: #fff;
+    transform: rotate(-12deg);
+}
+.madrasati-sidebar-pin.is-pinned {
+    background: var(--stu-primary, #4f46e5);
+    border-color: var(--stu-primary, #4f46e5);
+    color: #fff;
+    transform: rotate(-45deg);
+}
+.madrasati-sidebar-pin:focus { outline: 2px solid #9db4ff; outline-offset: 2px; }
+
+/* استعادة القائمة عند تحميل الصفحة دون حركة منزلقة وامضة */
+.side-menu-fixed.madrasati-no-anim { transition: none !important; }
+/* وضع دعم المتصفحات القديمة: float بدل sticky */
+@supports not (position: sticky) {
+    .madrasati-sidebar-pin { position: absolute; top: 8px; }
+}
 
 /* ===== الشريط الجانبي: مخفيٌّ افتراضياً على كل الشاشات ===== */
 .side-menu-fixed {
