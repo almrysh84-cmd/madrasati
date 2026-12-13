@@ -5,10 +5,12 @@ namespace App\Imports;
 use App\Models\Question;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
 /**
  * استيراد أسئلة اختبار من ملف Excel (قالب المعلم) — تُرفق مباشرة لاختبار معين.
+ *
+ * ملاحظة: نقرأ صف العناوين يدوياً بدل WithHeadingRow — مُنسّق العناوين الافتراضي
+ * (slug) يزيل الحروف العربية فيصبح المفتاح فارغاً ولا يُقرأ أي عمود.
  *
  * أعمدة القالب:
  *  نص السؤال | نوع السؤال | الخيار 1 | الخيار 2 | الخيار 3 | الخيار 4 |
@@ -19,7 +21,7 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
  * - الدرجة الافتراضية 0.5 إن تُركت فارغة (اختبار من 15 بمقدار 30 سؤالاً).
  * - الأسئلة المعطوبة (نص مفقود/إجابة غير مطابقة) تُجمع في الأخطاء ولا تُوقف الاستيراد.
  */
-class QuizQuestionsImport implements ToCollection, WithHeadingRow
+class QuizQuestionsImport implements ToCollection
 {
     public $inserted = 0;
     public $errors = [];
@@ -35,27 +37,43 @@ class QuizQuestionsImport implements ToCollection, WithHeadingRow
 
     public function collection(Collection $rows)
     {
-        $line = 1; // رقم الصف في الملف (العناوين سطر 1)
-        foreach ($rows as $row) {
+        if ($rows->isEmpty()) {
+            $this->errors[] = 'الملف فارغ';
+            return;
+        }
+
+        // صف العناوين يدوياً: تطبيع المسافات والحذف
+        $headers = collect($rows->first())->map(function ($h) {
+            return trim(preg_replace('/\s+/u', ' ', (string) $h));
+        });
+
+        $col = function (Collection $values, string $name) use ($headers) {
+            $idx = $headers->search($name);
+            if ($idx === false || $idx === null) {
+                return '';
+            }
+            return trim((string) ($values[$idx] ?? ''));
+        };
+
+        $line = 1;
+        foreach ($rows->skip(1) as $values) {
             $line++;
 
-            $title = trim((string) ($row['نص_السؤال'] ?? ''));
+            $title = $col($values, 'نص السؤال');
             if ($title === '') {
                 continue; // صف فارغ — تجاهل بصمت
             }
 
-            $typeRaw = trim((string) ($row['نوع_السؤال'] ?? ''));
+            $typeRaw = $col($values, 'نوع السؤال');
             $isTF = preg_match('/(صح|خطأ|true|false|tf)/iu', $typeRaw) === 1;
 
-            // الإجابة الصحيحة كما وردت (نص الحر)
-            $rightRaw = trim((string) ($row['الإجابة_الصحيحة'] ?? ''));
+            $rightRaw = $col($values, 'الإجابة الصحيحة');
             if ($rightRaw === '') {
                 $this->errors[] = "صف {$line}: «{$title}» بدون إجابة صحيحة — تم تجاهله";
                 continue;
             }
 
             if ($isTF) {
-                // توحيد إجابة صح/خطأ
                 $norm = mb_strtolower($rightRaw, 'UTF-8');
                 if (preg_match('/(صح|true|√|✓)/u', $norm)) {
                     $right = 'صح';
@@ -70,7 +88,7 @@ class QuizQuestionsImport implements ToCollection, WithHeadingRow
             } else {
                 $options = [];
                 for ($i = 1; $i <= 4; $i++) {
-                    $opt = trim((string) ($row['الخيار_' . $i] ?? ''));
+                    $opt = $col($values, 'الخيار ' . $i);
                     if ($opt !== '') {
                         $options[] = $opt;
                     }
@@ -79,7 +97,6 @@ class QuizQuestionsImport implements ToCollection, WithHeadingRow
                     $this->errors[] = "صف {$line}: «{$title}» يحتاج خيارين على الأقل — تم تجاهله";
                     continue;
                 }
-                // الإجابة الصحيحة يجب أن تطابق أحد الخيارات (مطابقة مرنة)
                 $right = null;
                 foreach ($options as $opt) {
                     if (mb_strtolower($opt, 'UTF-8') === mb_strtolower($rightRaw, 'UTF-8')) {
@@ -106,8 +123,7 @@ class QuizQuestionsImport implements ToCollection, WithHeadingRow
                 $questionType = 'mcq_single';
             }
 
-            // الدرجة: افتراضي 0.5 (اختبار 15 درجة / 30 سؤالاً)
-            $scoreRaw = trim((string) ($row['الدرجة'] ?? ''));
+            $scoreRaw = $col($values, 'الدرجة');
             $score = is_numeric($scoreRaw) && (float) $scoreRaw > 0 ? (float) $scoreRaw : 0.5;
 
             Question::create([
