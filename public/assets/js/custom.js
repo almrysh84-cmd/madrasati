@@ -225,10 +225,15 @@ var $window = $(window),
 *************************/  
 POTENZA.datatables = function () {
    if ($('#datatable').exists()) {
-       // حماية من التهيئة المزدوجة: إن سبقناها في footer-scripts فلا نعيد
-       // تحميل سكربتات DataTables (إعادة تعريفها تمحو سجل التهيئة وتنشئ
-       // غلافاً متداخلاً بعناصر مكرّرة: بحث/ترقيم مزدوج).
-       if ($.fn.DataTable && $.fn.DataTable.isDataTable && $.fn.DataTable.isDataTable('#datatable')) { return; }
+       // حماية من التهيئة المزدوجة: العلم محفوظ على عقدة الجدول نفسها
+       // (.data) لأنه يصمد حتى لو أعاد سكربتٌ ما تعريف الإضافة وعمى
+       // سجل isDataTable — النتيجة سابقاً: غلاف متداخل وعناصر مكرّرة.
+       if ($('#datatable').data('madrasati-dt')) { return; }
+       $('#datatable').data('madrasati-dt', true);
+       if ($.fn.DataTable && $.fn.DataTable.isDataTable && !$.fn.DataTable.isDataTable('#datatable')) {
+           $('#datatable').DataTable();
+           return;
+       }
        loadScript(plugin_path + 'bootstrap-datatables/jquery.dataTables.min.js', function() {
        loadScript(plugin_path + 'bootstrap-datatables/dataTables.bootstrap4.min.js', function() {
          if (!$.fn.DataTable.isDataTable('#datatable')) {
