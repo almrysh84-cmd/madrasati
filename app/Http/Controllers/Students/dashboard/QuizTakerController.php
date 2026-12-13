@@ -29,16 +29,6 @@ class QuizTakerController extends Controller
 
     public function show($quizId)
     {
-        try {
-            return $this->showInner($quizId);
-        } catch (\Throwable $e) {
-            // DIAG (مؤقت): عرض رسالة الخطأ لتحديد السبب ثم يُحذف
-            return response('<h3>DIAG ERROR:</h3><pre>' . e($e->getMessage() . "\n\n" . $e->getFile() . ':' . $e->getLine()) . '</pre>', 500);
-        }
-    }
-
-    private function showInner($quizId)
-    {
         $student = auth()->user();
         $quiz = Quizze::with(['questions' => function ($q) {
             $q->orderBy('id');

@@ -520,7 +520,7 @@
 
                         <script>
                             (function () {
-                                var CFG = @json([
+                                var CFG = {!! json_encode([
                                     'attemptId'      => $attempt->id,
                                     'attemptNumber'  => $attempt->attempt_number,
                                     'timerMode'      => $timerMode,           // total | per_question | none
@@ -536,7 +536,7 @@
                                         'event'     => route('student.attempt.event', $attempt->id),
                                         'history'   => route('student.attempts.history'),
                                     ],
-                                ]);
+                                ]) !!};
 
                                 var token = document.querySelector('#quizForm input[name="_token"]').value;
                                 var slides = Array.prototype.slice.call(document.querySelectorAll('.question-slide'));
