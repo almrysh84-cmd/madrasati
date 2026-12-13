@@ -31,7 +31,7 @@
     الحصص ومبدّل المرحلة/الصف/الشعبة) غير قابلة للتفاعل في بقية الصفحات. --}}
 @livewireScripts
 <!-- تحسينات التجاوب: زر همبرغر + قائمة جانبية منزلقة على الجوال -->
-<script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}?v=4"></script>
+<script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}?v=5"></script>
 
 
 <script>

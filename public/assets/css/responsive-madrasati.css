@@ -192,14 +192,17 @@ html { -webkit-text-size-adjust: 100%; }
    بينما تبقى الجداول ذات الحد الأدنى للخلايا (مثل شبكة جدول الحصص)
    قابلة للتمرير الأفقي لأن حدودها inline. */
 @media (max-width: 575.98px) {
-    .table-responsive > table,
-    .madrasati-scroll-x > table {
+    /* ملاحظة: بعد تهيئة DataTables يصبح الجدول داخل
+       .dataTables_wrapper وليس ابناً مباشراً لـ .table-responsive —
+       لذا نستخدم سليلَ عام لا ابنَ مباشر */
+    .table-responsive table,
+    .madrasati-scroll-x table {
         min-width: 0 !important;
     }
-    .table-responsive > table td,
-    .table-responsive > table th,
-    .madrasati-scroll-x > table td,
-    .madrasati-scroll-x > table th {
+    .table-responsive table td,
+    .table-responsive table th,
+    .madrasati-scroll-x table td,
+    .madrasati-scroll-x table th {
         white-space: normal !important;
     }
     /* جداول DataTables فقط: العروض المكتوبة inline تمنع الالتفاف —
