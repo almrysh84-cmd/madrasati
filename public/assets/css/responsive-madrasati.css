@@ -83,8 +83,8 @@ html { -webkit-text-size-adjust: 100%; }
     transform: rotate(-12deg);
 }
 .madrasati-sidebar-pin.is-pinned {
-    background: var(--stu-primary, #4f46e5);
-    border-color: var(--stu-primary, #4f46e5);
+    background: #84ba3f;
+    border-color: #84ba3f;
     color: #fff;
     transform: rotate(-45deg);
 }
