@@ -394,6 +394,41 @@
                                     startTimer();
                                 })();
                             </script>
+                        @else
+                            {{-- وضع بلا مؤقّت: تمييز الخيارات + نقاط التتبّع فقط --}}
+                            <script>
+                                (function () {
+                                    var slides = Array.prototype.slice.call(document.querySelectorAll('.question-slide'));
+                                    var dots = Array.prototype.slice.call(document.querySelectorAll('.q-dot'));
+                                    var form = document.getElementById('quizForm');
+
+                                    function isAnswered(i) {
+                                        var s = slides[i];
+                                        return !!s.querySelector('input:checked') ||
+                                               (s.querySelector('textarea') || { value: '' }).value.trim() !== '';
+                                    }
+
+                                    function updateDots() {
+                                        dots.forEach(function (d, i) {
+                                            d.classList.toggle('answered', isAnswered(i));
+                                        });
+                                    }
+
+                                    function markSelected() {
+                                        slides.forEach(function (s) {
+                                            s.querySelectorAll('.option-card').forEach(function (card) {
+                                                card.classList.toggle('selected', !!card.querySelector('input:checked'));
+                                            });
+                                        });
+                                    }
+
+                                    form.addEventListener('change', function () { markSelected(); updateDots(); });
+                                    form.addEventListener('input', function () { updateDots(); });
+
+                                    markSelected();
+                                    updateDots();
+                                })();
+                            </script>
                         @endif
                     @endif
                 </div>
