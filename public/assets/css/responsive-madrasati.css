@@ -213,6 +213,36 @@ html { -webkit-text-size-adjust: 100%; }
         width: auto !important;
         min-width: 0 !important;
     }
+    /* حشوات وخط أصغر لتقليل عرض الجدول قدر الإمكان */
+    .table-responsive table td,
+    .table-responsive table th,
+    .madrasati-scroll-x table td,
+    .madrasati-scroll-x table th {
+        padding: .45rem .5rem !important;
+        font-size: .85rem;
+    }
+}
+
+/* ===== الجداول القابلة للتمرير (≤991px): ثبّت عمود الإجراء الأخير =====
+   على الجوال يظهر عمود الأزرار («أداء الاختبار»، «تحضير»…) في آخر
+   الجدول خارج الشاشة؛ تثبيته على حافة التمرير يجعله ظاهراً دائماً
+   دون سحب. لا تأثير له على الجداول التي تناسب الشاشة أصلاً. */
+@media (max-width: 991.98px) {
+    .table-responsive table th:last-child,
+    .table-responsive table td:last-child,
+    .madrasati-scroll-x table th:last-child,
+    .madrasati-scroll-x table td:last-child {
+        position: sticky;
+        left: 0; /* RTL: حافة التمرير هي اليسار */
+        background: #fff;
+        z-index: 1;
+        box-shadow: 6px 0 10px -6px rgba(0,0,0,.22);
+    }
+    /* صفوف التحويم/التظليل تبقى ظاهرة خلف الخلية المثبَّتة */
+    .table-responsive table tr:nth-child(even) td:last-child,
+    .madrasati-scroll-x table tr:nth-child(even) td:last-child {
+        background: #f8f9fa;
+    }
 }
 /* الطباعة/PDF: بدون تمرير أو قصّ */
 @media print {
