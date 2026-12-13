@@ -767,7 +767,6 @@
                                 }, 1000);
 
                                 setInterval(heartbeat, 15000);
-                                heartbeat();
 
                                 document.addEventListener('visibilitychange', function () {
                                     integrityEvent(document.visibilityState === 'hidden' ? 'exit' : 'return');
@@ -838,12 +837,15 @@
                                     }
                                 });
 
+                                // الاستعادة أولاً ثم النبض — حتى لا يمسح captureAnswers
+                                // الإجابات المستعادة من الحفظ التلقائي
                                 markSelected();
                                 applyAnswers();
                                 if (CFG.timerMode === 'total' && remaining !== null) {
                                     paintTimer(Math.ceil(remaining), Math.max(1, CFG.deadline - CFG.serverNow));
                                 }
                                 render();
+                                heartbeat();
                             })();
                         </script>
                     @endif
