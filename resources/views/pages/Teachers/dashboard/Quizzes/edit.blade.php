@@ -92,6 +92,20 @@
                                             </select>
                                         </div>
                                     </div>
+
+                                    <div class="col">
+                                        <div class="form-group">
+                                            <label for="question_time_seconds">
+                                                مدة السؤال بالثواني :
+                                                <i class="fas fa-stopwatch text-info" title="يُعرض كل سؤال منفرداً بمؤقّت، وعند انتهاء وقته ينتقل تلقائياً للسؤال التالي"></i>
+                                            </label>
+                                            <input type="number" name="question_time_seconds" id="question_time_seconds"
+                                                   class="form-control" min="5" max="600" step="1"
+                                                   value="{{$quizz->question_time_seconds}}"
+                                                   placeholder="مثال: 60 (اتركه فارغاً = بلا مؤقّت)">
+                                            <small class="text-muted">من 5 إلى 600 ثانية لكل سؤال — الفارغ يعني عرض كل الأسئلة بلا مؤقّت.</small>
+                                        </div>
+                                    </div>
                                 </div><br>
                                 <button class="btn btn-success btn-sm nextBtn btn-lg pull-right" type="submit">تاكيد البيانات</button>
                             </form>

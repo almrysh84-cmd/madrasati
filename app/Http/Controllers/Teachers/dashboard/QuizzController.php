@@ -49,10 +49,13 @@ class QuizzController extends Controller
             'Grade_id'     => 'required|integer',
             'Classroom_id' => 'required|integer',
             'section_id'   => 'nullable|integer',
+            'question_time_seconds' => 'nullable|integer|min:5|max:600',
         ], [
             'Name_ar.required'      => 'اسم الاختبار بالعربية مطلوب',
             'Grade_id.required'     => 'المرحلة الدراسية مطلوبة',
             'Classroom_id.required' => 'الصف مطلوب',
+            'question_time_seconds.min' => 'مدة السؤال لا تقل عن 5 ثوانٍ',
+            'question_time_seconds.max' => 'مدة السؤال لا تزيد عن 600 ثانية',
         ]);
 
         try {
@@ -70,6 +73,8 @@ class QuizzController extends Controller
             $quizzes->section_id = $request->section_id;
             $quizzes->teacher_id = auth()->user()->id;
             $quizzes->exam_type = $request->exam_type ?? 'monthly';
+            $quizzes->question_time_seconds = $request->filled('question_time_seconds')
+                ? (int) $request->question_time_seconds : null;
             $quizzes->save();
 
             // ===== إشعار الطلاب في الصف المعني (نموذج صفّي) =====
@@ -130,10 +135,13 @@ class QuizzController extends Controller
             'Grade_id'     => 'required|integer',
             'Classroom_id' => 'required|integer',
             'section_id'   => 'nullable|integer',
+            'question_time_seconds' => 'nullable|integer|min:5|max:600',
         ], [
             'Name_ar.required'      => 'اسم الاختبار بالعربية مطلوب',
             'Grade_id.required'     => 'المرحلة الدراسية مطلوبة',
             'Classroom_id.required' => 'الصف مطلوب',
+            'question_time_seconds.min' => 'مدة السؤال لا تقل عن 5 ثوانٍ',
+            'question_time_seconds.max' => 'مدة السؤال لا تزيد عن 600 ثانية',
         ]);
 
         try {
@@ -151,6 +159,8 @@ class QuizzController extends Controller
             $quizz->grade_id = $request->Grade_id;
             $quizz->classroom_id = $request->Classroom_id;
             $quizz->section_id = $request->section_id;
+            $quizz->question_time_seconds = $request->filled('question_time_seconds')
+                ? (int) $request->question_time_seconds : null;
             // P0-5 fix: do NOT overwrite teacher_id — keep the original owner
             $quizz->save();
             toastr()->success(trans('messages.Update'));
