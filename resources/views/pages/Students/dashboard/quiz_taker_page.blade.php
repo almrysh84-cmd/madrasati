@@ -400,7 +400,7 @@
             </div>
         </div>
     </div>
-@endsection
+@append
 @section('js')
     @toastr_js
     @toastr_render
