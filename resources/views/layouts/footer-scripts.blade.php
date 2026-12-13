@@ -25,18 +25,22 @@
 <!-- lobilist -->
 <script src="{{ URL::asset('assets/js/lobilist.js') }}"></script>
 <!-- custom -->
-<script src="{{ URL::asset('assets/js/custom.js') }}"></script>
+<script src="{{ URL::asset('assets/js/custom.js') }}?v=2"></script>
 {{-- Livewire: تحميل سكربت مكوّنات Livewire في كل الصفحات.
     كان يُحمَّل فقط في 4 صفحات منفصلة، ما جعل مكوّنات Livewire (مثل جدول
     الحصص ومبدّل المرحلة/الصف/الشعبة) غير قابلة للتفاعل في بقية الصفحات. --}}
 @livewireScripts
 <!-- تحسينات التجاوب: زر همبرغر + قائمة جانبية منزلقة على الجوال -->
-<script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}?v=3"></script>
+<script src="{{ URL::asset('assets/js/responsive-madrasati.js') }}?v=4"></script>
 
 
 <script>
     $(document).ready(function() {
-        $('#datatable').DataTable();
+        // حماية من التهيئة المزدوجة (custom.js قد يهيئها أيضاً — التهيئة
+        // الثانية كانت تُنشئ غلافاً متداخلاً بعناصر بحث/ترقيم مكرّرة)
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable && !$.fn.DataTable.isDataTable('#datatable')) {
+            $('#datatable').DataTable();
+        }
     } );
 </script>
 

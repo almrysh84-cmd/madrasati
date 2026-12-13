@@ -225,9 +225,15 @@ var $window = $(window),
 *************************/  
 POTENZA.datatables = function () {
    if ($('#datatable').exists()) {
+       // حماية من التهيئة المزدوجة: إن سبقناها في footer-scripts فلا نعيد
+       // تحميل سكربتات DataTables (إعادة تعريفها تمحو سجل التهيئة وتنشئ
+       // غلافاً متداخلاً بعناصر مكرّرة: بحث/ترقيم مزدوج).
+       if ($.fn.DataTable && $.fn.DataTable.isDataTable && $.fn.DataTable.isDataTable('#datatable')) { return; }
        loadScript(plugin_path + 'bootstrap-datatables/jquery.dataTables.min.js', function() {
        loadScript(plugin_path + 'bootstrap-datatables/dataTables.bootstrap4.min.js', function() {
+         if (!$.fn.DataTable.isDataTable('#datatable')) {
       $('#datatable').DataTable();
+         }
      });
        });
     }

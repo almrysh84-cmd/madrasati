@@ -185,6 +185,32 @@ html { -webkit-text-size-adjust: 100%; }
 .madrasati-scroll-x::-webkit-scrollbar-track { background: transparent; }
 /* الجداول داخل الحاوية تحافظ على عرضها الطبيعي فتُمرَّر ولا تُضغط */
 .madrasati-scroll-x > table { min-width: max-content; }
+
+/* ===== الشاشات الصغيرة (≤575px): الجداول تلتفّ لتناسب الشاشة =====
+   على الجوال لا يحتاج المستخدم تمريراً أفقياً لجدول الاختبارات ومثيلاته:
+   نسمح بالتفاف نص الأعمدة ونُلغي العروض المحسوبة لجداول DataTables،
+   بينما تبقى الجداول ذات الحد الأدنى للخلايا (مثل شبكة جدول الحصص)
+   قابلة للتمرير الأفقي لأن حدودها inline. */
+@media (max-width: 575.98px) {
+    .table-responsive > table,
+    .madrasati-scroll-x > table {
+        min-width: 0 !important;
+    }
+    .table-responsive > table td,
+    .table-responsive > table th,
+    .madrasati-scroll-x > table td,
+    .madrasati-scroll-x > table th {
+        white-space: normal !important;
+    }
+    /* جداول DataTables فقط: العروض المكتوبة inline تمنع الالتفاف —
+       نُلغيها (لا تؤثر على شبكة جدول الحصص لأنها ليست DataTables) */
+    .dataTables_wrapper th[style*="width"],
+    .dataTables_wrapper td[style*="width"],
+    .dataTables_wrapper col[style*="width"] {
+        width: auto !important;
+        min-width: 0 !important;
+    }
+}
 /* الطباعة/PDF: بدون تمرير أو قصّ */
 @media print {
     .table-responsive,
