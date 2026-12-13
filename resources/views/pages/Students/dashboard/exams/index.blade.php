@@ -14,7 +14,7 @@
 @section('content')
 <div class="student-scope">
     <div class="stu-card">
-        <h4 class="stu-section-title"><i class="fas fa-book-open"></i> اختباراتي</h4>
+        <h4 class="stu-section-title"><i class="fas fa-book-open"></i> اختباراتي <small style="color:#8b5cf6">M6</small></h4>
         <div class="mb-3 no-print">
             <a href="{{ route('student.attempts.history') }}" class="btn btn-sm" style="background:#eef2ff; color:#4338ca; border-radius:999px; padding:8px 18px; font-weight:700">
                 <i class="fas fa-history"></i> سجل محاولاتي
