@@ -234,6 +234,17 @@
                     @if(session('error'))
                         <div class="alert alert-danger">{{ session('error') }}</div>
                     @endif
+                    @php
+                        // أخطاء بدء المحاولة تمر عبر معامل URL (أضمن بعد سلسلة التحويلات)
+                        $startErr = [
+                            'code'    => 'رمز الوصول غير صحيح. اطلب الرمز من معلمك.',
+                            'attempts'=> 'لقد استهلكت جميع محاولات هذا الاختبار (' . $quiz->max_attempts . ').',
+                            'camera'  => 'هذا الاختبار يتطلب الموافقة على مراقبة الكاميرا لبدء الأداء.',
+                        ][request()->query('err')] ?? null;
+                    @endphp
+                    @if($startErr)
+                        <div class="alert alert-danger">{{ $startErr }}</div>
+                    @endif
 
                     {{-- ==================== شاشة التمهيد ==================== --}}
                     @if($mode === 'intro')

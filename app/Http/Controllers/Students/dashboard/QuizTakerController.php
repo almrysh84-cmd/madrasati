@@ -70,16 +70,14 @@ class QuizTakerController extends Controller
 
         [$used, $attemptsLeft] = $this->attemptsInfo($quiz, $student->id);
         if ($attemptsLeft !== null && $attemptsLeft <= 0) {
-            return redirect()->route('student.take_quiz', $quiz->id)
-                ->with('error', 'لقد استهلكت جميع محاولات هذا الاختبار (' . $quiz->max_attempts . ').');
+            return redirect()->route('student.take_quiz', ['quizId' => $quiz->id, 'err' => 'attempts']);
         }
 
         // رمز الوصول (مقارنة آمنة timing-safe)
         if (!empty($quiz->access_code)) {
             $code = trim((string) $request->input('access_code', ''));
             if ($code === '' || !hash_equals((string) $quiz->access_code, $code)) {
-                return redirect()->route('student.take_quiz', $quiz->id)
-                    ->with('error', 'رمز الوصول غير صحيح. اطلب الرمز من معلمك.');
+                return redirect()->route('student.take_quiz', ['quizId' => $quiz->id, 'err' => 'code']);
             }
         }
 
@@ -88,8 +86,7 @@ class QuizTakerController extends Controller
         if ($quiz->camera_enabled) {
             $cameraDecision = $request->input('camera_consent') === 'accepted' ? 'accepted' : 'declined';
             if ($cameraDecision === 'declined') {
-                return redirect()->route('student.take_quiz', $quiz->id)
-                    ->with('error', 'هذا الاختبار يتطلب الموافقة على مراقبة الكاميرا. يمكنك مراجعة سياسة الخصوصية أو رفضه.');
+                return redirect()->route('student.take_quiz', ['quizId' => $quiz->id, 'err' => 'camera']);
             }
         }
 
