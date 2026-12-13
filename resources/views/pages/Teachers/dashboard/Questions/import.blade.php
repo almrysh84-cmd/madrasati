@@ -25,6 +25,17 @@
                         </div>
                     @endif
 
+                    @if($errors->any())
+                        <div class="alert alert-danger">
+                            <strong>تعذّر الاستيراد:</strong>
+                            <ul class="mb-0">
+                                @foreach($errors->all() as $err)
+                                    <li>{{ $err }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
                     <h4 class="mb-3" style="font-family: 'Cairo', sans-serif">
                         <i class="fas fa-file-excel text-success"></i>
                         استيراد أسئلة من Excel — {{ $quiz->getTranslation('name', 'ar') }}
