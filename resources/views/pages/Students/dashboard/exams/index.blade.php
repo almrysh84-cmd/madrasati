@@ -15,6 +15,11 @@
 <div class="student-scope">
     <div class="stu-card">
         <h4 class="stu-section-title"><i class="fas fa-book-open"></i> اختباراتي</h4>
+        <div class="mb-3 no-print">
+            <a href="{{ route('student.attempts.history') }}" class="btn btn-sm" style="background:#eef2ff; color:#4338ca; border-radius:999px; padding:8px 18px; font-weight:700">
+                <i class="fas fa-history"></i> سجل محاولاتي
+            </a>
+        </div>
         @if($quizzes->isEmpty())
             <div class="stu-empty">
                 <i class="fas fa-file-alt"></i>

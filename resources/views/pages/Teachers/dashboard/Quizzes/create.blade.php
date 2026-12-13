@@ -119,6 +119,9 @@
                                     </div>
 
                                 </div>
+
+                                @include('pages.Teachers.dashboard.Quizzes._settings_card')
+
                                 <button class="btn btn-success btn-sm nextBtn btn-lg pull-right" type="submit">حفظ البيانات</button>
                             </form>
                         </div>

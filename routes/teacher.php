@@ -116,6 +116,15 @@ Route::group(
                 }
                 return view('pages.Teachers.dashboard.quiz_builder_page', compact('quiz'));
             })->name('teacher.quiz.builder');
+
+            // ==================== مراقبة المحاولات + النتائج والتحليلات ====================
+            $qz = \App\Http\Controllers\Teachers\dashboard\QuizzController::class;
+            Route::get('quizzes/{id}/attempts', [$qz, 'attempts'])->name('teacher.quiz.attempts');
+            Route::get('quiz_attempts/{attemptId}', [$qz, 'attemptShow'])->name('teacher.quiz.attempt.show');
+            Route::post('quiz_attempts/{attemptId}/extend', [$qz, 'attemptExtend'])->name('teacher.quiz.attempt.extend');
+            Route::post('quiz_attempts/{attemptId}/terminate', [$qz, 'attemptTerminate'])->name('teacher.quiz.attempt.terminate');
+            Route::get('quizzes/{id}/export-results', [$qz, 'exportResults'])->name('teacher.quiz.export');
+            Route::get('quizzes/{id}/analytics', [$qz, 'analytics'])->name('teacher.quiz.analytics');
         });
 
         // ==================== لوحة الإعلانات (Announcements Board) ====================

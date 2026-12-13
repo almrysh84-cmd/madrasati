@@ -80,6 +80,13 @@
                                                        class="btn btn-primary btn-sm" title="عرض الطلاب المختبرين" role="button" aria-pressed="true"><i
                                                             class="fa fa-street-view"></i></a>
 
+                                                    <a href="{{ route('teacher.quiz.attempts', $quizze->id) }}"
+                                                       class="btn btn-secondary btn-sm" title="مراقبة المحاولات وسجل التدقيق"><i class="fas fa-tv"></i></a>
+                                                    <a href="{{ route('teacher.quiz.analytics', $quizze->id) }}"
+                                                       class="btn btn-purple btn-sm" style="background:#8b5cf6; color:#fff" title="تحليلات الأداء"><i class="fas fa-chart-bar"></i></a>
+                                                    <a href="{{ route('teacher.quiz.export', $quizze->id) }}"
+                                                       class="btn btn-light btn-sm" style="border:1px solid #cbd5e1" title="تصدير النتائج Excel/CSV"><i class="fas fa-download"></i></a>
+
 
 
                                                 </td>

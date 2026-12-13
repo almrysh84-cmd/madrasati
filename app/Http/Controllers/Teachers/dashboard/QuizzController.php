@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Teachers\dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Classroom;
 use App\Models\Degree;
+use App\Models\ExamAttempt;
 use App\Models\Grade;
 use App\Models\Question;
 use App\Models\Quizze;
@@ -50,6 +51,14 @@ class QuizzController extends Controller
             'Classroom_id' => 'required|integer',
             'section_id'   => 'nullable|integer',
             'question_time_seconds' => 'nullable|integer|min:5|max:600',
+            'duration_minutes' => 'nullable|integer|min:1|max:600',
+            'timer_type'       => 'nullable|in:per_question,total',
+            'random_count'     => 'nullable|integer|min:1|max:500',
+            'max_attempts'     => 'nullable|integer|min:1|max:20',
+            'access_code'      => 'nullable|string|max:20',
+            'show_answers'     => 'nullable|in:immediately,after_teacher,never',
+            'auto_submit_exits'=> 'nullable|integer|min:1|max:50',
+            'instructions'     => 'nullable|string|max:3000',
         ], [
             'Name_ar.required'      => 'اسم الاختبار بالعربية مطلوب',
             'Grade_id.required'     => 'المرحلة الدراسية مطلوبة',
@@ -73,8 +82,8 @@ class QuizzController extends Controller
             $quizzes->section_id = $request->section_id;
             $quizzes->teacher_id = auth()->user()->id;
             $quizzes->exam_type = $request->exam_type ?? 'monthly';
-            $quizzes->question_time_seconds = $request->filled('question_time_seconds')
-                ? (int) $request->question_time_seconds : null;
+            $quizzes->term = 1;
+            $this->applyExamSettings($quizzes, $request);
             $quizzes->save();
 
             // ===== إشعار الطلاب في الصف المعني (نموذج صفّي) =====
@@ -136,6 +145,14 @@ class QuizzController extends Controller
             'Classroom_id' => 'required|integer',
             'section_id'   => 'nullable|integer',
             'question_time_seconds' => 'nullable|integer|min:5|max:600',
+            'duration_minutes' => 'nullable|integer|min:1|max:600',
+            'timer_type'       => 'nullable|in:per_question,total',
+            'random_count'     => 'nullable|integer|min:1|max:500',
+            'max_attempts'     => 'nullable|integer|min:1|max:20',
+            'access_code'      => 'nullable|string|max:20',
+            'show_answers'     => 'nullable|in:immediately,after_teacher,never',
+            'auto_submit_exits'=> 'nullable|integer|min:1|max:50',
+            'instructions'     => 'nullable|string|max:3000',
         ], [
             'Name_ar.required'      => 'اسم الاختبار بالعربية مطلوب',
             'Grade_id.required'     => 'المرحلة الدراسية مطلوبة',
@@ -159,8 +176,7 @@ class QuizzController extends Controller
             $quizz->grade_id = $request->Grade_id;
             $quizz->classroom_id = $request->Classroom_id;
             $quizz->section_id = $request->section_id;
-            $quizz->question_time_seconds = $request->filled('question_time_seconds')
-                ? (int) $request->question_time_seconds : null;
+            $this->applyExamSettings($quizz, $request);
             // P0-5 fix: do NOT overwrite teacher_id — keep the original owner
             $quizz->save();
             toastr()->success(trans('messages.Update'));
@@ -249,5 +265,257 @@ class QuizzController extends Controller
         if (!$scope->ownsClassroom(auth()->user()->id, (int) $classroomId)) {
             abort(403, 'هذا الصف خارج نطاقك. اختر أحد صفوفك.');
         }
+    }
+
+    /**
+     * تطبيق إعدادات الاختبار المرنة (المؤقّت، الوصول، المحاولات، النزاهة...)
+     */
+    private function applyExamSettings(Quizze $quizz, Request $request): void
+    {
+        $quizz->timer_type = $request->input('timer_type') === 'total' ? 'total' : 'per_question';
+        $quizz->duration_minutes = $request->filled('duration_minutes') ? (int) $request->duration_minutes : null;
+        $quizz->question_time_seconds = $request->filled('question_time_seconds') ? (int) $request->question_time_seconds : null;
+        $quizz->hide_timer = $request->boolean('hide_timer');
+        $quizz->hide_progress = $request->boolean('hide_progress');
+        $quizz->allow_back = $request->boolean('allow_back');
+        $quizz->random_count = $request->filled('random_count') ? (int) $request->random_count : null;
+        $quizz->max_attempts = $request->filled('max_attempts') ? (int) $request->max_attempts : null;
+        $quizz->access_code = $request->filled('access_code') ? strtoupper(trim($request->access_code)) : null;
+        $quizz->show_answers = in_array($request->input('show_answers'), ['immediately', 'after_teacher', 'never'], true)
+            ? $request->input('show_answers') : 'immediately';
+        $quizz->auto_submit_exits = $request->filled('auto_submit_exits') ? (int) $request->auto_submit_exits : null;
+        $quizz->anti_cheat = $request->boolean('anti_cheat');
+        $quizz->shuffle_questions = $request->boolean('shuffle_questions');
+        $quizz->shuffle_options = $request->boolean('shuffle_options');
+        $quizz->instructions = $request->filled('instructions') ? trim((string) $request->instructions) : null;
+        $quizz->camera_enabled = $request->boolean('camera_enabled');
+    }
+
+    // ==================== مراقبة المحاولات وسجل التدقيق ====================
+
+    /**
+     * لوحة متابعة محاولات اختبار: الجارية الآن (تقدّم + وقت متبقٍ + مخالفات)
+     * والمكتملة.
+     */
+    public function attempts($id)
+    {
+        $quizz = Quizze::findOrFail($id);
+        if ($quizz->teacher_id !== auth()->user()->id) {
+            abort(403, 'غير مصرح لك بمتابعة محاولات هذا الاختبار');
+        }
+
+        $running = ExamAttempt::with('student')
+            ->where('quizze_id', $id)->where('status', 'in_progress')
+            ->orderBy('id', 'DESC')->get();
+        $finished = ExamAttempt::with('student')
+            ->where('quizze_id', $id)->whereIn('status', ['submitted', 'terminated'])
+            ->orderBy('id', 'DESC')->get();
+
+        return view('pages.Teachers.dashboard.Quizzes.attempts', compact('quizz', 'running', 'finished'));
+    }
+
+    /**
+     * تفاصيل محاولة: سجل التدقيق (أحداث الخروج والمخالفات) + الإجابات المحفوظة
+     */
+    public function attemptShow($attemptId)
+    {
+        $attempt = ExamAttempt::with(['student', 'quizze'])->findOrFail($attemptId);
+        if ($attempt->quizze->teacher_id !== auth()->user()->id) {
+            abort(403, 'غير مصرح لك بعرض هذه المحاولة');
+        }
+
+        return view('pages.Teachers.dashboard.Quizzes.attempt_show', compact('attempt'));
+    }
+
+    /**
+     * إجراء إداري: تمديد وقت محاولة جارية
+     */
+    public function attemptExtend(Request $request, $attemptId)
+    {
+        $request->validate(['minutes' => 'required|integer|min:1|max:120']);
+        $attempt = ExamAttempt::findOrFail($attemptId);
+        if ($attempt->quizze->teacher_id !== auth()->user()->id) {
+            abort(403, 'غير مصرح لك بتعديل هذه المحاولة');
+        }
+        if ($attempt->status !== 'in_progress') {
+            toastr()->error('المحاولة منتهية — لا يمكن تمديد وقتها');
+            return redirect()->back();
+        }
+        $attempt->extended_seconds += (int) $request->minutes * 60;
+        $attempt->save();
+        $attempt->logEvent('extended', ['minutes' => (int) $request->minutes, 'by' => 'teacher']);
+        toastr()->success('تم تمديد وقت المحاولة ' . $request->minutes . ' دقيقة');
+        return redirect()->back();
+    }
+
+    /**
+     * إجراء إداري: إنهاء محاولة جارية فوراً (تُصحَّح من الإجابات المحفوظة)
+     */
+    public function attemptTerminate($attemptId)
+    {
+        $attempt = ExamAttempt::findOrFail($attemptId);
+        if ($attempt->quizze->teacher_id !== auth()->user()->id) {
+            abort(403, 'غير مصرح لك بإنهاء هذه المحاولة');
+        }
+        if ($attempt->status !== 'in_progress') {
+            toastr()->error('المحاولة منتهية بالفعل');
+            return redirect()->back();
+        }
+        $attempt->status = 'terminated';
+        $attempt->submitted_at = now();
+        $attempt->save();
+        $attempt->logEvent('terminated_by_teacher', []);
+
+        // تصحيح من آخر إجابات محفوظة وربط الدرجة بالمحاولة
+        $quiz = $attempt->quizze;
+        $answers = is_array($attempt->progress_json['answers'] ?? null) ? $attempt->progress_json['answers'] : [];
+        $total = 0;
+        $needsManual = false;
+        $questions = Question::whereIn('id', $attempt->question_order ?: [])->get()->keyBy('id');
+        foreach (($attempt->question_order ?: []) as $qid) {
+            $question = $questions->get($qid);
+            if (!$question) continue;
+            $answer = trim((string) ($answers[$qid] ?? ''));
+            if ($question->question_type === 'essay') {
+                if ($answer !== '') $needsManual = true;
+                continue;
+            }
+            if ($answer === '') continue;
+            $correctRaw = is_array($question->correct_answers_json) && !empty($question->correct_answers_json)
+                ? $question->correct_answers_json : [trim((string) $question->right_answer)];
+            $correct = array_map(fn ($c) => mb_strtolower(trim((string) $c), 'UTF-8'), $correctRaw);
+            if (in_array(mb_strtolower($answer, 'UTF-8'), $correct, true)) {
+                $total += (float) $question->score;
+            }
+        }
+        $attempt->score = $total;
+        $attempt->save();
+        $degree = Degree::where('quizze_id', $quiz->id)->where('student_id', $attempt->student_id)->first();
+        if (!$degree) {
+            $degree = new Degree(['quizze_id' => $quiz->id, 'student_id' => $attempt->student_id, 'question_id' => null, 'abuse' => 0]);
+        }
+        $degree->attempt_id = $attempt->id;
+        $degree->score = $total;
+        $degree->date = now();
+        $degree->note = $needsManual ? 'يحتوي أسئلة مقالية تحتاج تصحيحاً يدوياً — المحاولة أنهىها المعلم' : 'أنهى المعلم هذه المحاولة إدارياً';
+        $degree->save();
+
+        toastr()->success('تم إنهاء المحاولة وتصحيحها من الإجابات المحفوظة');
+        return redirect()->back();
+    }
+
+    /**
+     * تصدير نتائج الاختبار CSV (يفتح مباشرة في Excel) — صف لكل محاولة
+     */
+    public function exportResults($id)
+    {
+        $quizz = Quizze::with('questions')->findOrFail($id);
+        if ($quizz->teacher_id !== auth()->user()->id) {
+            abort(403, 'غير مصرح لك بتصدير نتائج هذا الاختبار');
+        }
+
+        $maxScore = (float) $quizz->questions->sum('score');
+        $attempts = ExamAttempt::with('student')
+            ->where('quizze_id', $id)
+            ->whereIn('status', ['submitted', 'terminated'])
+            ->orderBy('id')->get();
+
+        $filename = 'results_quiz_' . $id . '_' . now()->format('Y-m-d') . '.csv';
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function () use ($attempts, $quizz, $maxScore) {
+            // BOM حتى يعرض Excel العربية بشكل صحيح
+            echo "\xEF\xBB\xBF";
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['الطالب', 'رقم المحاولة', 'الحالة', 'الدرجة', 'من', 'النسبة %',
+                'مرات الخروج', 'بدأت', 'سلّمت', 'المدة (دقائق)']);
+            foreach ($attempts as $a) {
+                $duration = $a->started_at && $a->submitted_at
+                    ? round($a->started_at->diffInMinutes($a->submitted_at, true), 1) : '';
+                fputcsv($out, [
+                    $a->student ? $a->student->name : $a->student_id,
+                    $a->attempt_number,
+                    $a->status === 'terminated' ? 'أنهىها المعلم' : 'مكتملة',
+                    $a->score,
+                    $maxScore,
+                    $maxScore > 0 ? round(($a->score / $maxScore) * 100, 1) : '',
+                    $a->exit_count,
+                    optional($a->started_at)->format('Y-m-d H:i'),
+                    optional($a->submitted_at)->format('Y-m-d H:i'),
+                    $duration,
+                ]);
+            }
+            fclose($out);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * تحليلات الأداء: لكل سؤال — عدد المجاب صحيحاً/خطأً/المتروك + متوسط الوقت
+     * (يُحسب من محاولات مكتملة فقط، والوقت من الحفظ التلقائي للطالب)
+     */
+    public function analytics($id)
+    {
+        $quizz = Quizze::with('questions')->findOrFail($id);
+        if ($quizz->teacher_id !== auth()->user()->id) {
+            abort(403, 'غير مصرح لك بتحليل نتائج هذا الاختبار');
+        }
+
+        $attempts = ExamAttempt::where('quizze_id', $id)
+            ->whereIn('status', ['submitted', 'terminated'])
+            ->whereNotNull('question_order')->get();
+
+        $rows = [];
+        foreach ($quizz->questions as $question) {
+            $correctRaw = is_array($question->correct_answers_json) && !empty($question->correct_answers_json)
+                ? $question->correct_answers_json : [trim((string) $question->right_answer)];
+            $correct = array_map(fn ($c) => mb_strtolower(trim((string) $c), 'UTF-8'), $correctRaw);
+
+            $right = 0;
+            $wrong = 0;
+            $skipped = 0;
+            $timeSum = 0;
+            $timeCount = 0;
+            $included = 0;
+
+            foreach ($attempts as $a) {
+                if (!in_array($question->id, $a->question_order ?: [])) {
+                    continue; // سؤال لم يسحبه السحب العشوائي لهذه المحاولة
+                }
+                $included++;
+                $answer = trim((string) ($a->progress_json['answers'][$question->id] ?? ''));
+                if ($answer === '') {
+                    $skipped++;
+                } elseif (in_array(mb_strtolower($answer, 'UTF-8'), $correct, true)) {
+                    $right++;
+                } else {
+                    $wrong++;
+                }
+                $t = (float) ($a->progress_json['times'][$question->id] ?? 0);
+                if ($t > 0) {
+                    $timeSum += $t;
+                    $timeCount++;
+                }
+            }
+
+            $rows[] = [
+                'question' => $question,
+                'included' => $included,
+                'right'    => $right,
+                'wrong'    => $wrong,
+                'skipped'  => $skipped,
+                'avgTime'  => $timeCount > 0 ? round($timeSum / $timeCount) : null,
+                'success'  => ($right + $wrong) > 0 ? round(($right / ($right + $wrong)) * 100) : null,
+            ];
+        }
+
+        $avgScore = $attempts->avg('score');
+        $maxScore = (float) $quizz->questions->sum('score');
+
+        return view('pages.Teachers.dashboard.Quizzes.analytics', compact('quizz', 'rows', 'attempts', 'avgScore', 'maxScore'));
     }
 }

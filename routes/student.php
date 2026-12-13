@@ -53,7 +53,13 @@ Route::group(
             // (كان مكون Livewire quiz-taker مفقوداً → 500؛ الآن controller كامل
             //  يتحقق من صف/فصل/قسم الطالب ويصحح الأسئلة الموضوعية آلياً)
             Route::get('take_quiz/{quizId}', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'show'])->name('student.take_quiz');
+            Route::post('take_quiz/{quizId}/start', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'start'])->name('student.take_quiz.start');
             Route::post('take_quiz/{quizId}/submit', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'submit'])->name('student.take_quiz.submit');
+
+            // ==================== المحاولات: نبض + أحداث النزاهة + سجل الطالب ====================
+            Route::post('attempts/{attemptId}/heartbeat', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'heartbeat'])->name('student.attempt.heartbeat');
+            Route::post('attempts/{attemptId}/event', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'event'])->name('student.attempt.event');
+            Route::get('my_attempts', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'myAttempts'])->name('student.attempts.history');
 
             // ==================== صفحات إثرائية (درجاتي/إنجازاتي/مساعدة) ====================
             Route::get('student_grades', [\App\Http\Controllers\Students\dashboard\StudentDashboardController::class, 'grades'])->name('student.grades');

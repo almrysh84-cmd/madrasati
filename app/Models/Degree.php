@@ -14,7 +14,7 @@ class Degree extends Model
      * P0-9 fix: Mass Assignment — explicit $fillable.
      */
     protected $fillable = [
-        'quizze_id', 'student_id', 'question_id',
+        'quizze_id', 'attempt_id', 'student_id', 'question_id',
         'score', 'abuse', 'date', 'note',
     ];
     public $timestamps = true;
@@ -27,5 +27,10 @@ class Degree extends Model
     public function quizze()
     {
         return $this->belongsTo('App\Models\Quizze', 'quizze_id');
+    }
+
+    public function attempt()
+    {
+        return $this->belongsTo('App\Models\ExamAttempt', 'attempt_id');
     }
 }

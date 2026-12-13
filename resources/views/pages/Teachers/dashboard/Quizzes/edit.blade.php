@@ -107,6 +107,9 @@
                                         </div>
                                     </div>
                                 </div><br>
+
+                                @include('pages.Teachers.dashboard.Quizzes._settings_card')
+
                                 <button class="btn btn-success btn-sm nextBtn btn-lg pull-right" type="submit">تاكيد البيانات</button>
                             </form>
                         </div>

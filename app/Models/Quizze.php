@@ -33,6 +33,9 @@ class Quizze extends Model
         'teacher_id', 'exam_type', 'duration_minutes', 'passing_score', 'max_attempts',
         'shuffle_questions', 'shuffle_options', 'show_results_immediately',
         'anti_cheat', 'available_from', 'available_to', 'term',
+        'question_time_seconds', 'access_code', 'timer_type', 'hide_timer',
+        'hide_progress', 'allow_back', 'random_count', 'show_answers',
+        'auto_submit_exits', 'instructions', 'camera_enabled',
     ];
 
     protected $casts = [
@@ -45,6 +48,13 @@ class Quizze extends Model
         'anti_cheat'               => 'boolean',
         'available_from'           => 'datetime',
         'available_to'             => 'datetime',
+        'question_time_seconds'    => 'integer',
+        'hide_timer'               => 'boolean',
+        'hide_progress'            => 'boolean',
+        'allow_back'               => 'boolean',
+        'random_count'             => 'integer',
+        'auto_submit_exits'        => 'integer',
+        'camera_enabled'           => 'boolean',
     ];
 
     public function teacher()
@@ -85,5 +95,10 @@ class Quizze extends Model
     public function questions()
     {
         return $this->hasMany('App\Models\Question');
+    }
+
+    public function attempts()
+    {
+        return $this->hasMany('App\Models\ExamAttempt', 'quizze_id');
     }
 }
