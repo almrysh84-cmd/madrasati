@@ -21,9 +21,10 @@ class QuizzController extends Controller
 
     public function index()
     {
-        // Eager-load relations to avoid N+1 queries
+        // Eager-load relations to avoid N+1 queries — الأحدث أولاً
         $quizzes = Quizze::with(['subject', 'grade', 'classroom', 'section'])
             ->where('teacher_id', auth()->user()->id)
+            ->orderBy('id', 'desc')
             ->get();
         return view('pages.Teachers.dashboard.Quizzes.index', compact('quizzes'));
     }

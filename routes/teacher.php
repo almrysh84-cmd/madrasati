@@ -51,6 +51,11 @@ Route::group(
             Route::post('attendance_report', 'StudentController@attendanceSearch')->name('attendance.search');
             Route::resource('quizzes', 'QuizzController');
             Route::resource('questions', 'QuestionController')->except(['index', 'create']);
+
+            // ==================== استيراد أسئلة الاختبار من Excel ====================
+            Route::get('questions-import/template', 'QuestionController@downloadTemplate')->name('questions.import.template');
+            Route::get('questions-import/{quizze}/form', 'QuestionController@showImportForm')->name('questions.import.form');
+            Route::post('questions-import/{quizze}', 'QuestionController@import')->name('questions.import.store');
             Route::resource('online_zoom_classes', 'OnlineZoomClassesController')->except(['show', 'edit', 'update']);
 
             Route::get('/indirect', 'OnlineZoomClassesController@indirectCreate')->name('indirect.teacher.create');

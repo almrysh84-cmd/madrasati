@@ -22,7 +22,10 @@
                         <div class="card card-statistics h-100">
                             <div class="card-body">
                                 <a href="{{route('quizzes.create')}}" class="btn btn-success btn-sm" role="button"
-                                   aria-pressed="true">اضافة اختبار جديد</a><br><br>
+                                   aria-pressed="true">اضافة اختبار جديد</a>
+                                <a href="{{route('questions.import.template')}}" class="btn btn-outline-success btn-sm"
+                                   role="button" title="نزّل القالب، املأ الأسئلة، ثم استوردها لاختبارك">
+                                    <i class="fas fa-file-excel"></i> قالب Excel للأسئلة</a><br><br>
                                 <div class="table-responsive">
                                     <table id="datatable" class="table  table-hover table-sm table-bordered p-0"
                                            data-page-length="50"
@@ -68,6 +71,7 @@
                                                             data-target="#delete_exam{{ $quizze->id }}" title="حذف"><i
                                                             class="fa fa-trash"></i></button>
                                                     <a href="{{ route('teacher.quiz.builder', $quizze->id) }}" class="btn btn-info btn-sm" title="محرر متقدم"><i class="fas fa-tools"></i></a>
+                                                    <a href="{{ route('questions.import.form', $quizze->id) }}" class="btn btn-success btn-sm" title="استيراد أسئلة من Excel"><i class="fas fa-file-excel"></i></a>
                                                     <a href="{{route('quizzes.show',$quizze->id)}}"
                                                        class="btn btn-warning btn-sm" title="عرض الاسئلة" role="button" aria-pressed="true"><i
                                                             class="fa fa-binoculars"></i></a>

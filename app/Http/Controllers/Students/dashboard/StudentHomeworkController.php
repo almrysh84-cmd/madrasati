@@ -26,8 +26,9 @@ class StudentHomeworkController extends Controller
         $homeworks = Homework::with(['subject', 'teacher', 'grade', 'classroom', 'section'])
             ->where('grade_id', $student->Grade_id)
             ->where('classroom_id', $student->Classroom_id)
-            ->orderBy('due_date', 'asc')
+            // الأحدث أولاً (طلب صاحب المدرسة): الأحدث إضافةً في الأعلى
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
 
         // تسليمات الطالب لتمييز حالة كل واجب
