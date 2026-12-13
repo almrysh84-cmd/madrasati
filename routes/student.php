@@ -59,6 +59,42 @@ Route::group(
             // ==================== المحاولات: نبض + أحداث النزاهة + سجل الطالب ====================
             Route::post('attempts/{attemptId}/heartbeat', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'heartbeat'])->name('student.attempt.heartbeat');
             Route::post('attempts/{attemptId}/event', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'event'])->name('student.attempt.event');
+            // ==================== DIAG (مؤقت — يُحذف) ====================
+            Route::get('quiz_diag', function () {
+                $out = [];
+                $s = auth()->user();
+                $out[] = 'user=' . $s->id . ' grade=' . $s->Grade_id . ' class=' . $s->Classroom_id;
+                try {
+                    $quiz = \App\Models\Quizze::findOrFail(55);
+                    $out[] = 'quiz ok id=' . $quiz->id . ' timer_type=' . $quiz->timer_type
+                        . ' qts=' . $quiz->question_time_seconds . ' dur=' . $quiz->duration_minutes
+                        . ' questions=' . $quiz->questions->count();
+                } catch (\Throwable $e) {
+                    $out[] = 'QUIZ ERR: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine();
+                }
+                try {
+                    $att = \App\Models\ExamAttempt::where('quizze_id', 55)->where('student_id', $s->id)->first();
+                    $out[] = 'attempt=' . ($att ? $att->id : 'none');
+                } catch (\Throwable $e) {
+                    $out[] = 'ATT ERR: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine();
+                }
+                try {
+                    $html = view('pages.Students.dashboard.quiz_taker_page', [
+                        'mode' => 'intro',
+                        'quiz' => \App\Models\Quizze::findOrFail(55),
+                        'degree' => null,
+                        'used' => 0,
+                        'attemptsLeft' => null,
+                        'questionsCount' => 30,
+                    ])->render();
+                    $out[] = 'VIEW OK len=' . strlen($html);
+                } catch (\Throwable $e) {
+                    $out[] = 'VIEW ERR: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine();
+                }
+                return implode('<br>', $out);
+            });
+
+
             Route::get('my_attempts', [\App\Http\Controllers\Students\dashboard\QuizTakerController::class, 'myAttempts'])->name('student.attempts.history');
 
             // ==================== صفحات إثرائية (درجاتي/إنجازاتي/مساعدة) ====================
