@@ -112,7 +112,7 @@
                                             <label for="subject_id">المادة الدراسية : <span class="text-danger">*</span></label>
                                             <select class="custom-select mr-sm-2" name="subject_id" required>
                                                 @foreach($subjects as $subject)
-                                                    <option value="{{ $subject->id }}" {{$subject->id == $homework->subject_id ? "selected" : ""}}>{{ $subject->name }}</option>
+                                                    <option value="{{ $subject->id }}" {{$subject->id == $homework->subject_id ? "selected" : ""}}>{{ $subject->full_label }}</option>
                                                 @endforeach
                                             </select>
                                         </div>

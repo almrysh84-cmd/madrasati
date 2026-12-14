@@ -54,6 +54,34 @@ class Subject extends Model
         return $query->where('is_active', true);
     }
 
+    /**
+     * تسمية كاملة تميّز المواد المتشابهة في القوائم: الاسم + المرحلة/الصف/القسم + الترم.
+     * عندما يدرّس المعلم مادة واحدة في أكثر من صف تظهر الأسماء متطابقة،
+     * فنُلحق بكل اسم صفّه وفصله وترمه كي يستطيع الاختيار.
+     */
+    public function getFullLabelAttribute(): string
+    {
+        $locale = app()->getLocale() ?: 'ar';
+        $label = $this->getTranslation('name', $locale);
+        $parts = [];
+        if ($this->grade) {
+            $parts[] = $this->grade->getTranslation('Name', $locale);
+        }
+        if ($this->classroom) {
+            $parts[] = $this->classroom->getTranslation('Name_Class', $locale);
+        }
+        if ($this->section) {
+            $parts[] = $this->section->getTranslation('Name_Section', $locale);
+        }
+        if (!empty($parts)) {
+            $label .= ' — ' . implode(' / ', $parts);
+        }
+        if ($this->term) {
+            $label .= ' (ترم ' . $this->term . ')';
+        }
+        return $label;
+    }
+
     // جلب الواجبات المرتبطة بالمادة
     public function homeworks()
     {

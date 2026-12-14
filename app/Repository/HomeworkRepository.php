@@ -37,7 +37,7 @@ class HomeworkRepository implements HomeworkRepositoryInterface
      */
     public function create()
     {
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
 
         // نطاق المعلم من الخدمة الموحّدة: صفوف المواد + أقسام teacher_section.
         // يكفي أن يكون للمعلم مادة في صف ليظهر طلابه وأقسامه هنا.
@@ -145,7 +145,7 @@ class HomeworkRepository implements HomeworkRepositoryInterface
             return redirect()->route('homework.index');
         }
 
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         $grades = Grade::all();
         return view('pages.Teachers.dashboard.Homework.edit', compact('homework', 'subjects', 'grades'));
     }

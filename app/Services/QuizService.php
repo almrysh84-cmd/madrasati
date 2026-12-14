@@ -50,7 +50,8 @@ class QuizService
             ->whereIn('status', ['submitted', 'graded'])
             ->count();
 
-        if ($attemptCount >= $quiz->max_attempts) {
+        // null يعني "بلا حد" للمحاولات — لا نحجب الطالب في هذه الحالة
+        if ($quiz->max_attempts && $attemptCount >= $quiz->max_attempts) {
             throw new \Exception('لقد استنفدت جميع المحاولات المسموحة لهذا الاختبار');
         }
 

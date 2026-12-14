@@ -29,7 +29,7 @@ class StudentController extends Controller
             ->get();
 
         // جلب مواد المعلم
-        $subjects = Subject::where('teacher_id', $teacherId)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', $teacherId)->get();
 
         // جلب سجلات الحضور لليوم الحالي لكل الطلاب دفعة واحدة (تفادي N+1 في الـ view)
         $todayAttendance = Attendance::where('attendence_date', date('Y-m-d'))
@@ -111,7 +111,7 @@ class StudentController extends Controller
 
         $ids = $this->mySectionIds();
         $students = Student::whereIn('section_id', $ids)->get();
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         return view('pages.Teachers.dashboard.students.attendance_report', compact('students', 'subjects'));
     }
 
@@ -130,7 +130,7 @@ class StudentController extends Controller
 
         $ids = $this->mySectionIds();
         $students = Student::whereIn('section_id', $ids)->get();
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
 
         // بناء الاستعلام مع تحديد صلاحيات المعلم
         $query = Attendance::where('teacher_id', auth()->user()->id)

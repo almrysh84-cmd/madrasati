@@ -50,7 +50,7 @@
                                         <select class="custom-select mr-sm-2" id="filter_subject_id" required>
                                             <option selected disabled>حدد المادة الدراسية...</option>
                                             @foreach($subjects as $subject)
-                                                <option value="{{ $subject->id }}">{{ $subject->name }}</option>
+                                                <option value="{{ $subject->id }}">{{ $subject->full_label }}</option>
                                             @endforeach
                                         </select>
                                     </div>

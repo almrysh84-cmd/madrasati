@@ -33,7 +33,7 @@ class QuizzController extends Controller
 
     public function create()
     {
-        $data['subjects'] = Subject::where('teacher_id', auth()->user()->id)->get();
+        $data['subjects'] = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         [$data['grades'], $data['allowedClassroomIds'], $data['allowedSectionIds']] = $this->teacherScope();
         return view('pages.Teachers.dashboard.Quizzes.create', $data);
     }
@@ -119,7 +119,7 @@ class QuizzController extends Controller
         if ($quizz->teacher_id !== auth()->user()->id) {
             abort(403, 'غير مصرح لك بالوصول إلى هذا الاختبار');
         }
-        $data['subjects'] = Subject::where('teacher_id', auth()->user()->id)->get();
+        $data['subjects'] = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         [$data['grades'], $data['allowedClassroomIds'], $data['allowedSectionIds']] = $this->teacherScope();
         return view('pages.Teachers.dashboard.Quizzes.edit', $data, compact('quizz'));
     }

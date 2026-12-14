@@ -35,7 +35,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
      */
     public function index()
     {
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         $sections = $this->teacherSections();
 
         return view('pages.Teachers.dashboard.Grades.index', compact('subjects', 'sections'));
@@ -206,7 +206,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
      */
     public function report()
     {
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         $sections = $this->teacherSections();
 
         return view('pages.Teachers.dashboard.Grades.report', compact('subjects', 'sections'));
@@ -217,7 +217,7 @@ class StudentGradeRepository implements StudentGradeRepositoryInterface
      */
     public function search($request)
     {
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
 
         $teacherSectionIds = $this->teacherSectionIds();
         $sections = $this->teacherSections();

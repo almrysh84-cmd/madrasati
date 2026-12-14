@@ -51,7 +51,7 @@ class QuestionBankRepository implements QuestionBankRepositoryInterface
      */
     public function create()
     {
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         $grades = Grade::all();
         return view('pages.Question_Bank.create', compact('subjects', 'grades'));
     }
@@ -118,7 +118,7 @@ class QuestionBankRepository implements QuestionBankRepositoryInterface
             return redirect()->route('question_bank.index');
         }
 
-        $subjects = Subject::where('teacher_id', auth()->user()->id)->get();
+        $subjects = Subject::with(['grade', 'classroom', 'section'])->where('teacher_id', auth()->user()->id)->get();
         $grades = Grade::all();
         return view('pages.Question_Bank.edit', compact('question', 'subjects', 'grades'));
     }
